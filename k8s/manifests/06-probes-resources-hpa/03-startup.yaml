@@ -1,0 +1,25 @@
+# startupProbe: 느리게 뜨는 앱 보호. 성공할 때까지 liveness/readiness 를 시작하지 않는다.
+# 이 컨테이너는 15초 뒤에야 준비되는데, liveness 만 있으면(failureThreshold 1, 3초) 뜨기도 전에 죽는다.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: startup-demo
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 15; touch /tmp/started; sleep 600"]
+      startupProbe:
+        exec:
+          command: ["cat", "/tmp/started"]
+        periodSeconds: 2
+        failureThreshold: 30      # 최대 60초까지 기다려 준다
+      livenessProbe:
+        exec:
+          command: ["cat", "/tmp/started"]
+        periodSeconds: 3
+        failureThreshold: 1
+      readinessProbe:
+        exec:
+          command: ["cat", "/tmp/started"]
+        periodSeconds: 3

@@ -11,6 +11,7 @@
 cd manifests/00-cluster
 kind create cluster --config kind-config.yaml     # 생성 (호스트 18080/18443 → 클러스터 80/443)
 ./install-ingress.sh                              # ingress-nginx 설치 (03 이후 필요)
+./install-metrics-server.sh                       # metrics-server 설치 (06 HPA, kubectl top)
 kind delete cluster --name learn                  # 삭제 (처음부터 다시)
 ```
 
@@ -36,7 +37,7 @@ kubectl exec -it <pod> -- sh            # 컨테이너 접속
 | 03 | [Ingress](notes/03-ingress.md) | [manifests/03-ingress](manifests/03-ingress) | [test_03_ingress.py](tests/test_03_ingress.py) |
 | 04 | [Volume / PVC](notes/04-volume-pvc.md) | [manifests/04-volume-pvc](manifests/04-volume-pvc) | [test_04_volume_pvc.py](tests/test_04_volume_pvc.py) |
 | 05 | [Namespace / RBAC / ResourceQuota](notes/05-namespace-rbac-quota.md) | [manifests/05-namespace-rbac-quota](manifests/05-namespace-rbac-quota) | [test_05_namespace_rbac_quota.py](tests/test_05_namespace_rbac_quota.py) |
-| 06 | Probes / Resources / HPA | 예정 | |
+| 06 | [Probes / Resources / HPA](notes/06-probes-resources-hpa.md) | [manifests/06-probes-resources-hpa](manifests/06-probes-resources-hpa) | [test_06_probes_resources_hpa.py](tests/test_06_probes_resources_hpa.py) |
 | 07 | StatefulSet / DaemonSet / Job / CronJob | 예정 | |
 | 08 | Helm | 예정 | |
 | 09 | 종합 (프론트+백엔드+DB 배포) | 예정 | |

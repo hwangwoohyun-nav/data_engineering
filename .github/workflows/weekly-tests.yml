@@ -51,6 +51,8 @@ jobs:
           cluster_name: learn
       - name: install ingress-nginx
         run: k8s/manifests/00-cluster/install-ingress.sh
+      - name: install metrics-server
+        run: k8s/manifests/00-cluster/install-metrics-server.sh
       - name: run pytest
         working-directory: k8s
         run: uv run --frozen pytest -v

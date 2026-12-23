@@ -1,0 +1,14 @@
+# limits.memory 를 넘으면 커널이 프로세스를 죽인다 (OOMKilled). tail 이 200MB 를 메모리에 쌓다가 32Mi 에서 죽는다.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: oom-demo
+spec:
+  restartPolicy: Never
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "head -c 200m /dev/zero | tail"]
+      resources:
+        requests: { memory: 16Mi }
+        limits:   { memory: 32Mi }
