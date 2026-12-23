@@ -35,7 +35,7 @@ kubectl exec -it <pod> -- sh            # 컨테이너 접속
 | 02 | [ConfigMap / Secret](notes/02-configmap-secret.md) | [manifests/02-configmap-secret](manifests/02-configmap-secret) | [test_02_configmap_secret.py](tests/test_02_configmap_secret.py) |
 | 03 | [Ingress](notes/03-ingress.md) | [manifests/03-ingress](manifests/03-ingress) | [test_03_ingress.py](tests/test_03_ingress.py) |
 | 04 | [Volume / PVC](notes/04-volume-pvc.md) | [manifests/04-volume-pvc](manifests/04-volume-pvc) | [test_04_volume_pvc.py](tests/test_04_volume_pvc.py) |
-| 05 | Namespace / RBAC / ResourceQuota | 예정 | |
+| 05 | [Namespace / RBAC / ResourceQuota](notes/05-namespace-rbac-quota.md) | [manifests/05-namespace-rbac-quota](manifests/05-namespace-rbac-quota) | [test_05_namespace_rbac_quota.py](tests/test_05_namespace_rbac_quota.py) |
 | 06 | Probes / Resources / HPA | 예정 | |
 | 07 | StatefulSet / DaemonSet / Job / CronJob | 예정 | |
 | 08 | Helm | 예정 | |

@@ -1,0 +1,11 @@
+# Namespace: 리소스 이름의 범위이자 권한/쿼터의 경계. 가상 클러스터처럼 쓴다.
+# 노드, PV, StorageClass, Namespace 자체는 네임스페이스에 속하지 않는다 (kubectl api-resources --namespaced=false)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-b

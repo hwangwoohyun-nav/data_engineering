@@ -1,0 +1,19 @@
+# replicas=5 를 요청해도 쿼터(pods: 3)만큼만 생긴다. 나머지는 ReplicaSet 이벤트에 "exceeded quota" 로 남는다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: many
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: many
+  template:
+    metadata:
+      labels:
+        app: many
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          # resources 생략 → LimitRange 기본값이 채워진다

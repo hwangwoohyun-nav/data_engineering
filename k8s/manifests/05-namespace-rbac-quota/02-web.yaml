@@ -1,0 +1,24 @@
+# 같은 이름의 Pod/Service 를 team-a, team-b 양쪽에 만들어도 충돌하지 않는다.
+# 다른 네임스페이스의 Service 는 <svc>.<namespace>.svc.cluster.local 로 부른다.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27-alpine
+      ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80

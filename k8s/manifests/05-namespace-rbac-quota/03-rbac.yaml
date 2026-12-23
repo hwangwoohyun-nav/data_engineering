@@ -1,0 +1,30 @@
+# RBAC: 누가(Subject) 무엇을(Role) 할 수 있나(Binding).
+#   Subject: ServiceAccount(Pod 가 쓰는 신원) / User / Group
+#   Role(네임스페이스 안) / ClusterRole(클러스터 전체 또는 여러 네임스페이스에 재사용)
+#   RoleBinding(네임스페이스 안) / ClusterRoleBinding(클러스터 전체)
+# 아래는 "dev-sa 는 이 네임스페이스의 Pod 를 읽기만 할 수 있다".
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dev-sa
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader
+rules:
+  - apiGroups: [""]              # "" = core API (pods, services, configmaps ...)
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-sa-pod-reader
+subjects:
+  - kind: ServiceAccount
+    name: dev-sa
+roleRef:
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io

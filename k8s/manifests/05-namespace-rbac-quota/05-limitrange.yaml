@@ -1,0 +1,14 @@
+# LimitRange: 컨테이너 하나하나의 기본값/상한. requests/limits 를 생략한 컨테이너에 default 를 채워 넣는다.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: container-defaults
+spec:
+  limits:
+    - type: Container
+      default:             # limits 기본값
+        cpu: 200m
+        memory: 128Mi
+      defaultRequest:      # requests 기본값
+        cpu: 100m
+        memory: 64Mi
