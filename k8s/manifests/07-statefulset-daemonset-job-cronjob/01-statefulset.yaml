@@ -1,0 +1,46 @@
+# StatefulSet: 이름(web-0, web-1 ...)과 스토리지(PVC)가 Pod 마다 고정되는 워크로드. DB, 큐 같은 상태 있는 앱용.
+#  - 순서대로 생성(web-0 Ready 후 web-1), 역순으로 삭제
+#  - volumeClaimTemplates 로 Pod 마다 PVC 를 하나씩 만들고, Pod 가 교체돼도 같은 PVC 를 다시 붙인다
+#  - headless Service(clusterIP: None) 와 짝을 지어 web-1.web 같은 Pod 별 DNS 이름을 얻는다
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  clusterIP: None            # headless: Service IP 없이 Pod 들의 IP 를 DNS 로 직접 돌려준다
+  selector:
+    app: web
+  ports:
+    - port: 80
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: web
+spec:
+  serviceName: web           # 위 headless Service 이름
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:      # Pod 마다 data-web-N 이라는 PVC 가 생긴다
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 100Mi

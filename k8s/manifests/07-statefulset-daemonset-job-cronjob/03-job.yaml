@@ -1,0 +1,16 @@
+# Job: 끝나는 작업. completions 번 성공할 때까지 Pod 를 만들고, parallelism 개까지 동시에 돌린다.
+# 끝난 Pod 는 로그 확인용으로 남는다 (ttlSecondsAfterFinished 로 자동 삭제 가능).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: batch
+spec:
+  completions: 3
+  parallelism: 2
+  template:
+    spec:
+      restartPolicy: Never    # Job 의 Pod 는 Never 또는 OnFailure 만 가능
+      containers:
+        - name: work
+          image: busybox:1.36
+          command: ["sh", "-c", "echo start $(date +%T); sleep 3; echo done"]

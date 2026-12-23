@@ -1,0 +1,19 @@
+# CronJob: 스케줄마다 Job 을 만든다. CronJob -> Job -> Pod.
+# kubectl create job manual --from=cronjob/hello 로 스케줄과 무관하게 즉시 실행할 수 있다.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: hello
+spec:
+  schedule: "* * * * *"       # 매분
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: hello
+              image: busybox:1.36
+              command: ["sh", "-c", "echo hello from cron at $(date +%T)"]

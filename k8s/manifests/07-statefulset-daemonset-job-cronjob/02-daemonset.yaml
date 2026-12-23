@@ -1,0 +1,28 @@
+# DaemonSet: 모든 노드(또는 nodeSelector 로 고른 노드)에 Pod 를 정확히 하나씩. 로그 수집기, 모니터링 에이전트, CNI 용.
+# control-plane 노드에는 taint 가 있어 toleration 을 줘야 거기에도 뜬다.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-agent
+spec:
+  selector:
+    matchLabels:
+      app: node-agent
+  template:
+    metadata:
+      labels:
+        app: node-agent
+    spec:
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: agent
+          image: busybox:1.36
+          command: ["sh", "-c", "echo running on $NODE; sleep 600"]
+          env:
+            - name: NODE
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName

@@ -1,0 +1,14 @@
+# 실패하는 Job: backoffLimit 번 재시도 후 포기한다 (조건 Failed, reason BackoffLimitExceeded).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: always-fail
+spec:
+  backoffLimit: 1             # 최초 1회 + 재시도 1회 = Pod 2개
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: work
+          image: busybox:1.36
+          command: ["sh", "-c", "echo trying; exit 1"]
