@@ -1,1 +1,23 @@
-# data_engineering
+# data_engineering 학습 기록
+
+새 라이브러리/플랫폼을 배우며 남기는 기록. 주제마다 **노트(왜 그런지)** 와 **테스트(실제로 그렇다는 증거)** 를 번호로 1:1 대응시켜 둔다.
+정리 규칙은 [CLAUDE.md](CLAUDE.md)에 있다.
+
+## 주제
+
+| 주제 | 내용 | 상태 |
+|---|---|---|
+| [k8s](k8s/README.md) | Kubernetes 기초 (kind 로컬 클러스터): Pod/Deployment/Service, ConfigMap/Secret, Ingress, Volume/PVC | 04까지 노트+테스트 완료, 05~09 예정 |
+
+## 새 주제 시작
+
+```bash
+cp -r _template <주제>
+cd <주제> && uv sync && uv run pytest
+```
+
+## 테스트
+
+- 로컬: `cd <주제> && uv run pytest`
+- GitHub Actions: 매주 월요일 자동 실행 + 수동 실행 ([weekly-tests.yml](.github/workflows/weekly-tests.yml)).
+  `locked`(고정 버전)과 `latest`(최신 버전) 두 번 돌려, 라이브러리 업데이트로 동작이 바뀐 시점을 알 수 있게 한다.

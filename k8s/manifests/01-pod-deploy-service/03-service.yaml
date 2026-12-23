@@ -1,0 +1,16 @@
+# Service: Pod는 IP가 바뀌고 여러 개라서 직접 접근이 불편. Service가 고정 이름/IP + 로드밸런싱을 제공한다.
+# type:
+#   ClusterIP (기본) - 클러스터 내부에서만 접근
+#   NodePort          - 각 노드의 포트(30000-32767)로 외부 노출
+#   LoadBalancer      - 클라우드 LB 연결 (kind에선 기본 미지원)
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-svc
+spec:
+  type: ClusterIP
+  selector:
+    app: hello-deploy          # 이 라벨의 Pod들로 트래픽 전달
+  ports:
+    - port: 80                 # Service 포트
+      targetPort: 80           # Pod 컨테이너 포트

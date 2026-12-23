@@ -1,0 +1,56 @@
+name: weekly-tests
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"   # 매주 월요일 00:00 UTC (한국 09:00)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  # Python 라이브러리 주제: pyproject.toml 이 있는 폴더를 모두 찾아 실행
+  #   locked  = uv.lock 에 고정된 버전 → 내 노트가 여전히 맞는지
+  #   latest  = 최신 버전으로 재해석 → 라이브러리 업데이트로 동작이 바뀌었는지
+  python-topics:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [locked, latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: run pytest in each topic
+        run: |
+          set -euo pipefail
+          found=0
+          for f in */pyproject.toml; do
+            dir=$(dirname "$f")
+            case "$dir" in _template|k8s) continue ;; esac   # k8s 는 아래 job 에서
+            found=1
+            echo "::group::$dir (${{ matrix.mode }})"
+            if [ "${{ matrix.mode }}" = "latest" ]; then
+              (cd "$dir" && uv lock --upgrade && uv run pytest)
+            else
+              (cd "$dir" && uv run --frozen pytest)
+            fi
+            echo "::endgroup::"
+          done
+          [ "$found" = 1 ] || echo "python 주제가 아직 없음"
+
+  # k8s 주제: kind 클러스터를 만들고 ingress-nginx 를 설치한 뒤 실행
+  k8s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: helm/kind-action@v1
+        with:
+          version: v0.33.0
+          config: k8s/manifests/00-cluster/kind-config.yaml
+          cluster_name: learn
+      - name: install ingress-nginx
+        run: k8s/manifests/00-cluster/install-ingress.sh
+      - name: run pytest
+        working-directory: k8s
+        run: uv run --frozen pytest -v

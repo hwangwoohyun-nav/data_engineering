@@ -1,0 +1,13 @@
+[project]
+name = "learn-TOPIC"
+version = "0.0.0"
+description = "TOPIC 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 예: "polars==1.20.0"
+dependencies = [
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

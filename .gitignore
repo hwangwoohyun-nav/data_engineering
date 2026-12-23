@@ -1,0 +1,20 @@
+# 비밀/계정 정보 — 절대 커밋하지 않는다
+.env
+.env.*
+!.env.example
+*.kubeconfig
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# 편집기/OS
+.idea/
+.vscode/
+.DS_Store

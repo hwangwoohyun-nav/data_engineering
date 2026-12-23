@@ -1,0 +1,19 @@
+# emptyDir: Pod가 살아있는 동안만 존재하는 임시 디스크. 같은 Pod 안의 컨테이너끼리 파일 공유용.
+# Pod가 삭제되면 내용도 사라진다. (컨테이너 재시작에는 살아남음)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: emptydir-demo
+spec:
+  containers:
+    - name: writer
+      image: busybox:1.36
+      command: ["sh", "-c", "i=0; while true; do echo \"$(date +%T) line $i\" >> /shared/log.txt; i=$((i+1)); sleep 2; done"]
+      volumeMounts: [{ name: shared, mountPath: /shared }]
+    - name: reader
+      image: busybox:1.36
+      command: ["sh", "-c", "tail -f /shared/log.txt"]
+      volumeMounts: [{ name: shared, mountPath: /shared }]
+  volumes:
+    - name: shared
+      emptyDir: {}

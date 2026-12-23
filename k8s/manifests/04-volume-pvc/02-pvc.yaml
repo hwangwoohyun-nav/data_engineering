@@ -1,0 +1,15 @@
+# PersistentVolumeClaim(PVC): "이만한 디스크 하나 주세요"라는 요청서.
+# StorageClass가 요청을 보고 PersistentVolume(PV)을 자동으로 만들어(dynamic provisioning) 묶어준다.
+# Pod는 PVC 이름만 알면 되고, 디스크가 실제로 어디에 어떻게 있는지는 몰라도 된다.
+# kind의 기본 StorageClass 'standard'(local-path)는 노드의 로컬 디렉토리를 PV로 만든다.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce            # 한 노드에서만 읽기/쓰기 마운트 (RWO). RWX는 NFS류 필요
+  resources:
+    requests:
+      storage: 1Gi
+  # storageClassName 생략 시 default StorageClass 사용

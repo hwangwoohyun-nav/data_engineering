@@ -1,0 +1,14 @@
+# Pod: 쿠버네티스의 최소 배포 단위. 컨테이너 1개 이상을 묶어 같은 노드/네트워크를 공유한다.
+# 직접 Pod를 만드는 일은 드물고(죽으면 안 살아남), 보통 Deployment가 Pod를 대신 만든다.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello-pod
+  labels:
+    app: hello
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27-alpine
+      ports:
+        - containerPort: 80

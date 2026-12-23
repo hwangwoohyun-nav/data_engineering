@@ -1,0 +1,39 @@
+# Ingress: HTTP(S) 요청을 호스트/경로 기준으로 Service에 배분하는 "규칙".
+# 규칙만으로는 아무 일도 안 일어나고, 규칙을 읽어 실제로 동작하는 Ingress Controller(여기선 ingress-nginx)가 있어야 한다.
+# Service(NodePort)를 앱마다 하나씩 여는 대신, 진입점 하나(80/443)로 여러 앱을 노출하는 게 목적.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: demo
+  annotations:
+    # /shop/xxx 로 들어온 요청을 백엔드엔 /xxx 로 전달 (경로 재작성)
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+spec:
+  ingressClassName: nginx
+  rules:
+    # 1) 경로 기반: 같은 호스트에서 경로로 분기
+    - http:
+        paths:
+          - path: /shop(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service: { name: shop, port: { number: 80 } }
+          - path: /blog(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service: { name: blog, port: { number: 80 } }
+    # 2) 호스트 기반: Host 헤더로 분기
+    - host: shop.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: shop, port: { number: 80 } }
+    - host: blog.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: blog, port: { number: 80 } }

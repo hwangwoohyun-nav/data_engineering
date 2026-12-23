@@ -1,0 +1,16 @@
+# ConfigMap: 설정값(평문)을 코드/이미지와 분리해서 보관. 환경변수나 파일로 Pod에 주입한다.
+# 이미지는 그대로 두고 설정만 바꿔 dev/prod를 구분하는 게 목적.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  # key=value 형태 (환경변수용)
+  APP_ENV: "dev"
+  LOG_LEVEL: "debug"
+  # 파일 통째로 (볼륨 마운트용)
+  index.html: |
+    <html><body>
+    <h1>Hello from ConfigMap</h1>
+    <p>이 HTML은 이미지가 아니라 ConfigMap에서 왔습니다.</p>
+    </body></html>

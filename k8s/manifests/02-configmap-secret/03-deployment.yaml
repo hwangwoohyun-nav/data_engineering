@@ -1,0 +1,55 @@
+# ConfigMap/Secret을 Pod에 넣는 3가지 방법을 한 Deployment에 모두 담았다.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: config-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: config-demo
+  template:
+    metadata:
+      labels:
+        app: config-demo
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          env:
+            # 방법 1) 키 하나를 골라 환경변수로
+            - name: APP_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: APP_ENV
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: DB_PASSWORD
+          # 방법 2) ConfigMap/Secret의 모든 키를 환경변수로 한꺼번에
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: db-secret
+          # 방법 3) 파일로 마운트 (키 이름 = 파일 이름)
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html   # nginx 기본 문서 루트를 덮어씀
+            - name: secret-files
+              mountPath: /etc/db
+              readOnly: true
+      volumes:
+        - name: html
+          configMap:
+            name: app-config
+            items:                       # 특정 키만 골라 마운트
+              - key: index.html
+                path: index.html
+        - name: secret-files
+          secret:
+            secretName: db-secret
