@@ -19,6 +19,9 @@ k apply -n argocd --server-side --force-conflicts \
 k -n argocd rollout status deploy/argocd-server --timeout=300s
 k -n argocd rollout status deploy/argocd-repo-server --timeout=300s
 k -n argocd rollout status sts/argocd-application-controller --timeout=300s
+# applicationset-controller 는 argocd-server 가 server.secretkey 를 만들기 전에 뜨면 webhook 핸들러(:7000) 없이 돈다 → 한 번 재시작 (12장)
+k -n argocd rollout restart deploy/argocd-applicationset-controller
+k -n argocd rollout status deploy/argocd-applicationset-controller --timeout=300s
 
 echo "== Gitea → namespace gitea"
 k apply -f gitea.yaml

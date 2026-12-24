@@ -1,0 +1,46 @@
+# argocd-notifications-cm 에 merge 할 조각. 서비스(어디로) + 템플릿(무엇을) + 트리거(언제)
+data:
+  service.webhook.sink: |
+    url: SINK_URL
+    headers:
+      - name: X-Learn
+        value: argocd
+  template.app-sync-succeeded: |
+    webhook:
+      sink:
+        method: POST
+        path: /notify/{{.app.metadata.name}}
+        body: |
+          {"trigger": "on-sync-succeeded", "app": "{{.app.metadata.name}}", "phase": "{{.app.status.operationState.phase}}",
+           "revision": "{{.app.status.sync.revision}}", "health": "{{.app.status.health.status}}"}
+  template.app-sync-failed: |
+    webhook:
+      sink:
+        method: POST
+        path: /notify/{{.app.metadata.name}}
+        body: |
+          {"trigger": "on-sync-failed", "app": "{{.app.metadata.name}}", "phase": "{{.app.status.operationState.phase}}",
+           "message": {{.app.status.operationState.message | toJson}}}
+  template.app-sync-succeeded-naive: |
+    webhook:
+      sink:
+        method: POST
+        path: /notify/{{.app.metadata.name}}
+        body: |
+          {"trigger": "on-sync-succeeded-naive", "app": "{{.app.metadata.name}}", "phase": "{{.app.status.operationState.phase}}",
+           "revision": "{{.app.status.sync.revision}}"}
+  trigger.on-sync-succeeded: |
+    - when: app.status.operationState != nil and app.status.operationState.phase in ['Succeeded']
+      oncePer: app.status.operationState?.syncResult?.revision     # 마지막으로 "배포한" 리비전마다 한 번 (catalog 의 on-deployed 와 같다)
+      send: [app-sync-succeeded]
+  trigger.on-sync-succeeded-naive: |
+    - when: app.status.operationState != nil and app.status.operationState.phase in ['Succeeded']
+      oncePer: app.status.sync.revision                            # 함정: 비교 대상 리비전이라 push 만 해도(배포 전에) 다시 발사된다
+      send: [app-sync-succeeded-naive]
+  trigger.on-sync-failed: |
+    - when: app.status.operationState != nil and app.status.operationState.phase in ['Error', 'Failed']
+      send: [app-sync-failed]
+  subscriptions: |
+    - recipients: ["sink:"]      # <서비스 이름>:<수신자>. webhook 서비스는 수신자가 비어 있다
+      triggers: [on-sync-succeeded]
+      selector: team=learn

@@ -45,6 +45,7 @@ spec:
             - {name: GITEA__server__HTTP_PORT, value: "3000"}
             - {name: GITEA__service__DISABLE_REGISTRATION, value: "true"}
             - {name: GITEA__security__ALLOWED_HOST_LIST, value: "private,loopback,*.svc.cluster.local"}   # 12장: 클러스터 내부 주소(argocd-server)로 webhook 허용 (기본은 외부 주소만)
+            - {name: GITEA__webhook__SKIP_TLS_VERIFY, value: "true"}    # 12장: Argo CD 의 자체 서명 HTTPS 로 webhook 전송
             - {name: GITEA__log__LEVEL, value: Warn}
           volumeMounts:
             - {name: data, mountPath: /var/lib/gitea, subPath: data}

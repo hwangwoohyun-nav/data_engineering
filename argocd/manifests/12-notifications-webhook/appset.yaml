@@ -1,0 +1,26 @@
+# Git 디렉터리 생성기: 7장에서는 refresh 애노테이션이 필요했지만 webhook 이 오면 즉시 재조정된다
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: learn-12-envs
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - git:
+        repoURL: REPO_URL
+        revision: HEAD
+        directories:
+          - path: envs/*
+  template:
+    metadata:
+      name: 'learn-12-env-{{.path.basename}}'
+    spec:
+      project: default
+      source:
+        repoURL: REPO_URL
+        targetRevision: HEAD
+        path: '{{.path.path}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: DEST_NS
