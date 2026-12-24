@@ -1,0 +1,7 @@
+# argocd-rbac-cm 의 policy.csv 로 넣는 정책. 형식: p, <주체>, <리소스>, <행동>, <대상>, <효과> / g, <사용자|그룹>, <역할>
+p, role:dev, applications, get, default/*, allow
+p, role:dev, applications, sync, default/learn-10-*, allow
+p, role:dev, applications, sync, default/learn-10-frozen, deny
+p, role:dev, projects, get, default, allow
+g, dev, role:dev
+g, bot, role:dev

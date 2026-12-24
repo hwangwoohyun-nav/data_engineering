@@ -1,0 +1,5 @@
+# argocd-cm 패치 조각: 로컬 계정. apiKey = 토큰 발급 가능, login = UI/CLI 로그인 가능
+data:
+  accounts.dev: apiKey, login
+  accounts.viewer: login
+  accounts.bot: apiKey
