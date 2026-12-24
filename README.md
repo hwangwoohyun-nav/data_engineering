@@ -7,7 +7,7 @@
 
 | 주제 | 내용 | 상태 |
 |---|---|---|
-| [airflow](airflow/README.md) | Apache Airflow 3.4: DAG/TaskFlow, XCom, dag.test(), 스케줄/logical_date/catchup, 재시도/trigger_rule/분기, Sensor/Connection, Asset 스케줄링, 동적 매핑, Connection/Variable/Hook, TaskGroup/Params, pool/동시성, KubernetesPodOperator, deferrable/triggerer, DAG 테스트/CI | 12까지 |
+| [airflow](airflow/README.md) | Apache Airflow 3.4: DAG/TaskFlow, XCom, dag.test(), 스케줄/logical_date/catchup, 재시도/trigger_rule/분기, Sensor/Connection, Asset 스케줄링, 동적 매핑, Connection/Variable/Hook, TaskGroup/Params, pool/동시성, KubernetesPodOperator, deferrable/triggerer, DAG 테스트/CI, Delta 연계(13), dbt 연계 cosmos(14) | 14까지 |
 | [spark](spark/README.md) | Apache Spark 4.3 (PySpark): SparkSession/실행 모델, DataFrame/ANSI, I/O, 조인/집계/window, SQL/카탈로그, 파티션/셔플, 캐시, UDF(Arrow), 옵티마이저/AQE, Structured Streaming, 테스트 전략, spark-submit/Connect/k8s | 01~12 노트+테스트 완료 |
 | [k8s](k8s/README.md) | Kubernetes 기초 (kind 로컬 클러스터): Pod/Deployment/Service, ConfigMap/Secret, Ingress, Volume/PVC, Namespace/RBAC/Quota, Probes/Resources/HPA, StatefulSet/DaemonSet/Job/CronJob, Helm, 종합 3-tier 앱 | 00~09 노트+테스트 완료 |
 | [deltalake](deltalake/) | Delta Lake 포맷 (delta-rs 1.7): parquet + 트랜잭션 로그, 버전/타임 트래블, 체크포인트, 동시성, 파티션/skipping, 스키마 진화/제약, DML, Deletion Vector, 멱등 쓰기, OPTIMIZE/Z-order, VACUUM/restore, CDF, polars/DuckDB/pandas, S3(RustFS on kind), Airflow 연결, delta-spark 비교 | 15/15 완료 |
