@@ -27,9 +27,9 @@
 | 09 | [Snowpark DataFrame API](notes/09-snowpark.md) | `Session.builder`, 지연 평가와 `.queries`(DataFrame → SQL), `table`/`select`/`filter`/`join`/`group_by`, `collect`/`to_pandas`/`count`, `write.save_as_table`, `session.sql`, 로컬 테스트 프레임워크(`local_testing=True`) 와 fakesnow 서버의 차이 | DataFrame 메서드는 언제 쿼리를 보내나? | ✅ |
 | 10 | [Snowflake CLI 와 REST API](notes/10-cli-rest.md) | fakesnow HTTP 서버에 `snow` 연결(`config.toml`, `protocol=http`), `snow sql -q/-f`, `--format json`, `snow object list`, `snow connection test`, SQL REST API v2 (`POST /api/v2/statements`) 를 `requests` 로 | CLI 와 커넥터는 같은 프로토콜을 쓰나? | ✅ |
 | 11 | [dbt-snowflake 연계](notes/11-dbt.md) | `profiles.yml`(host/port/protocol 로 에뮬레이터 지정), `dbt run` 이 만드는 `transient` 테이블, Snowflake 전용 모델 설정(`transient`, `cluster_by`, `query_tag`), incremental `merge` 전략 (dbt 주제와 연결) | dbt 가 Snowflake 에 보내는 SQL 은 무엇인가? | ✅ |
-| 12 | 실 계정 전용 기능 (계정 필요) | 가상 웨어하우스(크기/`AUTO_SUSPEND`/`RESUME`, `SHOW WAREHOUSES`), Time Travel(`AT(OFFSET)`/`BEFORE(STATEMENT)`, `UNDROP`), zero-copy clone, Stream/Task, Dynamic Table, RBAC(`CREATE ROLE`/`GRANT`/`USE ROLE`), `QUERY_HISTORY`/결과 캐시 — `.env` 없으면 skip | 에뮬레이터가 못 하는 것은 실 서비스에서 어떻게 동작하나? | 예정 |
+| 12 | [실 계정 전용 기능 (계정 필요)](notes/12-real-account.md) | 가상 웨어하우스(크기/`AUTO_SUSPEND`/`RESUME`, `SHOW WAREHOUSES`), Time Travel(`AT(OFFSET)`/`BEFORE(STATEMENT)`, `UNDROP`), zero-copy clone, Stream/Task, Dynamic Table, RBAC(`CREATE ROLE`/`GRANT`/`USE ROLE`), `QUERY_HISTORY`/결과 캐시 — `.env` 없으면 skip | 에뮬레이터가 못 하는 것은 실 서비스에서 어떻게 동작하나? | ⏸ 테스트 작성, `.env` 없어 미검증 |
 
-## fakesnow 로 되는 것 / 안 되는 것 (0.14.2, 00장에서 확인)
+## fakesnow 로 되는 것 / 안 되는 것 (0.14.2, 00~11장에서 확인)
 
 - 된다: DDL/DML, `MERGE`, 바인딩(`pyformat`), `write_pandas`, `fetch_pandas_all`, 내부 스테이지 `PUT`/`LIST`/`COPY INTO`, VARIANT/`FLATTEN`, `QUALIFY`/`EXCLUDE`, `SHOW`/`DESCRIBE`/`information_schema`, `CLONE`, transient/temporary, `BEGIN`/`ROLLBACK`, SQL UDF, HTTP 서버(커넥터·CLI·dbt·SQL API v2 가 그대로 붙는다).
 - 안 된다: `CREATE WAREHOUSE`(USE 는 no-op), Time Travel(`AT(OFFSET)`), `UNDROP`, Stream/Task, `CREATE ROLE`/`GRANT`, 저장 프로시저, `qmark` 바인딩(그래서 Snowpark `create_dataframe` 도 실패), `LAST_QUERY_ID`/`RESULT_SCAN`/`QUERY_HISTORY`, `GET_DDL`, `ALTER SESSION SET`. `NUMBER(38,0)` 은 DuckDB BIGINT 라 19자리를 넘으면 에러.
@@ -51,3 +51,4 @@
 | 09 | [Snowpark DataFrame API](notes/09-snowpark.md) | [test_09_snowpark.py](tests/test_09_snowpark.py) (fakesnow 서버 + 로컬 테스트 모드) |
 | 10 | [Snowflake CLI 와 REST API](notes/10-cli-rest.md) | [test_10_cli_rest.py](tests/test_10_cli_rest.py) (fakesnow 서버, `snow` 없으면 CLI 부분 skip) |
 | 11 | [dbt-snowflake 연계](notes/11-dbt.md) | [test_11_dbt.py](tests/test_11_dbt.py) (fakesnow 서버, `dbt_project/`) |
+| 12 | [실 계정 전용 기능 (계정 필요)](notes/12-real-account.md) | [test_12_real_account.py](tests/test_12_real_account.py) (`.env` 없으면 skip, 미검증) |
