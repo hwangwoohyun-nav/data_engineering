@@ -18,7 +18,7 @@
 | 02 | [DataStream 기본 연산: 타입 정보, map/flat_map/filter, key_by, union/connect, side output](notes/02-datastream.md) | [test_02_datastream.py](tests/test_02_datastream.py) | |
 | 03 | [Table API & SQL: TableEnvironment, 커넥터 DDL, DataStream 변환, 동적 테이블과 changelog](notes/03-table-sql.md) | [test_03_table_sql.py](tests/test_03_table_sql.py) | |
 | 04 | [시간과 워터마크: event/processing time, WatermarkStrategy, 지각 이벤트, idle source, min 워터마크](notes/04-time-watermark.md) | [test_04_time_watermark.py](tests/test_04_time_watermark.py) | |
-| 05 | 윈도우: tumbling/sliding/session, aggregate/process window, allowed lateness, SQL window TVF | test_05_window.py | 예정 |
+| 05 | [윈도우: tumbling/sliding/session/count, reduce·aggregate·process, allowed lateness, SQL window TVF](notes/05-window.md) | [test_05_window.py](tests/test_05_window.py) | |
 | 06 | 상태(State): keyed state(Value/List/Map), state TTL, KeyedProcessFunction 과 타이머 | test_06_state.py | 예정 |
 | 07 | 체크포인트와 내결함성: checkpoint 설정, state backend, exactly-once 의미, restart strategy, savepoint | test_07_checkpoint.py | 예정 |
 | 08 | 조인: window join, interval join, SQL regular join 의 상태 누적, temporal/lookup join | test_08_join.py | 예정 |
