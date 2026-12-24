@@ -4,15 +4,11 @@ import time
 
 import pytest
 
-from conftest import NN_CONTAINER, docker_exec, hadoop, rm_app, rm_get, unique, wait_app, wait_for
+from conftest import NN_CONTAINER, hadoop, refresh_queues, rm_app, rm_get, scheduler_queues, set_cs_property, unique, wait_app, wait_for
 
 DSHELL_JAR = "/opt/hadoop/share/hadoop/yarn/hadoop-yarn-applications-distributedshell-3.5.0.jar"
-RM = "learn-hadoop-resourcemanager"
-CS_XML = "/opt/hadoop/etc/hadoop/capacity-scheduler.xml"
-
-
 def queues():
-    return {q["queueName"]: q for q in rm_get("/scheduler")["scheduler"]["schedulerInfo"]["queues"]["queue"]}
+    return scheduler_queues()
 
 
 def submit_sleep(queue, containers, seconds=120, memory=256):
@@ -31,16 +27,8 @@ def kill(app_id):
     wait_app(app_id)
 
 
-def set_cs_property(name, value):
-    """RM 컨테이너의 capacity-scheduler.xml 에서 속성 하나를 바꾸거나 추가한다 (한 줄 형식)."""
-    line = f"<property><name>{name}</name><value>{value}</value></property>"
-    script = (f"grep -q '<name>{name}</name>' {CS_XML} && sed -i 's#<property><name>{name}</name><value>[^<]*</value></property>#{line}#' {CS_XML} "
-              f"|| sed -i 's#</configuration>#{line}\\n</configuration>#' {CS_XML}")
-    docker_exec(RM, "bash", "-c", script)
-
-
 def refresh():
-    hadoop("yarn", "rmadmin", "-refreshQueues")
+    refresh_queues()
 
 
 @pytest.fixture(scope="module", autouse=True)

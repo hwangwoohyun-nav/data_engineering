@@ -207,3 +207,25 @@ def workdir(webhdfs, request):
     assert webhdfs.mkdirs(path)
     yield path
     webhdfs.delete(path, recursive=True)
+
+
+# ---------- Capacity Scheduler 설정 바꾸기 (07/08장) ----------
+
+RM_CONTAINER = os.environ.get("LEARN_HADOOP_RM_CONTAINER", "learn-hadoop-resourcemanager")
+CS_XML = "/opt/hadoop/etc/hadoop/capacity-scheduler.xml"
+
+
+def set_cs_property(name, value):
+    """RM 컨테이너의 capacity-scheduler.xml 에서 속성 하나를 바꾸거나 추가한다 (한 줄 형식). refresh_queues() 전엔 반영되지 않는다."""
+    line = f"<property><name>{name}</name><value>{value}</value></property>"
+    script = (f"grep -q '<name>{name}</name>' {CS_XML} && sed -i 's#<property><name>{name}</name><value>[^<]*</value></property>#{line}#' {CS_XML} "
+              f"|| sed -i 's#</configuration>#{line}\\n</configuration>#' {CS_XML}")
+    docker_exec(RM_CONTAINER, "bash", "-c", script)
+
+
+def refresh_queues():
+    hadoop("yarn", "rmadmin", "-refreshQueues")
+
+
+def scheduler_queues():
+    return {q["queueName"]: q for q in rm_get("/scheduler")["scheduler"]["schedulerInfo"]["queues"]["queue"]}
