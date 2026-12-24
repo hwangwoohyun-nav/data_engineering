@@ -112,5 +112,7 @@ def test_sort_distinct_and_dotted_column_names(spark, people):
     dotted = spark.createDataFrame([(1,)], ["a.b"])
     with pytest.raises(AnalysisException):
         dotted.select("a.b").collect()                                  # a 구조체의 b 필드로 해석된다
-    assert dotted.select("`a.b`").first()[0] == 1
-    assert dotted.select(dotted["a.b"]).first()[0] == 1                 # df["..."] 는 이름 그대로 찾는다
+    with pytest.raises(AnalysisException):
+        dotted.select(dotted["a.b"]).collect()                          # df["..."] 도 똑같이 점을 해석한다
+    assert dotted.select("`a.b`").first()[0] == 1                       # 백틱만이 답
+    assert dotted.select(F.col("`a.b`")).first()[0] == 1

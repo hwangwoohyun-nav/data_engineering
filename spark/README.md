@@ -13,7 +13,7 @@
 | 번호 | 노트 | 테스트 | 상태 |
 |---|---|---|---|
 | 01 | [SparkSession 과 실행 모델: driver/executor, lazy, transformation vs action](notes/01-session.md) | [test_01_session.py](tests/test_01_session.py) | |
-| 02 | DataFrame 기본: 스키마/타입, select/filter/withColumn, Column 표현식, null | test_02_dataframe.py | 예정 |
+| 02 | [DataFrame 기본: 스키마/타입, Column 표현식, null, ANSI](notes/02-dataframe.md) | [test_02_dataframe.py](tests/test_02_dataframe.py) | |
 | 03 | 읽기/쓰기: csv/json/parquet, 스키마 추론 vs 명시, save mode, 파티션 쓰기 | test_03_io.py | 예정 |
 | 04 | 조인과 집계: join 종류, groupBy/agg, window 함수, pivot | test_04_join_agg.py | 예정 |
 | 05 | Spark SQL 과 카탈로그: temp view, 내장 함수, Catalog, 테이블 | test_05_sql.py | 예정 |
