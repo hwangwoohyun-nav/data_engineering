@@ -31,7 +31,7 @@
 | 12 | [외부 카탈로그: Iceberg 와 데이터 레이크](notes/12-external-catalog.md) | `CREATE EXTERNAL CATALOG`(Iceberg REST + RustFS), 외부 테이블 조회/`INSERT`, 내부 테이블과 조인, `SHOW CATALOGS`/`SET CATALOG`, 통계/캐시, pyiceberg 로 쓴 테이블을 StarRocks 가 읽기 | 외부 테이블은 데이터를 복사하나? | ✅ |
 | 13 | [Python 연계: SQLAlchemy, pandas, Arrow Flight SQL](notes/13-python.md) | `starrocks` SQLAlchemy dialect(URL, 타입 반영), pandas `read_sql`/대량 적재는 Stream Load 로, Arrow Flight SQL(`arrow_flight_port`) 로 열 지향 결과 받기와 MySQL 프로토콜 비교 | Arrow Flight 로 받으면 무엇이 달라지나? | ✅ |
 | 14 | [shared-data 모드](notes/14-shared-data.md) | `RUN_MODE=shared_data` 두 번째 컨테이너, `CREATE STORAGE VOLUME`(RustFS), 데이터가 S3 에 어떤 파일로 놓이나, 로컬 디스크는 캐시(`datacache`), shared-nothing 과 DDL/적재 차이, CN 노드 | 데이터 파일은 어디에 있고 BE 디스크엔 뭐가 남나? | ✅ |
-| 15 | [운영: RBAC, 리소스 그룹, 시스템 뷰](notes/15-operations.md) | 사용자/역할/`GRANT`(권한 없는 조회 거부), 리소스 그룹과 분류자(`SHOW RESOURCE GROUPS`), 세션/전역 변수(`query_timeout`, `query_mem_limit`), `SHOW PROC`/`information_schema` 로 tablet·compaction·백엔드 상태, 백업 개념 | 역할을 받으면 바로 권한이 생기나? | ⬜ |
+| 15 | [운영: RBAC, 리소스 그룹, 시스템 뷰](notes/15-operations.md) | 사용자/역할/`GRANT`(권한 없는 조회 거부), 리소스 그룹과 분류자(`SHOW RESOURCE GROUPS`), 세션/전역 변수(`query_timeout`, `query_mem_limit`), `SHOW PROC`/`information_schema` 로 tablet·compaction·백엔드 상태, 백업 개념 | 역할을 받으면 바로 권한이 생기나? | ✅ |
 
 ## 노트
 | # | 노트 | 테스트 |
@@ -51,3 +51,4 @@
 | 12 | [외부 카탈로그: Iceberg 와 데이터 레이크](notes/12-external-catalog.md) | [test_12_external_catalog.py](tests/test_12_external_catalog.py) |
 | 13 | [Python 연계: SQLAlchemy, pandas, Arrow Flight SQL](notes/13-python.md) | [test_13_python.py](tests/test_13_python.py) |
 | 14 | [shared-data 모드: 저장과 계산의 분리](notes/14-shared-data.md) | [test_14_shared_data.py](tests/test_14_shared_data.py) |
+| 15 | [운영: RBAC, 리소스 그룹, 시스템 뷰](notes/15-operations.md) | [test_15_operations.py](tests/test_15_operations.py) |
