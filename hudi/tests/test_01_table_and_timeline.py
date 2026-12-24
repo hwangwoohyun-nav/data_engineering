@@ -32,7 +32,7 @@ def props(path):
 
 
 def test_versions(spark):
-    assert pyspark.__version__ == "4.1.4"
+    assert pyspark.__version__ == "4.1.1"           # 4.1.2+ 는 Jackson 2.21 이라 Hudi 1.2 번들(2.20) 과 충돌 (09장)
     # 번들 jar 가 classpath 에 있으면 hudi 포맷이 등록된다
     assert spark.conf.get("spark.sql.extensions") == "org.apache.spark.sql.hudi.HoodieSparkSessionExtension"
 

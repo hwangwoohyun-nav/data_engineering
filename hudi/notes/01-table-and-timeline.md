@@ -13,7 +13,7 @@
 - **커밋 메타데이터 보기**: `CALL show_commits(table => '...')`, `CALL show_commit_files(table => ..., instant_time => ...)`. 둘 다 카탈로그에 등록된 테이블 이름이 필요하다 (`CREATE TABLE x USING hudi LOCATION '...'` 로 등록하면 된다).
 
 ## 헷갈렸던 점 / 함정
-- Spark 4.1 배포본에는 `parquet-variant` jar 가 없어서 Hudi 번들(parquet-avro 1.16) 의 인덱스 조회가 `NoClassDefFoundError: org/apache/parquet/variant/VariantConverters` 로 죽는다. 첫 쓰기(insert) 는 되고 두 번째 쓰기(upsert, 기존 파일을 읽어야 함) 에서 터져서 원인 찾기가 어렵다. `conftest.py` 가 `org.apache.parquet:parquet-variant:1.16.0` 을 함께 받는다.
+- Spark 4.1 배포본에는 `parquet-variant` jar 가 없어서 Hudi 번들(parquet-avro 1.16) 의 인덱스 조회가 `NoClassDefFoundError: org/apache/parquet/variant/VariantConverters` 로 죽는다. 첫 쓰기(insert) 는 되고 두 번째 쓰기(upsert, 기존 파일을 읽어야 함) 에서 터져서 원인 찾기가 어렵다. `conftest.py` 가 `org.apache.parquet:parquet-variant:1.16.0` 을 함께 받는다. 또 pyspark 4.1.2+ 의 Jackson 2.21 은 번들의 Jackson Scala 모듈 2.20 과 충돌하므로(09장) pyspark 는 4.1.1 로 고정한다.
 - 행 1개짜리 parquet 이 400KB 가 넘는다. footer 에 bloom filter(`org.apache.hudi.bloomfilter`) 와 키 범위(`hoodie_min/max_record_key`) 를 넣기 때문이다. 작은 테스트 테이블에서 "파일 크기" 로 뭔가를 판단하면 안 된다.
 - `_hoodie_record_key` 는 int 키여도 문자열 `"1"` 이다.
 - 두 번째 `overwrite` 에서 드물게 `Failed to rename ...commit.<uuid> to ...commit` 이 났다 (7회 중 1회). 재발하면 추적한다.

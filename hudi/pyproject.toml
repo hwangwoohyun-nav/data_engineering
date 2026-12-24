@@ -10,7 +10,7 @@ dependencies = [
     "hudi==0.7.0",
     "pandas==2.3.3",
     "pyarrow==27.0.0",
-    "pyspark==4.1.4",
+    "pyspark==4.1.1",
     "pytest==9.0.2",
 ]
 
