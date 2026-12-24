@@ -1,0 +1,32 @@
+# Git 파일 생성기: 글롭에 맞는 YAML/JSON 파일의 내용이 파라미터
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: learn-07-files
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: REPO_URL
+        revision: HEAD
+        files:
+          - path: configs/*.yaml
+  template:
+    metadata:
+      name: 'learn-07-files-{{.env}}'
+      annotations:
+        owner: '{{.owner}}'
+        config-file: '{{.path.path}}/{{.path.filename}}'
+    spec:
+      project: default
+      source:
+        repoURL: REPO_URL
+        targetRevision: HEAD
+        path: 'file-envs/{{.env}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: DEST_NS
+      syncPolicy:
+        automated: {}

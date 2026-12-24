@@ -1,0 +1,31 @@
+# Git 디렉터리 생성기: 글롭에 맞는 디렉터리마다 Application (exclude 로 제외 가능)
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: learn-07-dir
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: REPO_URL
+        revision: HEAD
+        directories:
+          - path: dir-envs/*
+          - path: dir-envs/skip-me
+            exclude: true
+  template:
+    metadata:
+      name: 'learn-07-dir-{{.path.basename}}'
+    spec:
+      project: default
+      source:
+        repoURL: REPO_URL
+        targetRevision: HEAD
+        path: '{{.path.path}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: DEST_NS
+      syncPolicy:
+        automated: {}

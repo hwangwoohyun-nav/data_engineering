@@ -1,0 +1,36 @@
+# matrix 생성기: (리스트 tier) × (Git 디렉터리 component) 의 데카르트 곱. tier 마다 네임스페이스를 나눈다
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: learn-07-matrix
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - tier: blue
+                - tier: green
+          - git:
+              repoURL: REPO_URL
+              revision: HEAD
+              directories:
+                - path: matrix-comps/*
+  template:
+    metadata:
+      name: 'learn-07-mx-{{.tier}}-{{.path.basename}}'
+    spec:
+      project: default
+      source:
+        repoURL: REPO_URL
+        targetRevision: HEAD
+        path: '{{.path.path}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'DEST_NS-{{.tier}}'
+      syncPolicy:
+        automated: {}
+        syncOptions: [CreateNamespace=true]

@@ -1,0 +1,31 @@
+# 리스트 생성기: 원소마다 Application 하나
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: learn-07-list
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - env: dev
+          - env: staging
+  template:
+    metadata:
+      name: 'learn-07-list-{{.env}}'
+      labels:
+        env: '{{.env}}'
+    spec:
+      project: default
+      source:
+        repoURL: REPO_URL
+        targetRevision: HEAD
+        path: 'list-envs/{{.env}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: DEST_NS
+      syncPolicy:
+        automated:
+          prune: true
