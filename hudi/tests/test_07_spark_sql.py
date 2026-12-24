@@ -87,13 +87,19 @@ def test_update_delete_merge(spark, table):
         WHEN MATCHED THEN UPDATE SET *
         WHEN NOT MATCHED THEN INSERT *
     """)
-    assert rows(spark, t) == [(1, "merged", 300), (4, "d", 100)]
+    # 예측: 3 은 DELETE 절로 지워진다. 실제: 소스 ts=0 이 기존 ts=100 보다 작아 EVENT_TIME_ORDERING 이 삭제도 무시한다
+    assert rows(spark, t) == [(1, "merged", 300), (3, "c", 100), (4, "d", 100)]
+    spark.sql(f"CREATE OR REPLACE TEMP VIEW src_del AS SELECT 3 AS id, 'x' AS name, CAST(999 AS BIGINT) AS ts, 'p2' AS part")
+    spark.sql(f"MERGE INTO {t} AS tgt USING src_del ON tgt.id = src_del.id WHEN MATCHED THEN DELETE")
+    assert rows(spark, t) == [(1, "merged", 300), (4, "d", 100)]       # ordering 값이 크면 지워진다
     acts = [x.split(".")[-1] for x in timeline(WAREHOUSE / t) if not x.endswith((".requested", ".inflight"))]
-    assert acts == ["commit"] * 4                                        # insert, update, delete, merge 각각 한 커밋
+    assert acts == ["commit"] * 5                                        # insert, update, delete, merge, merge 각각 한 커밋
 
-    # MERGE 의 ON 조건에 primaryKey 가 없으면 거부
-    with pytest.raises(Exception, match="(?i)primary|record key|merge"):
-        spark.sql(f"MERGE INTO {t} AS tgt USING src ON tgt.name = src.name WHEN MATCHED THEN UPDATE SET *")
+    # 예측: ON 조건에 primaryKey 가 없으면 거부. 실제: ON 은 검사하지 않고 "소스에 primaryKey 컬럼이 있는지" 만 본다
+    spark.sql(f"MERGE INTO {t} AS tgt USING src ON tgt.name = src.name WHEN MATCHED THEN UPDATE SET ts = src.ts")   # src 에 id 가 있어 통과
+    spark.sql("CREATE OR REPLACE TEMP VIEW src_noid AS SELECT 'd' AS name, CAST(900 AS BIGINT) AS ts")
+    with pytest.raises(Exception, match="Failed to resolve primary key `id` w/in the source-table output"):
+        spark.sql(f"MERGE INTO {t} AS tgt USING src_noid ON tgt.name = src_noid.name WHEN MATCHED THEN UPDATE SET ts = src_noid.ts")
 
 
 def test_ctas_uses_bulk_insert(spark, table):
