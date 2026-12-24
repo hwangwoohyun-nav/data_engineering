@@ -22,7 +22,7 @@
 | 01 | [핵심 워크플로](notes/01-workflow.md) | init/plan/apply/destroy, HCL 블록 구조, `local_file`+`random_pet`, 상태 파일 구조, 두 번째 apply 는 no-op, `show -json`, `plan -detailed-exitcode` | apply 를 두 번 하면 무슨 일이 생기나? | ✅ |
 | 02 | [변수 / 출력 / locals](notes/02-variables.md) | 타입 제약·default·nullable·validation, 값의 우선순위(`-var` > `-var-file` > `*.auto.tfvars` > `terraform.tfvars` > `TF_VAR_`), sensitive, output 의 type(1.15)·deprecated(1.15), locals | 같은 변수를 네 곳에 두면 누가 이기나? | ✅ |
 | 03 | [의존성과 lifecycle](notes/03-lifecycle.md) | 암묵/명시(`depends_on`) 의존성, `graph -format=mermaid`, `create_before_destroy`, `prevent_destroy`, `destroy = false`(1.16), `ignore_changes`, `replace_triggered_by`, `-replace`, `terraform_data` | 값을 참조하지 않는 두 리소스의 순서는 어떻게 정하나? | ✅ |
-| 04 | 표현식 / 함수 / 반복 | `count` vs `for_each`, for 표현식, splat, `dynamic` 블록, 조건식, 함수(`templatefile`/`jsonencode`/`merge`/`try`/`convert` 1.15), `terraform console` | `count` 목록에서 가운데 원소를 지우면? | 예정 |
+| 04 | [표현식 / 함수 / 반복](notes/04-expressions.md) | `count` vs `for_each`, for 표현식, splat, `dynamic` 블록, 조건식, 함수(`templatefile`/`jsonencode`/`merge`/`try`/`convert` 1.15), `terraform console` | `count` 목록에서 가운데 원소를 지우면? | ✅ |
 | 05 | 모듈 | 로컬 모듈 작성, 입력/출력, `module` 의 `for_each`, 모듈 간 값 전달, `moved` 블록으로 리팩터링, 레지스트리 모듈 소스/버전 | 리소스를 모듈 안으로 옮기면 재생성되나? | 예정 |
 | 06 | 상태 관리 | `state list/show/mv/rm/pull`, `import` 블록(+`-generate-config-out`), `removed` 블록, drift 와 `-refresh-only`, `-refresh=false`/`-minimal-refresh`(1.17), `taint` vs `-replace`, 상태 잠금 | 밖에서 지워진 리소스를 terraform 은 어떻게 알아채나? | 예정 |
 | 07 | 백엔드와 원격 상태 | local vs `s3` 백엔드(LocalStack), `use_lockfile` 잠금, workspace(`list -json`), `terraform_remote_state`, `init -migrate-state`/`-reconfigure`, `-backend-config` | 백엔드를 바꾸면 state 는 따라오나? | 예정 |
@@ -41,3 +41,4 @@
 | 01 | [핵심 워크플로](notes/01-workflow.md) | [configs/01-workflow](configs/01-workflow) | [test_01_workflow.py](tests/test_01_workflow.py) |
 | 02 | [변수 / 출력 / locals](notes/02-variables.md) | [configs/02-variables](configs/02-variables) | [test_02_variables.py](tests/test_02_variables.py) |
 | 03 | [의존성과 lifecycle](notes/03-lifecycle.md) | [configs/03-lifecycle](configs/03-lifecycle) | [test_03_lifecycle.py](tests/test_03_lifecycle.py) |
+| 04 | [표현식 / 함수 / 반복](notes/04-expressions.md) | [configs/04-expressions](configs/04-expressions) | [test_04_expressions.py](tests/test_04_expressions.py) |

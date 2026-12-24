@@ -1,0 +1,4 @@
+# env=${env}
+%{ for i, n in names ~}
+host-${i} ${n}
+%{ endfor ~}
