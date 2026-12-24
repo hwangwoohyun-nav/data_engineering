@@ -6,6 +6,7 @@
 #   MySQL 프로토콜  127.0.0.1:19030 → FE 9030   (root, 비밀번호 없음)
 #   HTTP(feproxy)  127.0.0.1:18030 → nginx 8080 (Stream Load 등. FE 가 BE 내부 주소로 redirect 하는 문제를 nginx 가 흡수한다)
 #   RustFS S3 API  127.0.0.1:19000 → 9000, 콘솔 127.0.0.1:19001 → 9001
+#   Arrow Flight   127.0.0.1:19408 (FE) / 19419 (BE)  (13장)
 #   Iceberg REST   127.0.0.1:18182 → 8181 (12장 외부 카탈로그. iceberg 주제의 18181 과 겹치지 않게)
 services:
   starrocks:
@@ -14,11 +15,16 @@ services:
     ports:
       - "127.0.0.1:19030:9030"
       - "127.0.0.1:18030:8080"
+      - "127.0.0.1:19408:19408"   # FE Arrow Flight SQL (13장)
+      - "127.0.0.1:19419:19419"   # BE Arrow Flight SQL. FE 가 클라이언트에 BE 주소(127.0.0.1:19419)를 알려주므로 호스트 포트가 같아야 한다
     volumes:
       # FE 는 meta 디렉터리의 남은 용량이 5GB 미만이면 기동을 거부한다(MetaHelper.checkMetaDir). docker 볼륨(루트 디스크)이 아니라
       # 여유 있는 디스크의 디렉터리를 바인드한다 (.starrocks/ 는 gitignore). 내릴 때 데이터까지 지우려면 `rm -rf .starrocks`.
       - ./.starrocks/fe-meta:/data/deploy/starrocks/fe/meta
       - ./.starrocks/be-storage:/data/deploy/starrocks/be/storage
+      # 이미지의 fe.conf/be.conf 에 arrow_flight_port 만 더한 파일 (conf/). entrypoint 가 priority_networks 를 덧붙이므로 쓰기 가능해야 한다
+      - ./conf/fe.conf:/data/deploy/starrocks/fe/conf/fe.conf
+      - ./conf/be.conf:/data/deploy/starrocks/be/conf/be.conf
     networks:
       - default
       - kafka      # 11장 Routine Load: kafka 주제의 브로커(kafka:9092)에 컨테이너 안에서 붙는다

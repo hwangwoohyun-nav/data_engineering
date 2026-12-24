@@ -3,7 +3,7 @@
 한 줄 요약: StarRocks 는 **MySQL 프로토콜로 말하는 MPP 분석 DB** 다. FE(메타데이터·플래닝) 와 BE(저장·실행) 로 나뉘고, 컬럼 저장 + 벡터화 실행 + CBO 로 "적재는 Kafka/S3 에서, 조회는 BI 에서" 를 한 엔진으로 받는다. 테이블 **키 모델(Duplicate/Aggregate/Unique/Primary Key)** 이 쓰기 의미를 결정한다는 점이 일반 DB 와 가장 다르다. 데이터 레이크 위에 올리는 **shared-data** 모드와 외부 카탈로그까지 배운다.
 
 - 버전: 서버 `starrocks/allin1-ubuntu:4.1.9` (FE 1 + BE 1 + feproxy 한 컨테이너, `docker-compose.yml` 로 고정), S3 호환 저장소 `rustfs/rustfs:1.1.0`, 클라이언트 `pymysql 1.2.4` / `requests` / `pyarrow 27` / `boto3` / `sqlalchemy 2.1` + `starrocks 1.3.5` dialect (`pyproject.toml`/uv.lock 으로 고정), Python 3.12
-- 서버 띄우기: `cp .env.example .env && docker compose up -d --wait` (MySQL `127.0.0.1:19030` root/비밀번호 없음, HTTP(feproxy) `http://127.0.0.1:18030`, RustFS S3 `http://127.0.0.1:19000`, Iceberg REST 카탈로그 `http://127.0.0.1:18182`). 내리기: `docker compose down -v && rm -rf .starrocks`
+- 서버 띄우기: `cp .env.example .env && docker compose up -d --wait` (MySQL `127.0.0.1:19030` root/비밀번호 없음, HTTP(feproxy) `http://127.0.0.1:18030`, RustFS S3 `http://127.0.0.1:19000`, Iceberg REST 카탈로그 `http://127.0.0.1:18182`, Arrow Flight SQL `grpc://127.0.0.1:19408`). FE/BE 설정은 `conf/` 를 바인드 마운트한다. 내리기: `docker compose down -v && rm -rf .starrocks`
   - FE 는 meta 디렉터리 여유 공간이 5GB 미만이면 기동을 거부한다. 그래서 FE meta/BE storage 는 docker 볼륨이 아니라 `./.starrocks/`(gitignore) 바인드 마운트다.
   - 11장(Routine Load)은 kafka 주제의 브로커(`kafka/docker-compose.yml`, 네트워크 `kafka_default`)를 같이 띄워야 한다. 없으면 그 장만 skip.
   - 14장(shared-data)은 `docker compose -f docker-compose.shared-data.yml up -d --wait` 로 두 번째 컨테이너(MySQL `127.0.0.1:19031`)를 띄운다. 없으면 skip.
@@ -29,7 +29,7 @@
 | 10 | [트랜잭션과 원자성](notes/10-transactions.md) | INSERT 의 원자성(중간에 실패하면 0행), Stream Load 트랜잭션 인터페이스(`begin/prepare/commit/rollback`), 다중 문 트랜잭션(`BEGIN WORK ... COMMIT`), `SHOW TRANSACTION`, label 상태 전이 | 두 테이블에 넣는 INSERT 두 개를 하나로 묶을 수 있나? | ✅ |
 | 11 | [Routine Load: Kafka 연속 적재](notes/11-routine-load.md) | `CREATE ROUTINE LOAD` 로 Kafka 토픽을 계속 읽기, `SHOW ROUTINE LOAD` 상태/진행 오프셋, 잘못된 행과 `max_error_number`, PAUSE/RESUME/STOP, 오프셋이 어디에 저장되나(consumer group 커밋 안 씀) | 브로커를 잠깐 내렸다 올리면 중복 없이 이어 읽나? | ✅ |
 | 12 | [외부 카탈로그: Iceberg 와 데이터 레이크](notes/12-external-catalog.md) | `CREATE EXTERNAL CATALOG`(Iceberg REST + RustFS), 외부 테이블 조회/`INSERT`, 내부 테이블과 조인, `SHOW CATALOGS`/`SET CATALOG`, 통계/캐시, pyiceberg 로 쓴 테이블을 StarRocks 가 읽기 | 외부 테이블은 데이터를 복사하나? | ✅ |
-| 13 | [Python 연계: SQLAlchemy, pandas, Arrow Flight SQL](notes/13-python.md) | `starrocks` SQLAlchemy dialect(URL, 타입 반영), pandas `read_sql`/대량 적재는 Stream Load 로, Arrow Flight SQL(`arrow_flight_port`) 로 열 지향 결과 받기와 MySQL 프로토콜 비교 | Arrow Flight 로 받으면 무엇이 달라지나? | ⬜ |
+| 13 | [Python 연계: SQLAlchemy, pandas, Arrow Flight SQL](notes/13-python.md) | `starrocks` SQLAlchemy dialect(URL, 타입 반영), pandas `read_sql`/대량 적재는 Stream Load 로, Arrow Flight SQL(`arrow_flight_port`) 로 열 지향 결과 받기와 MySQL 프로토콜 비교 | Arrow Flight 로 받으면 무엇이 달라지나? | ✅ |
 | 14 | [shared-data 모드](notes/14-shared-data.md) | `RUN_MODE=shared_data` 두 번째 컨테이너, `CREATE STORAGE VOLUME`(RustFS), 데이터가 S3 에 어떤 파일로 놓이나, 로컬 디스크는 캐시(`datacache`), shared-nothing 과 DDL/적재 차이, CN 노드 | 데이터 파일은 어디에 있고 BE 디스크엔 뭐가 남나? | ⬜ |
 | 15 | [운영: RBAC, 리소스 그룹, 시스템 뷰](notes/15-operations.md) | 사용자/역할/`GRANT`(권한 없는 조회 거부), 리소스 그룹과 분류자(`SHOW RESOURCE GROUPS`), 세션/전역 변수(`query_timeout`, `query_mem_limit`), `SHOW PROC`/`information_schema` 로 tablet·compaction·백엔드 상태, 백업 개념 | 역할을 받으면 바로 권한이 생기나? | ⬜ |
 
@@ -49,3 +49,4 @@
 | 10 | [트랜잭션과 원자성](notes/10-transactions.md) | [test_10_transactions.py](tests/test_10_transactions.py) |
 | 11 | [Routine Load: Kafka 를 상주 잡으로 소비](notes/11-routine-load.md) | [test_11_routine_load.py](tests/test_11_routine_load.py) |
 | 12 | [외부 카탈로그: Iceberg 와 데이터 레이크](notes/12-external-catalog.md) | [test_12_external_catalog.py](tests/test_12_external_catalog.py) |
+| 13 | [Python 연계: SQLAlchemy, pandas, Arrow Flight SQL](notes/13-python.md) | [test_13_python.py](tests/test_13_python.py) |
