@@ -20,7 +20,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경 설정](notes/00-setup.md) | 바이너리 설치/버전, `TF_PLUGIN_CACHE_DIR` 플러그인 캐시, `-chdir`, 테스트 하네스(configs 를 tmp 로 복사해 실행, lock 파일 커밋) | 테스트가 레포와 네트워크를 어떻게 아끼나? | ✅ |
 | 01 | [핵심 워크플로](notes/01-workflow.md) | init/plan/apply/destroy, HCL 블록 구조, `local_file`+`random_pet`, 상태 파일 구조, 두 번째 apply 는 no-op, `show -json`, `plan -detailed-exitcode` | apply 를 두 번 하면 무슨 일이 생기나? | ✅ |
-| 02 | 변수 / 출력 / locals | 타입 제약·default·nullable·validation, 값의 우선순위(`-var` > `-var-file` > `*.auto.tfvars` > `terraform.tfvars` > `TF_VAR_`), sensitive, output 의 type(1.15)·deprecated(1.15), locals | 같은 변수를 네 곳에 두면 누가 이기나? | 예정 |
+| 02 | [변수 / 출력 / locals](notes/02-variables.md) | 타입 제약·default·nullable·validation, 값의 우선순위(`-var` > `-var-file` > `*.auto.tfvars` > `terraform.tfvars` > `TF_VAR_`), sensitive, output 의 type(1.15)·deprecated(1.15), locals | 같은 변수를 네 곳에 두면 누가 이기나? | ✅ |
 | 03 | 의존성과 lifecycle | 암묵/명시(`depends_on`) 의존성, `graph -format=mermaid`, `create_before_destroy`, `prevent_destroy`, `destroy = false`(1.16), `ignore_changes`, `replace_triggered_by`, `-replace`, `terraform_data` | 값을 참조하지 않는 두 리소스의 순서는 어떻게 정하나? | 예정 |
 | 04 | 표현식 / 함수 / 반복 | `count` vs `for_each`, for 표현식, splat, `dynamic` 블록, 조건식, 함수(`templatefile`/`jsonencode`/`merge`/`try`/`convert` 1.15), `terraform console` | `count` 목록에서 가운데 원소를 지우면? | 예정 |
 | 05 | 모듈 | 로컬 모듈 작성, 입력/출력, `module` 의 `for_each`, 모듈 간 값 전달, `moved` 블록으로 리팩터링, 레지스트리 모듈 소스/버전 | 리소스를 모듈 안으로 옮기면 재생성되나? | 예정 |
@@ -39,3 +39,4 @@
 |---|---|---|---|
 | 00 | [환경 설정](notes/00-setup.md) | [configs/00-setup](configs/00-setup) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [핵심 워크플로](notes/01-workflow.md) | [configs/01-workflow](configs/01-workflow) | [test_01_workflow.py](tests/test_01_workflow.py) |
+| 02 | [변수 / 출력 / locals](notes/02-variables.md) | [configs/02-variables](configs/02-variables) | [test_02_variables.py](tests/test_02_variables.py) |

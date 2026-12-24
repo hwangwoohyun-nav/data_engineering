@@ -8,6 +8,7 @@
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -26,17 +27,21 @@ def base_env(**extra) -> dict:
         "TF_IN_AUTOMATION": "1",
         "TF_PLUGIN_CACHE_DIR": str(PLUGIN_CACHE),
         "TF_INPUT": "0",
-        "NO_COLOR": "1",
     })
     env.update(extra)
     return env
 
 
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
 def tf(*args, cwd, check=True, env=None, input=None, timeout=600) -> subprocess.CompletedProcess:
-    """terraform <args> 를 cwd 에서 실행. check=True 면 실패 시 stderr 를 담아 예외."""
+    """terraform <args> 를 cwd 에서 실행. check=True 면 실패 시 stderr 를 담아 예외.
+    terraform 은 NO_COLOR 를 보지 않으므로(명령마다 -no-color) 출력의 ANSI 코드를 여기서 지운다."""
     cmd = [TERRAFORM, "-chdir=" + str(cwd)] + [str(a) for a in args]
     r = subprocess.run(cmd, capture_output=True, text=True, input=input, timeout=timeout,
                        env=base_env(**(env or {})))
+    r.stdout, r.stderr = ANSI.sub("", r.stdout), ANSI.sub("", r.stderr)
     if check and r.returncode != 0:
         raise RuntimeError(f"$ {' '.join(cmd)}\nexit={r.returncode}\n{r.stdout}\n{r.stderr}")
     return r
