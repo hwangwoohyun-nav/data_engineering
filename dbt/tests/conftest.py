@@ -1,0 +1,48 @@
+"""공용 헬퍼. project/ 의 dbt 프로젝트를 dbtRunner 로 실행하고, 결과 DuckDB 파일을 직접 열어 assert 한다.
+테스트 모듈마다 임시 DuckDB 파일 하나를 쓰고 (한 모듈 안의 테스트는 상태를 공유), target/logs 도 임시 디렉터리에 둔다."""
+import os
+from pathlib import Path
+
+import duckdb
+import pytest
+from dbt.cli.main import dbtRunner, dbtRunnerResult
+
+PROJECT = Path(__file__).resolve().parent.parent / "project"
+
+
+class Dbt:
+    def __init__(self, workdir: Path):
+        self.workdir = workdir
+        self.db = workdir / "learn.duckdb"
+        self.target = workdir / "target"
+        self._runner = dbtRunner()
+
+    def run(self, *args: str, ok: bool = True) -> dbtRunnerResult:
+        """`dbt <args>` 를 project/ 에 대해 실행한다. ok=True 면 성공을 assert 한다."""
+        os.environ.update({
+            "LEARN_DBT_DB": str(self.db),
+            "DBT_PROJECT_DIR": str(PROJECT),
+            "DBT_PROFILES_DIR": str(PROJECT),
+            "DBT_TARGET_PATH": str(self.target),
+            "DBT_LOG_PATH": str(self.workdir / "logs"),
+        })
+        res = self._runner.invoke(list(args))
+        if res.exception:
+            raise res.exception
+        if ok:
+            assert res.success, f"dbt {' '.join(args)} failed: {res.result}"
+        return res
+
+    def query(self, sql: str) -> list[tuple]:
+        """dbt 가 만든 DuckDB 파일을 열어 결과를 돌려준다.
+        dbt-duckdb 는 프로세스 안에 연결을 계속 들고 있어서 read_only 같은 다른 설정으로는 못 연다 (01장 함정)."""
+        con = duckdb.connect(str(self.db))
+        try:
+            return con.execute(sql).fetchall()
+        finally:
+            con.close()
+
+
+@pytest.fixture(scope="module")
+def dbt(request, tmp_path_factory) -> Dbt:
+    return Dbt(tmp_path_factory.mktemp(request.module.__name__))

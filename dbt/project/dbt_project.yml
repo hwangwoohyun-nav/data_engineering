@@ -1,0 +1,21 @@
+# 실습용 dbt 프로젝트. 장마다 models/NN_제목/ 폴더를 추가한다.
+name: learn_dbt
+version: "0.0.0"
+profile: learn_dbt
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+analysis-paths: ["analyses"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  learn_dbt:
+    +materialized: view

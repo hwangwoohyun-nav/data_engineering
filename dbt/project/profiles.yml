@@ -1,0 +1,9 @@
+# DuckDB 프로필. DB 파일 경로는 LEARN_DBT_DB 로 바꿀 수 있다 (테스트는 모듈마다 임시 파일을 준다).
+# 수동 실습: cd dbt/project && uv run dbt run  → ./learn.duckdb (gitignore)
+learn_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('LEARN_DBT_DB', 'learn.duckdb') }}"
+      threads: 1

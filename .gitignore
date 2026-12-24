@@ -26,3 +26,9 @@ logs/
 spark-warehouse/
 metastore_db/
 derby.log
+
+# dbt 로컬 산출물 (dbt/project 아래)
+target/
+dbt_packages/
+*.duckdb
+*.duckdb.wal

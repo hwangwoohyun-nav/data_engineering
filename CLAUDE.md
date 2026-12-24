@@ -38,3 +38,8 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 테스트 모듈마다 전용 네임스페이스 `learn-test-NN`을 만들고 끝나면 삭제한다. `default` 네임스페이스는 사용자의 실습 공간이므로 손대지 않는다.
 - 한 모듈 안의 테스트는 파일 순서대로 실행되며 네임스페이스 상태를 공유한다 (앞 테스트가 만든 리소스를 뒤 테스트가 쓴다).
 - 실습용 YAML은 `manifests/NN-제목/`에 두고, 테스트는 그 YAML을 `kubectl apply`해서 검증한다.
+
+## dbt
+- 실습용 dbt 프로젝트는 `dbt/project/` 하나다 (어댑터 DuckDB). 장마다 `models/NN_제목/` 폴더를 추가하고 seeds/macros/snapshots 도 같은 프로젝트에 둔다.
+- 테스트는 `tests/conftest.py` 의 `dbt` 픽스처(`dbtRunner`)로 그 프로젝트를 실행한다. 모듈마다 임시 DuckDB 파일을 쓰고 한 모듈 안의 테스트는 상태를 공유한다. target/logs 도 임시 디렉터리로 보낸다.
+- 수동 실습은 `cd dbt/project && uv run dbt run` (DB 는 `project/learn.duckdb`, gitignore).
