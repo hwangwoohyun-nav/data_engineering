@@ -17,7 +17,7 @@
 | 03 | [읽기/쓰기: csv/json/parquet, save mode, partitionBy, 스키마 병합](notes/03-io.md) | [test_03_io.py](tests/test_03_io.py) | |
 | 04 | [조인과 집계: join 종류, groupBy/agg, window, pivot](notes/04-join-agg.md) | [test_04_join_agg.py](tests/test_04_join_agg.py) | |
 | 05 | [Spark SQL 과 카탈로그: temp view, 파라미터 SQL, managed/external 테이블](notes/05-sql.md) | [test_05_sql.py](tests/test_05_sql.py) | |
-| 06 | 파티션과 셔플: repartition/coalesce, narrow/wide, stage/task, shuffle.partitions | test_06_partition_shuffle.py | 예정 |
+| 06 | [파티션과 셔플: narrow/wide, stage/task, repartition/coalesce, AQE](notes/06-partition-shuffle.md) | [test_06_partition_shuffle.py](tests/test_06_partition_shuffle.py) | |
 | 07 | 캐시와 persist: storage level, 언제 효과가 있고 없는지 | test_07_cache.py | 예정 |
 | 08 | UDF: Python UDF vs pandas UDF(Arrow), 성능과 null 처리 | test_08_udf.py | 예정 |
 | 09 | 옵티마이저: Catalyst, explain 읽기, predicate pushdown, broadcast join, AQE | test_09_optimizer.py | 예정 |
