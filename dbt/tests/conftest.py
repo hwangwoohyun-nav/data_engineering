@@ -51,6 +51,13 @@ class Dbt:
             con.close()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def packages(tmp_path_factory):
+    """packages.yml 의 패키지가 없으면 한 번 설치한다 (06장). 없으면 dbt_utils 를 쓰는 모델 때문에 파싱부터 실패한다."""
+    if not (PROJECT / "dbt_packages" / "dbt_utils").exists():
+        Dbt(tmp_path_factory.mktemp("deps")).run("deps")
+
+
 @pytest.fixture(scope="module")
 def dbt(request, tmp_path_factory) -> Dbt:
     return Dbt(tmp_path_factory.mktemp(request.module.__name__))

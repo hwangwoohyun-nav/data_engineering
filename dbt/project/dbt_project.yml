@@ -16,6 +16,9 @@ clean-targets: ["target", "dbt_packages"]
 flags:
   send_anonymous_usage_stats: false
 
+vars:
+  since: "2024-03-02"     # 모델의 var('since') 기본값. --vars 가 우선한다
+
 models:
   learn_dbt:
     +materialized: view

@@ -5,7 +5,7 @@
 - 버전: dbt-core 1.12.8, dbt-duckdb 1.12.0, duckdb 2.0.1 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
 - 어댑터: DuckDB (로컬 파일). 외부 웨어하우스 없이 전 과정을 돌린다. 14장에서 dbt-spark 로 Delta 와 연결한다.
 - 실행: `uv sync && uv run pytest`. 테스트는 `project/` 의 dbt 프로젝트를 `dbtRunner` 로 호출하고, 모듈마다 임시 DuckDB 파일 하나에 결과를 만든다 (`tests/conftest.py` 의 `dbt` 픽스처).
-- 수동 실습: `cd project && uv run dbt run` → `project/learn.duckdb` (gitignore). `uv run dbt show --inline "select * from hello"` 로 결과 확인.
+- 수동 실습: `cd project && uv run dbt deps && uv run dbt run` → `project/learn.duckdb` (gitignore). `uv run dbt show --inline "select * from hello"` 로 결과 확인.
 - 공식 문서: https://docs.getdbt.com/ (Rust 기반 dbt Fusion 엔진 설명이 섞여 있다. 이 주제는 Python dbt-core 기준이고, dbt-core 에 없는 기능은 테스트로 걸러낸다.)
 
 ## 구조
@@ -32,7 +32,7 @@ dbt/
 | 03 | [materialization](notes/03-materialization.md) | view/table/ephemeral/incremental, `is_incremental()`, `unique_key`, `incremental_strategy` (append/delete+insert/merge), `--full-refresh`, `on_schema_change`, microbatch | incremental 모델은 두 번째 run 에서 무슨 SQL 을 실행하나? | ✅ |
 | 04 | [데이터 테스트](notes/04-tests.md) | generic (unique/not_null/accepted_values/relationships), singular, 커스텀 generic, `severity`/`warn_if`/`error_if`, `store_failures`, `dbt build` 의 실패 전파 | 테스트가 실패하면 하류 모델은 돌아가나? | ✅ |
 | 05 | [단위 테스트 (unit tests)](notes/05-unit-tests.md) | `unit_tests:` yml, given/expect, 입력 mock, 데이터 테스트와의 차이, 모델을 고치기 전 회귀 테스트 | 데이터 없이 모델 로직만 검증하려면? | ✅ |
-| 06 | Jinja, macro, 패키지 | `{{ }}`/`{% %}`, `var()`/`env_var()`, 매크로 정의·호출, `run_query`/`execute`, `adapter.dispatch`, `dbt deps` 와 `packages.yml` (dbt_utils) | Jinja 는 언제 평가되나 (parse vs run)? | ⬜ |
+| 06 | [Jinja, macro, 패키지](notes/06-jinja.md) | `{{ }}`/`{% %}`, `var()`/`env_var()`, 매크로 정의·호출, `run_query`/`execute`, `adapter.dispatch`, `dbt deps` 와 `packages.yml` (dbt_utils) | Jinja 는 언제 평가되나 (parse vs run)? | ✅ |
 | 07 | DAG 선택과 state | `dbt ls`, `--select`/`--exclude`, 그래프 연산자 (`+`, `n+`, `@`), tag/path/config 셀렉터, `state:modified` 와 `--defer` (slim CI), 실행 순서와 `threads` | 바뀐 모델과 그 하류만 돌리려면? | ⬜ |
 | 08 | snapshot (SCD Type 2) | timestamp/check 전략, `dbt_valid_from`/`dbt_valid_to`/`dbt_scd_id`, `hard_deletes`, 스냅샷을 incremental 로 흉내 내지 않는 이유 | 원본 행이 바뀌면 옛 값은 어디 남나? | ⬜ |
 | 09 | 설정 계층과 환경 | `dbt_project.yml` vs 속성 yml vs `config()` 우선순위, target (dev/prod), `generate_schema_name`/`alias`, `vars`, `env_var` 로 비밀, profiles 분리 | 같은 모델이 dev 와 prod 에서 다른 스키마에 가려면? | ⬜ |
@@ -53,3 +53,4 @@ dbt/
 | 03 | [materialization](notes/03-materialization.md) | [test_03_materialization.py](tests/test_03_materialization.py) |
 | 04 | [데이터 테스트](notes/04-tests.md) | [test_04_tests.py](tests/test_04_tests.py) |
 | 05 | [단위 테스트 (unit tests)](notes/05-unit-tests.md) | [test_05_unit_tests.py](tests/test_05_unit_tests.py) |
+| 06 | [Jinja, macro, 패키지](notes/06-jinja.md) | [test_06_jinja.py](tests/test_06_jinja.py) |

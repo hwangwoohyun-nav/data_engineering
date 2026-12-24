@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: jinja_context
+    description: "var/env_var/execute/매크로/dispatch/패키지 매크로가 compiled SQL 에서 어떻게 보이는지."
+  - name: order_status_pivot
+    description: "run_query 로 status 목록을 읽어 열을 동적으로 만든다."
