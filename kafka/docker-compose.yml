@@ -25,6 +25,10 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0       # 기본 3000ms. 테스트에서 첫 rebalance 를 기다리지 않도록
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"        # 오타 토픽이 저절로 생기지 않게. 토픽은 항상 명시적으로 만든다
       KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # 09장(보존/compaction) 을 몇 초 안에 관찰하기 위해 정리 주기를 줄였다 (운영 기본값: 5분 / 15초 / 60초)
+      KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS: 1000
+      KAFKA_LOG_CLEANER_BACKOFF_MS: 1000
+      KAFKA_LOG_SEGMENT_DELETE_DELAY_MS: 1000
       KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
     volumes:
       - kafka-data:/var/lib/kafka/data
