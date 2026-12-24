@@ -17,7 +17,7 @@
 | 01 | [실행 모델: lazy 그래프, execute vs execute_and_collect, BATCH vs STREAMING, 병렬도/체이닝](notes/01-execution.md) | [test_01_execution.py](tests/test_01_execution.py) | |
 | 02 | [DataStream 기본 연산: 타입 정보, map/flat_map/filter, key_by, union/connect, side output](notes/02-datastream.md) | [test_02_datastream.py](tests/test_02_datastream.py) | |
 | 03 | [Table API & SQL: TableEnvironment, 커넥터 DDL, DataStream 변환, 동적 테이블과 changelog](notes/03-table-sql.md) | [test_03_table_sql.py](tests/test_03_table_sql.py) | |
-| 04 | 시간과 워터마크: event time vs processing time, WatermarkStrategy, 지연 이벤트, idle source | test_04_time_watermark.py | 예정 |
+| 04 | [시간과 워터마크: event/processing time, WatermarkStrategy, 지각 이벤트, idle source, min 워터마크](notes/04-time-watermark.md) | [test_04_time_watermark.py](tests/test_04_time_watermark.py) | |
 | 05 | 윈도우: tumbling/sliding/session, aggregate/process window, allowed lateness, SQL window TVF | test_05_window.py | 예정 |
 | 06 | 상태(State): keyed state(Value/List/Map), state TTL, KeyedProcessFunction 과 타이머 | test_06_state.py | 예정 |
 | 07 | 체크포인트와 내결함성: checkpoint 설정, state backend, exactly-once 의미, restart strategy, savepoint | test_07_checkpoint.py | 예정 |
