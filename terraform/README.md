@@ -23,7 +23,7 @@
 | 02 | [변수 / 출력 / locals](notes/02-variables.md) | 타입 제약·default·nullable·validation, 값의 우선순위(`-var` > `-var-file` > `*.auto.tfvars` > `terraform.tfvars` > `TF_VAR_`), sensitive, output 의 type(1.15)·deprecated(1.15), locals | 같은 변수를 네 곳에 두면 누가 이기나? | ✅ |
 | 03 | [의존성과 lifecycle](notes/03-lifecycle.md) | 암묵/명시(`depends_on`) 의존성, `graph -format=mermaid`, `create_before_destroy`, `prevent_destroy`, `destroy = false`(1.16), `ignore_changes`, `replace_triggered_by`, `-replace`, `terraform_data` | 값을 참조하지 않는 두 리소스의 순서는 어떻게 정하나? | ✅ |
 | 04 | [표현식 / 함수 / 반복](notes/04-expressions.md) | `count` vs `for_each`, for 표현식, splat, `dynamic` 블록, 조건식, 함수(`templatefile`/`jsonencode`/`merge`/`try`/`convert` 1.15), `terraform console` | `count` 목록에서 가운데 원소를 지우면? | ✅ |
-| 05 | 모듈 | 로컬 모듈 작성, 입력/출력, `module` 의 `for_each`, 모듈 간 값 전달, `moved` 블록으로 리팩터링, 레지스트리 모듈 소스/버전 | 리소스를 모듈 안으로 옮기면 재생성되나? | 예정 |
+| 05 | [모듈](notes/05-modules.md) | 로컬 모듈 작성, 입력/출력, `module` 의 `for_each`, 모듈 간 값 전달, `moved` 블록으로 리팩터링, 레지스트리 모듈 소스/버전 | 리소스를 모듈 안으로 옮기면 재생성되나? | ✅ |
 | 06 | 상태 관리 | `state list/show/mv/rm/pull`, `import` 블록(+`-generate-config-out`), `removed` 블록, drift 와 `-refresh-only`, `-refresh=false`/`-minimal-refresh`(1.17), `taint` vs `-replace`, 상태 잠금 | 밖에서 지워진 리소스를 terraform 은 어떻게 알아채나? | 예정 |
 | 07 | 백엔드와 원격 상태 | local vs `s3` 백엔드(LocalStack), `use_lockfile` 잠금, workspace(`list -json`), `terraform_remote_state`, `init -migrate-state`/`-reconfigure`, `-backend-config` | 백엔드를 바꾸면 state 는 따라오나? | 예정 |
 | 08 | 프로바이더와 Docker | `required_providers` source/version 제약, `.terraform.lock.hcl`(h1/zh 해시, `providers lock`), `alias` 다중 설정, `init -upgrade`, Docker 프로바이더로 이미지/네트워크/컨테이너 | lock 파일은 무엇을 고정하고 무엇을 안 하나? | 예정 |
@@ -42,3 +42,4 @@
 | 02 | [변수 / 출력 / locals](notes/02-variables.md) | [configs/02-variables](configs/02-variables) | [test_02_variables.py](tests/test_02_variables.py) |
 | 03 | [의존성과 lifecycle](notes/03-lifecycle.md) | [configs/03-lifecycle](configs/03-lifecycle) | [test_03_lifecycle.py](tests/test_03_lifecycle.py) |
 | 04 | [표현식 / 함수 / 반복](notes/04-expressions.md) | [configs/04-expressions](configs/04-expressions) | [test_04_expressions.py](tests/test_04_expressions.py) |
+| 05 | [모듈](notes/05-modules.md) | [configs/05-modules](configs/05-modules) | [test_05_modules.py](tests/test_05_modules.py) |

@@ -1,0 +1,12 @@
+# 리팩터링 후: 같은 파일을 모듈이 관리한다. moved 로 state 주소만 바꾼다.
+module "legacy" {
+  source  = "./modules/textfile"
+  dir     = local.out
+  name    = "legacy"
+  content = "legacy\n"
+}
+
+moved {
+  from = local_file.legacy
+  to   = module.legacy.local_file.this
+}
