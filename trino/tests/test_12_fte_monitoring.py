@@ -57,17 +57,16 @@ def test_retry_policy_is_a_server_setting(trino_conn, fte):
 def test_exchange_data_is_spooled_to_s3_while_running(fte, s3):
     result = {}
     th = threading.Thread(target=lambda: result.update(
-        timed(fte, "SELECT count(*) FROM (SELECT orderkey, count(*) FROM tpch.sf30.lineitem GROUP BY orderkey)")))
+        timed(fte, "SELECT count(*) FROM (SELECT orderkey, count(*) FROM tpch.sf100.lineitem GROUP BY orderkey)")))
     th.start()
     seen = set()
     while th.is_alive():
         seen |= {f.split("/")[1] for f in s3_files(s3, "learn-exchange") if "/" in f}
-        time.sleep(0.2)
     th.join()
-    assert result["ok"] == 45_000_000
+    assert result["ok"] == 150_000_000
     mine = {p for p in seen if result["query_id"] in p}
     assert mine and all(".external-exchange-" in p for p in mine)                                   # <해시>.<query_id>.external-exchange-<stage>.<attempt>
-    assert not [f for f in s3_files(s3, "learn-exchange") if result["query_id"] in f]              # 끝나면 지운다
+    wait_for(lambda: not [f for f in s3_files(s3, "learn-exchange") if result["query_id"] in f], timeout=60, what="exchange 정리")   # 끝나면 (비동기로) 지운다
 
 
 def test_task_retry_survives_worker_kill_but_pipelined_query_dies(fte, trino_conn):

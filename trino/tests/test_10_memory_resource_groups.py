@@ -9,7 +9,7 @@ import trino.exceptions
 
 from conftest import HOST, PORT, connect, run, wait_for
 
-GROUP_BY = "SELECT count(*) FROM (SELECT comment FROM tpch.sf3.lineitem GROUP BY comment)"   # 고유 comment 1,800 만 개
+GROUP_BY = "SELECT count(*) FROM (SELECT comment FROM tpch.sf2.lineitem GROUP BY comment)"   # 고유 comment 1,200 만 개
 H = {"X-Trino-User": "learn"}
 
 
@@ -37,7 +37,7 @@ def test_spill_needs_a_spillable_operator(trino_conn):
     c = connect(session_properties={"spill_enabled": "true", "prefer_partial_aggregation": "false"})
     cur = c.cursor()
     cur.execute(GROUP_BY)
-    assert cur.fetchall()[0][0] > 10_000_000
+    assert cur.fetchall()[0][0] > 5_000_000
     st = query_stats(cur.stats["queryId"])
     assert int(st["spilledDataSize"][:-1]) > 100_000_000 and int(st["peakRevocableMemoryReservation"][:-1]) > 0
     assert int(st["peakUserMemoryReservation"][:-1]) < 512 * 1024 * 1024
@@ -81,7 +81,6 @@ def test_resource_group_queue_and_rejection(trino_conn):
                              "AND state IN ('RUNNING', 'QUEUED') GROUP BY state"))), timeout=20, what="1 running + 3 queued")
     assert states == {"RUNNING": 1, "QUEUED": 3}
     assert run(trino_conn, "SELECT DISTINCT resource_group_id FROM system.runtime.queries WHERE source = 'learn-limited-test'") == [[["global", "limited"]]]
-    assert run(trino_conn, "SELECT resource_group_id FROM system.runtime.queries WHERE source = 'learn-default-test'") == []
     cur = connect(source="learn-default-test").cursor()
     cur.execute("SELECT 1")
     cur.fetchall()

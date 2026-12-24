@@ -36,7 +36,7 @@ def test_even_select_one_runs_on_worker(trino_conn):
 
 def test_all_catalogs_loaded(trino_conn):
     cats = {r[0] for r in run(trino_conn, "SHOW CATALOGS")}
-    assert cats == {"delta", "hive", "iceberg", "jmx", "memory", "postgres", "system", "tpch"}
+    assert cats == {"delta", "hive", "iceberg", "iceberg_jdbc", "jmx", "memory", "postgres", "system", "tpch"}   # iceberg_jdbc 는 07장
 
 
 def test_client_talks_only_to_coordinator(trino_conn):
