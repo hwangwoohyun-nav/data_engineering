@@ -29,7 +29,7 @@
 | 10 | [Hadoop Streaming: Python 으로 맵/리듀스](notes/10-streaming.md) | `hadoop-streaming.jar -mapper/-reducer` 로 stdin/stdout 프로토콜(탭 구분 key\tvalue), 리듀서는 정렬된 키를 연속으로 받는다(경계 처리), `-files` 로 스크립트 배포, combiner, `-numReduceTasks 0`(map-only), 비정상 종료 태스크 → 재시도 뒤 잡 실패, `-D stream.*` | 리듀서는 같은 키를 한 번에 받나? | ✅ |
 | 11 | [입력 포맷, 파티셔너, 정렬, 압축](notes/11-input-formats-partition-compress.md) | gzip 은 splittable 이 아니라 맵 1 개, `mapreduce.input.fileinputformat.split.maxsize` 로 split 쪼개기, 작은 파일 N 개 = 맵 N 개(CombineTextInputFormat), `KeyFieldBasedPartitioner` 로 복합 키 파티셔닝, 출력 압축(`mapreduce.output.fileoutputformat.compress`), 정렬 보장은 리듀서 안에서만 | gzip 1 개짜리 입력은 왜 맵이 하나인가? | ✅ |
 | 12 | [Parquet 과 다른 엔진: pyarrow, Spark 가 HDFS 를 읽는 법](notes/12-parquet-and-engines.md) | pyarrow 로 WebHDFS(fsspec) 에 Parquet 쓰기/읽기, 블록 크기와 row group, CSV 대비 크기, pyspark(hadoop-client 내장) 가 `hdfs://127.0.0.1:18020/` 를 RPC 로 읽기(데이터노드 IP 직접 접근), `spark.hadoop.*` 설정, 열 프루닝으로 읽는 바이트 차이 | Spark 는 Hadoop 설치 없이 HDFS 를 읽을 수 있나? | ✅ |
-| 13 | NameNode 운영: fsimage/edits, 안전모드, 밸런서, decommission | edits 가 쌓이고 체크포인트로 fsimage 가 되는 과정(`-saveNamespace`, `oiv` 로 fsimage 읽기), 안전모드에서 쓰기 → `SafeModeException`, NN 재시작 뒤 edits 재생, `hdfs balancer`, `dfs.hosts.exclude` + `-refreshNodes` 로 decommission(블록이 옮겨진 뒤 DECOMMISSIONED), JMX 메트릭 | NN 을 재시작하면 메타데이터는 어디서 오나? | ⬜ |
+| 13 | [NameNode 운영: fsimage/edits, 안전모드, 밸런서, decommission](notes/13-namenode-operations.md) | edits 가 쌓이고 체크포인트로 fsimage 가 되는 과정(`-saveNamespace`, `oiv` 로 fsimage 읽기), 안전모드에서 쓰기 → `SafeModeException`, NN 재시작 뒤 edits 재생, `hdfs balancer`, `dfs.hosts.exclude` + `-refreshNodes` 로 decommission(블록이 옮겨진 뒤 DECOMMISSIONED), JMX 메트릭 | NN 을 재시작하면 메타데이터는 어디서 오나? | ✅ |
 | 14 | 바깥으로: DistCp 와 S3A | `hadoop distcp` 는 MapReduce 잡(맵 수 = 파일 묶음), `-update/-overwrite/-delete` 의미, 체크섬 비교, S3A 커넥터(`hadoop-aws` + AWS SDK bundle, `jars/` 에 받으면 실행 아니면 skip) 로 RustFS 에 `hdfs dfs -ls s3a://`, HDFS→S3 distcp | distcp 는 왜 MapReduce 인가? | ⬜ |
 
 ## 노트
@@ -49,3 +49,4 @@
 | 10 | [Hadoop Streaming](notes/10-streaming.md) | [test_10_streaming.py](tests/test_10_streaming.py) |
 | 11 | [입력 포맷, 파티셔너, 정렬, 압축](notes/11-input-formats-partition-compress.md) | [test_11_input_formats_partition_compress.py](tests/test_11_input_formats_partition_compress.py) |
 | 12 | [Parquet 과 다른 엔진](notes/12-parquet-and-engines.md) | [test_12_parquet_and_engines.py](tests/test_12_parquet_and_engines.py) (`uv sync --group spark`) |
+| 13 | [NameNode 운영](notes/13-namenode-operations.md) | [test_13_namenode_operations.py](tests/test_13_namenode_operations.py) |

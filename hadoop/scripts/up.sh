@@ -5,4 +5,5 @@ cd "$(dirname "$0")/.."
 for d in namenode datanode1 datanode2 datanode3 nodemanager1 nodemanager2; do
   mkdir -p ".hadoop/$d" && chmod 777 ".hadoop/$d"
 done
+touch .hadoop/namenode/dfs.exclude   # decommission 제외 목록 (13장), 비어 있으면 아무 효과 없다
 docker compose up -d --wait "$@"
