@@ -140,3 +140,20 @@ def secure_env(env):
         pytest.skip("secure cluster not running (docker compose --profile secure up -d)")
     assert code == 401
     return env["LEARN_PRESTO_ALICE_PASSWORD"], env["LEARN_PRESTO_BOB_PASSWORD"]
+
+
+TRINO_PORT = int(os.environ.get("LEARN_TRINO_COMPARE_PORT", "18093"))
+
+
+@pytest.fixture(scope="session")
+def trino_conn(env):
+    """14장: `--profile compare` 의 Trino 484 단일 노드. 없으면 skip."""
+    import trino
+
+    try:
+        info = requests.get(f"http://{HOST}:{TRINO_PORT}/v1/info", timeout=3).json()
+    except (requests.RequestException, ValueError):
+        pytest.skip("trino compare node not running (docker compose --profile compare up -d)")
+    if info.get("starting"):
+        pytest.skip("trino compare node still starting")
+    return trino.dbapi.connect(host=HOST, port=TRINO_PORT, user="learn")
