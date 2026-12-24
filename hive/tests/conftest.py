@@ -100,19 +100,20 @@ def run(conn, sql, params=None):
     return cur.fetchall() if cur.description else []
 
 
-def describe_formatted(conn, table) -> dict:
+def describe_formatted(conn, table, partition=None) -> dict:
     """DESCRIBE FORMATTED 를 dict 로. columns/partition_columns 는 (이름, 타입) 목록, params/storage_params 는 dict,
-    나머지 상세 항목은 'Location:' 처럼 콜론이 붙은 원래 키 그대로."""
+    나머지 상세 항목은 'Location:' 처럼 콜론이 붙은 원래 키 그대로. partition="dt='2024-01-01'" 이면 그 파티션의 정보."""
     info = {"columns": [], "partition_columns": [], "params": {}, "storage_params": {}}
     section = "columns"
-    for col, typ, comment in run(conn, f"DESCRIBE FORMATTED {table}"):
+    spec = f" PARTITION ({partition})" if partition else ""
+    for col, typ, comment in run(conn, f"DESCRIBE FORMATTED {table}{spec}"):
         col = (col or "").strip()
         typ = (typ or "").strip()
         comment = (comment or "").strip()
         if col.startswith("# Partition Information"):
             section = "partition_columns"
             continue
-        if col.startswith("# Detailed Table Information"):
+        if col.startswith("# Detailed Table Information") or col.startswith("# Detailed Partition Information"):
             section = "detail"
             continue
         if col.startswith("# Storage Information"):
@@ -125,7 +126,7 @@ def describe_formatted(conn, table) -> dict:
                 continue
             info[section].append((col, typ))
         elif section == "detail":
-            if col == "Table Parameters:":
+            if col in ("Table Parameters:", "Partition Parameters:"):
                 section = "params"
             else:
                 info[col] = typ
