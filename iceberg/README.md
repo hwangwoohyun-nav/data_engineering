@@ -26,7 +26,7 @@
 | 07 | [쓰기: append / overwrite / delete / upsert](notes/07-writes.md) | copy-on-write, `overwrite(filter)`, `dynamic_partition_overwrite`, `delete(filter)` 파일 단위 vs 행 단위 비용, `upsert` 결과 | 한 행을 지우면 몇 바이트를 다시 쓰나? | ✅ |
 | 08 | [트랜잭션과 낙관적 동시성](notes/08-concurrency.md) | `transaction()` 으로 여러 작업을 한 metadata.json 에, 오래된 `Table` 객체의 커밋 → 자동 재시도(rebase) vs `commit.retry.num-retries=0` 의 `CommitFailedException`, 겹치는 delete 의 `ValidationException`, 두 프로세스 동시 append | 두 프로세스가 같은 테이블에 동시에 append 하면? | ✅ |
 | 09 | [스냅샷 관리: expire, tag/branch, rollback](notes/09-snapshot-management.md) | `maintenance.expire_snapshots`, 만료 뒤 데이터 파일/manifest 삭제 여부, `manage_snapshots` tag/branch, `use_ref`, `rollback_to_snapshot`, `write.metadata.*` 정리 속성 | expire 하면 데이터 파일도 지워지나? | ✅ |
-| 10 | [다른 엔진에서 읽기](notes/10-other-engines.md) | `StaticTable`(카탈로그 없이 metadata.json), DuckDB iceberg 확장, polars `scan_iceberg`, pandas, `incremental_append_scan` | 카탈로그 없이 metadata.json 만으로 읽을 수 있나? | ⬜ |
+| 10 | [다른 엔진에서 읽기](notes/10-other-engines.md) | `StaticTable`(카탈로그 없이 metadata.json), DuckDB iceberg 확장, polars `scan_iceberg`, pandas, `incremental_append_scan` | 카탈로그 없이 metadata.json 만으로 읽을 수 있나? | ✅ |
 | 11 | [REST 카탈로그와 S3](notes/11-rest-s3.md) | docker 로 `iceberg-rest-fixture` + RustFS(S3), `rest` 카탈로그 + `s3` FileIO, 두 클라이언트가 같은 테이블을 보는 원리, `.env` 자격 증명 | sqlite 카탈로그와 REST 카탈로그는 무엇이 다른가? | ⬜ |
 | 12 | [Spark 연계](notes/12-spark.md) | `iceberg-spark-runtime`, Spark SQL 로 같은 테이블 읽고 쓰기, `MERGE INTO`, merge-on-read delete 파일을 pyiceberg 가 읽기, pyiceberg 가 못 하는 것 | pyiceberg 로 만든 테이블을 Spark 가 그대로 읽나? | ⬜ |
 | 13 | [Delta Lake 와 비교](notes/13-vs-delta.md) | 같은 데이터를 두 포맷으로 쓰고 메타데이터 구조·파일 수·기능 비교: 로그 재생 vs 스냅샷 트리, 열 이름 vs 열 ID, 파티션 진화 | Delta 는 10,000 커밋이면 로그를 다 읽는데 Iceberg 는? | ⬜ |
@@ -45,3 +45,4 @@
 | 07 | [쓰기: append / overwrite / delete / upsert](notes/07-writes.md) | [test_07_writes.py](tests/test_07_writes.py) |
 | 08 | [트랜잭션과 낙관적 동시성](notes/08-concurrency.md) | [test_08_concurrency.py](tests/test_08_concurrency.py) |
 | 09 | [스냅샷 관리: expire, tag/branch, rollback](notes/09-snapshot-management.md) | [test_09_snapshot_management.py](tests/test_09_snapshot_management.py) |
+| 10 | [다른 엔진에서 읽기](notes/10-other-engines.md) | [test_10_other_engines.py](tests/test_10_other_engines.py) |
