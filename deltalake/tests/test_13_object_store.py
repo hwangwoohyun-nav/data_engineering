@@ -118,13 +118,15 @@ def test_a_table_on_s3_has_the_same_layout_as_on_disk(uri, opts, bucket):
 
 
 def test_b_concurrent_appends_all_commit_exactly_once(uri, opts):
-    """S3 에는 rename 원자성이 없다. conditional put(If-None-Match) 으로 같은 버전 파일을 두 번 못 만들게 한다."""
+    """S3 에는 rename 원자성이 없다. conditional put(If-None-Match) 으로 같은 버전 파일을 두 번 못 만들게 한다.
+    20개가 한꺼번에 밀리면 기본 재시도 15회가 모자랄 수 있어("Failed to commit transaction: 15") 넉넉히 준다."""
     write_deltalake(uri, pa.table({"id": [0]}), storage_options=opts)
     errors = []
 
     def append(n):
         try:
-            write_deltalake(uri, pa.table({"id": [n]}), mode="append", storage_options=opts)
+            write_deltalake(uri, pa.table({"id": [n]}), mode="append", storage_options=opts,
+                            commit_properties=CommitProperties(max_commit_retries=200))
         except Exception as e:                                                # noqa: BLE001
             errors.append(repr(e))
 

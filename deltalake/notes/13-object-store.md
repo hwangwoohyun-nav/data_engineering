@@ -6,7 +6,7 @@
 - **storage_options**: `AWS_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_ALLOW_HTTP`(http 엔드포인트일 때). 같은 키를 환경변수로 줘도 된다 — 테스트에서 `storage_options` 없이 `DeltaTable(uri)` 가 열렸다.
 - **레이아웃 동일**: 버킷 안에 `part-*.parquet` 와 `_delta_log/0000…json`. `file_uris()` 는 `s3://` 로 시작. 체크포인트(`_last_checkpoint`), vacuum 도 그대로.
 - **커밋 원자성**: 로컬에서는 `N.json` 을 rename 으로 "있으면 실패" 를 보장했다(03장). S3 에는 rename 이 없어 PUT 에 `If-None-Match: *` 를 붙인다(object_store 의 conditional put). 20개 스레드가 동시에 append → 오류 0, 버전 정확히 +20, 행 21.
-- **재시도가 충돌을 숨긴다**: `CommitProperties(max_commit_retries=0)` 이면 8개 중 1개만 성공하고 나머지는 `CommitFailedError`. 기본 15회 재시도가 "다시 읽고 다시 커밋" 을 해 주는 것.
+- **재시도가 충돌을 숨긴다**: `CommitProperties(max_commit_retries=0)` 이면 8개 중 1개만 성공하고 나머지는 `CommitFailedError`. 기본 15회 재시도가 "다시 읽고 다시 커밋" 을 해 주는 것. 반대로 writer 가 많으면 15회가 모자란다 — 20개 동시 append 에서 3개가 `Failed to commit transaction: 15` 로 떨어진 적이 있다(숫자가 소진된 재시도 횟수). 동시 writer 수에 맞춰 `max_commit_retries` 를 올리거나 writer 를 줄인다.
 - **학습용 저장소**: MinIO 이미지가 공개 레지스트리에서 내려가(2025) **RustFS 1.1.0**(MinIO 호환 API, Apache-2.0) 을 kind 에 띄운다. `manifests/13-object-store/rustfs.yaml` + `.env` 로 만든 Secret. `up.sh`/`down.sh` 는 수동 실습용, 테스트는 `learn-deltalake-13` 네임스페이스를 스스로 만들고 지운다.
 - **자격 증명 분리**: 키는 `.env`(gitignore) 에, `.env.example` 만 커밋. 매니페스트는 Secret 을 `secretKeyRef` 로 참조하므로 YAML 에 키가 없다. 틀린 키는 "lacked the necessary privileges" 로 거부.
 - **다른 엔진도 같은 옵션**: `pl.scan_delta(uri, storage_options=opts)`.
