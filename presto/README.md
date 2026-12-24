@@ -1,0 +1,37 @@
+# Presto (PrestoDB)
+
+한 줄 요약: Facebook(Meta) 에서 만든 **분산 MPP SQL 쿼리 엔진의 원조**. 데이터를 옮기지 않고 Hive/Iceberg/Delta(S3)·PostgreSQL 등을 한 SQL 로 조회한다. 2019~2020 년 Trino 와 갈라진 뒤 **Presto C++(Prestissimo, Velox 기반 네이티브 워커)** 로 가고 있어, Trino 와 무엇이 같고 무엇이 달라졌는지를 함께 배운다 (trino 주제와 짝).
+
+- 버전: 서버 `prestodb/presto:0.300` (Java coordinator/worker, `docker-compose.yml` 로 고정), 네이티브 워커 `prestodb/presto-native:0.300` (11장), 클라이언트 `presto-python-client 0.8.4` (모듈 `prestodb`, `pyproject.toml`/uv.lock 으로 고정), Hive Metastore `apache/hive:standalone-metastore-4.2.1`, PostgreSQL 16, RustFS 1.1.0 (S3 호환), Python 3.12
+- 띄우기: `cp .env.example .env && docker compose up -d --wait` (coordinator `127.0.0.1:18090` = Web UI, Java worker 1대, HMS, PostgreSQL `127.0.0.1:15433`, S3 `127.0.0.1:19002`). 내리기: `docker compose down -v`
+  - 11장: `docker compose --profile native up -d` (Presto C++ worker), 12장: `--profile secure` (비밀번호 인증 단일 노드), 14장: `--profile compare` (Trino 단일 노드)
+- 테스트: `uv sync && uv run pytest` (Presto 가 없으면 skip). 테스트는 `learn_` 접두어 + uuid 로 스키마/테이블을 만들고 끝나면 지운다.
+- 공식 문서: https://prestodb.io/docs/current/ (문서 소스: https://github.com/prestodb/presto/tree/0.300/presto-docs/src/main/sphinx), Python 클라이언트: https://github.com/prestodb/presto-python-client
+
+## 목차 (계획)
+
+네 묶음으로 간다. **기본 모델** (00~04: 노드·실행 모델·카탈로그·SQL·클라이언트/REST) → **데이터 소스** (05~08: 페더레이션·Hive·Iceberg·Delta) → **성능·자원·네이티브·보안·운영** (09~13) → **Trino 와 비교** (14).
+
+| # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
+|---|------|-----------|-----------|------|
+| 00 | [환경: coordinator + worker + 메타스토어](notes/00-setup.md) | docker compose 로 Java coordinator/worker 분리(`discovery-server.enabled`), HMS·PostgreSQL·S3, `system.runtime.nodes`, `prestodb` 클라이언트로 `SELECT` 왕복, Presto/Trino 갈림의 배경 | 쿼리는 어느 노드가 실행하나? | ⬜ |
+| 01 | 쿼리 실행 모델: stage, task, split | `EXPLAIN` (LOGICAL/DISTRIBUTED/IO/VALIDATE), `EXPLAIN ANALYZE`, `system.runtime.queries/tasks`, 쿼리 상태 전이(QUEUED→PLANNING→RUNNING→FINISHED), 취소 | 테이블 하나를 읽는 쿼리가 task 몇 개로 쪼개지나? | ⬜ |
+| 02 | 카탈로그, 스키마, 커넥터 | 3단 이름 `catalog.schema.table`, tpch/memory/system/jmx, `information_schema`, `USE`, 카탈로그는 파일(`etc/catalog`)이라 재시작 필요(Trino 의 `CREATE CATALOG` 없음), `system.metadata.catalogs`, 커넥터마다 다른 지원 범위 | 카탈로그를 추가하려면 재시작해야 하나? | ⬜ |
+| 03 | SQL 방언과 타입 시스템 | 암묵적 변환 없음, `decimal`/`double`, `varchar(n)`, `timestamp`/`timestamp with time zone` 와 `legacy_timestamp`, array/map/row + lambda, `UNNEST`, `approx_distinct`, `GROUPING SETS`, `TRY` | `'1' + 1` 은 되나? | ⬜ |
+| 04 | Python 클라이언트와 REST 프로토콜 | DB-API(`prestodb.dbapi`), `execute` 가 `nextUri` 를 끝까지 폴링해 버퍼링, `cursor.stats`, 세션 속성과 `X-Presto-Set-Session`, 파라미터는 `PREPARE/EXECUTE/DEALLOCATE` 3 왕복, 예외(`PrestoUserError` 는 `DatabaseError` 가 아님), `requests` 로 `/v1/statement` 직접 호출, 트랜잭션 | `fetchall` 전에 쿼리는 어디까지 실행되나? | ⬜ |
+| 05 | 페더레이션과 pushdown | PostgreSQL 커넥터, predicate/limit pushdown 을 `EXPLAIN` 으로 확인, tpch × PostgreSQL 조인, `INSERT` 쓰기, 타입 매핑 | `WHERE` 는 PostgreSQL 이 거르나 Presto 가 거르나? | ⬜ |
+| 06 | Hive 커넥터와 객체 저장소 | `hive-hadoop2` + HMS + S3(RustFS, `hive.s3.*`), `CREATE SCHEMA WITH (location)`, CTAS(기본 포맷 ORC, `format='PARQUET'`), 파티션 테이블, pyarrow 가 쓴 파일을 `external_location` 으로 읽기, `sync_partition_metadata`, `$path` 숨은 컬럼, managed/external 삭제 차이 | 메타스토어엔 뭐가 있고 S3 엔 뭐가 있나? | ⬜ |
+| 07 | Iceberg 커넥터 | CTAS, `UPDATE/DELETE`(merge-on-read), `$snapshots/$history/$files`, `FOR VERSION AS OF`/`FOR TIMESTAMP AS OF`, 스키마 진화, 숨은 파티션, `rollback_to_snapshot`/`expire_snapshots`, pyiceberg 로 같은 테이블 읽기 | `DELETE` 하면 parquet 을 다시 쓰나? | ⬜ |
+| 08 | Delta Lake 커넥터 (deltalake 주제 연결) | 읽기 전용(Delta Kernel), delta-rs 가 쓴 테이블을 `external_location` 으로 등록 또는 `"$path$"` 스키마로 직접 읽기, `"table@v4"`/`"table@t..."` 타임 트래블, 쓰기는 불가(Trino 와 차이) | Presto 는 Delta 에 쓸 수 있나? | ⬜ |
+| 09 | 통계와 비용 기반 최적화 | `ANALYZE`/`SHOW STATS`, 조인 분배(REPLICATED vs PARTITIONED)와 `join_distribution_type`, `join_reordering_strategy`, `EXPLAIN` 의 비용 표시, 동적 필터링, HBO(history-based optimization) | 통계가 없으면 조인 계획이 어떻게 바뀌나? | ⬜ |
+| 10 | 메모리, spill, 리소스 그룹 | `query.max-memory` 초과 오류, `query_max_memory` 세션 속성, spill-to-disk(`spill_enabled`), 리소스 그룹(hardConcurrencyLimit=1 → QUEUED), `query_max_execution_time` | 큐에 걸린 쿼리는 어떤 상태인가? | ⬜ |
+| 11 | Presto C++ (Prestissimo) 네이티브 워커 | `prestodb/presto-native` worker + Java coordinator(`native-execution-enabled` 등 4개 속성), tpch(`tpch.naming=standard`)·Hive 읽기, Java 워커와 결과 비교, 지원 안 되는 기능 확인 | 네이티브 워커는 JVM 없이 어떻게 coordinator 와 말하나? | ⬜ |
+| 12 | 보안: 인증과 접근 제어 | 비밀번호 파일 인증(HTTPS + 키스토어), file 기반 system access control(catalog/schema/table 권한), 세션 속성 제한 (별도 single-node `learn-presto-secure`) | bob 이 남의 테이블을 `SELECT` 하면 에러가 나나 빈 결과가 오나? | ⬜ |
+| 13 | 운영: 모니터링, 종료, 장애 | REST `/v1/query`·`/v1/info`·`/v1/node`, `kill_query`, JMX 카탈로그, worker graceful shutdown(`/v1/info/state`), worker 를 죽이면 실행 중인 쿼리는 실패(Presto 엔 장애 허용 실행이 없다) | worker 가 죽으면 실행 중인 쿼리는? | ⬜ |
+| 14 | Trino 와 비교 | 같은 SQL 을 `trinodb/trino:484` 단일 노드에 던져 차이 확인: 헤더(`X-Presto-*` vs `X-Trino-*`), 클라이언트 패키지, 함수/타입/타임스탬프, 동적 카탈로그, DML/Delta 쓰기, 장애 허용 실행, `version()` | 둘 중 하나를 고를 때 무엇을 봐야 하나? | ⬜ |
+
+## 노트
+
+| 번호 | 노트 | 테스트 |
+|---|---|---|
+| 00 | [환경: coordinator + worker + 메타스토어](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
