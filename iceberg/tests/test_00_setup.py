@@ -30,7 +30,7 @@ def test_create_table_writes_only_metadata(catalog, warehouse):
     assert files(d, ".parquet") == [] and files(d, ".avro") == []   # 데이터도 스냅샷도 아직 없다
     assert t.current_snapshot() is None and t.format_version == 2
     meta = json.loads(metas[0].read_text())
-    assert meta["format-version"] == 2 and meta["snapshots"] == [] and meta["current-snapshot-id"] is None
+    assert meta["format-version"] == 2 and meta["snapshots"] == [] and meta.get("current-snapshot-id") is None   # 키 자체가 없다 (None 은 생략)
 
 
 def test_catalog_stores_only_metadata_location(catalog, warehouse):
