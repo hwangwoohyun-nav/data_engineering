@@ -54,10 +54,12 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - Kafka 가 필요한 장은 testcontainers(docker) 를 쓰고 docker 가 없으면 skip, k8s 배포 장은 `kind-learn` 컨텍스트가 없으면 skip 한다.
 
 ## kafka
-- 브로커는 `kafka/docker-compose.yml`(단일 노드, `localhost:19092`) 또는 `docker-compose.cluster.yml`(3 브로커, 05장 이후) 로 띄운다. 테스트는 브로커가 없으면 skip 된다.
+- 브로커는 `kafka/docker-compose.yml`(단일 노드 `127.0.0.1:19092` + Schema Registry `:18081`) 과 `docker-compose.cluster.yml`(3 브로커 `:29092~29094`, 05~06장) 로 띄운다. 둘은 동시에 띄운다. 테스트는 해당 서비스가 없으면 그 장만 skip 된다.
   다른 브로커로 돌리려면 `LEARN_KAFKA_BOOTSTRAP` 으로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다).
 - 토픽은 `tests/conftest.py` 의 `topic` 픽스처로 만든다 (`learn-<prefix>-<uuid>`, 테스트 끝나면 삭제). consumer group id 도 uuid 를 붙여 실행 간 상태가 섞이지 않게 한다.
 - `auto.create.topics.enable=false` 다. 토픽은 항상 명시적으로 만든다.
+- 05~06장은 `docker kill` 로 브로커를 죽였다 살린다. 관찰은 세션 공용 `cluster_admin` 하나로 하고(새 AdminClient 를 반복 생성하면 멈춘다) 모든 future 에 `result(timeout=)` 을 건다. 조건 대기는 `wait_for`/`wait_value` 를 쓴다 (조건식 안의 `:=` 금지).
+- 13장은 pyspark 로 Kafka 를 읽는다 (Java 17, 첫 실행 때 Maven 에서 커넥터 jar 다운로드). `.spark/` 는 gitignore.
 
 ## spark
 - `tests/conftest.py` 의 session 스코프 `spark` 픽스처(`local[2]`, `shuffle.partitions=4`, UI off)를 모든 테스트가 공유한다. warehouse/tmp 는 `spark/.spark/`(gitignore). 설정을 바꾸는 테스트는 function 스코프 픽스처나 try/finally 로 반드시 되돌린다 (다음 테스트로 샌다).

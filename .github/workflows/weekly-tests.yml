@@ -20,8 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - name: start kafka broker (kafka 주제)
-        run: docker compose -f kafka/docker-compose.yml up -d --wait
+      - name: start kafka broker + schema registry + 3-broker cluster (kafka 주제)
+        run: |
+          docker compose -f kafka/docker-compose.yml up -d --wait
+          docker compose -f kafka/docker-compose.cluster.yml up -d --wait
       - name: run pytest in each topic
         run: |
           set -euo pipefail
