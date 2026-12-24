@@ -1,0 +1,2 @@
+{{ .Release.Name }} 설치됨 (revision {{ .Release.Revision }}).
+확인: kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "hello.fullname" . }} 18082:{{ .Values.service.port }}

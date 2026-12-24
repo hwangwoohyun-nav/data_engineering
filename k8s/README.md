@@ -39,7 +39,7 @@ kubectl exec -it <pod> -- sh            # 컨테이너 접속
 | 05 | [Namespace / RBAC / ResourceQuota](notes/05-namespace-rbac-quota.md) | [manifests/05-namespace-rbac-quota](manifests/05-namespace-rbac-quota) | [test_05_namespace_rbac_quota.py](tests/test_05_namespace_rbac_quota.py) |
 | 06 | [Probes / Resources / HPA](notes/06-probes-resources-hpa.md) | [manifests/06-probes-resources-hpa](manifests/06-probes-resources-hpa) | [test_06_probes_resources_hpa.py](tests/test_06_probes_resources_hpa.py) |
 | 07 | [StatefulSet / DaemonSet / Job / CronJob](notes/07-statefulset-daemonset-job-cronjob.md) | [manifests/07-statefulset-daemonset-job-cronjob](manifests/07-statefulset-daemonset-job-cronjob) | [test_07_statefulset_daemonset_job_cronjob.py](tests/test_07_statefulset_daemonset_job_cronjob.py) |
-| 08 | Helm | 예정 | |
+| 08 | [Helm](notes/08-helm.md) | [manifests/08-helm](manifests/08-helm) | [test_08_helm.py](tests/test_08_helm.py) |
 | 09 | 종합 (프론트+백엔드+DB 배포) | 예정 | |
 
 ## 테스트 동작 방식

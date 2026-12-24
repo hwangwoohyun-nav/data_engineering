@@ -1,0 +1,3 @@
+# -f 로 넘기는 값 파일 예시. 우선순위 실험용 (values.yaml < 이 파일 < --set)
+replicaCount: 2
+message: "from values file"

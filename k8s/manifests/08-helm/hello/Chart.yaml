@@ -1,0 +1,7 @@
+# Chart.yaml: 차트의 이름표. version 은 차트 자체의 버전, appVersion 은 안에 든 앱(nginx)의 버전.
+apiVersion: v2
+name: hello
+description: Helm 학습용 최소 차트 (nginx + ConfigMap 으로 만든 index.html)
+type: application
+version: 0.1.0
+appVersion: "1.27-alpine"

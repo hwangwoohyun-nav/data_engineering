@@ -1,0 +1,13 @@
+# helm test <release> 가 실행하는 Pod. 성공(exit 0)하면 테스트 통과.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "hello.fullname" . }}-test
+  annotations:
+    "helm.sh/hook": test
+spec:
+  restartPolicy: Never
+  containers:
+    - name: wget
+      image: busybox:1.36
+      command: ["wget", "-qO-", "{{ include "hello.fullname" . }}:{{ .Values.service.port }}"]

@@ -1,0 +1,8 @@
+# values.yaml: 기본값. 설치/업그레이드 때 -f 파일 이나 --set 으로 덮어쓴다 (우선순위: --set > -f > values.yaml)
+replicaCount: 1
+image:
+  repository: nginx
+  tag: ""              # 비우면 Chart.appVersion 사용
+service:
+  port: 80
+message: "Hello from Helm"
