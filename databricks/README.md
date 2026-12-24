@@ -15,7 +15,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경 설정](notes/00-setup.md) | SDK/CLI 버전, 자격 증명 없는 상태의 동작, 로컬 대체물(UC OSS, mock) 구성 | 워크스페이스 없이 무엇까지 되나? | ✅ |
 | 01 | [인증과 설정 우선순위](notes/01-auth.md) | unified auth: 인자 > 환경변수 > `.databrickscfg` 프로필, `DATABRICKS_CONFIG_FILE`, auth_type 자동 판별(pat/basic/oauth), 헤더 생성 | 같은 키를 세 곳에 두면 누가 이기나? | ✅ |
-| 02 | SDK 와 REST API 동작 | mock HTTP 서버로 페이지네이션(토큰/오프셋), 429/5xx 재시도, 에러 → 예외 매핑, `*_and_wait` 롱러닝 대기 | `clusters.list()` 는 몇 번 호출되나? | 예정 |
+| 02 | [SDK 와 REST API 동작](notes/02-sdk-rest.md) | mock HTTP 서버로 페이지네이션(토큰/오프셋), 429/5xx 재시도, 에러 → 예외 매핑, `*_and_wait` 롱러닝 대기 | `clusters.list()` 는 몇 번 호출되나? | ✅ |
 | 03 | Unity Catalog 모델 | UC OSS 서버(docker): 카탈로그/스키마/테이블/볼륨/함수 3단계 이름공간, REST API, SDK `w.catalogs` 로 접근 | SDK 가 OSS 서버와도 말이 통하나? | 예정 |
 | 04 | Unity Catalog 와 엔진 연결 | Spark(unitycatalog-spark) 로 UC 테이블 생성/읽기, Delta 외부 테이블 등록, DuckDB/delta-rs 로 같은 테이블 읽기, 자격 증명 vending | 어떤 엔진이든 한 카탈로그를 보나? | 예정 |
 | 05 | Asset Bundles | `databricks.yml` 구조, targets/variables/includes, `bundle validate -o json`, mock 워크스페이스로 dev 타깃 해석 | dev 와 prod 는 어디가 다르게 풀리나? | 예정 |
@@ -30,3 +30,4 @@
 |---|---|---|
 | 00 | [환경 설정](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [인증과 설정 우선순위](notes/01-auth.md) | [test_01_auth.py](tests/test_01_auth.py) |
+| 02 | [SDK 와 REST API 동작](notes/02-sdk-rest.md) | [test_02_sdk_rest.py](tests/test_02_sdk_rest.py) |
