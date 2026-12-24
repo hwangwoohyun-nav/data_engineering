@@ -13,12 +13,13 @@
 | [deltalake](deltalake/) | Delta Lake 포맷 (delta-rs 1.7): parquet + 트랜잭션 로그, 버전/타임 트래블, 체크포인트, 동시성, 파티션/skipping, 스키마 진화/제약, DML, Deletion Vector, 멱등 쓰기, OPTIMIZE/Z-order | 09까지 |
 | [flink](flink/README.md) | Apache Flink 2.4 (PyFlink): 실행 모델, DataStream, Table/SQL, 시간/워터마크, 윈도우, 상태, 체크포인트, 조인, 커넥터, UDF, 테스트, k8s 배포 | 00까지 |
 | [dbt](dbt/README.md) | dbt-core 1.12 + DuckDB: 프로젝트/모델/ref, sources/seeds, materialization/incremental, 데이터·단위 테스트, Jinja/macro, DAG 선택/state, snapshot, 환경 설정, hooks/아티팩트, contracts/versions, docs, Airflow 연계, dbt-spark | 목차 작성 |
+| [kafka](kafka/README.md) | Apache Kafka 4.4 (KRaft) + confluent-kafka 2.16: 토픽/파티션/오프셋, producer, consumer group, 커밋/전달 보장, 복제/ISR, acks/멱등, 트랜잭션, 리밸런스, 보존/compaction, Schema Registry, lag/운영, 성능, Spark 연계 | 00 환경 |
 
 ## 새 주제 시작
 
 ```bash
 cp -r _template <주제>
-cd <주제> && uv sync && uv run pytest
+cd <주제> && rm -rf .venv .pytest_cache && uv sync && uv run pytest   # 템플릿의 .venv 를 지우지 않으면 pytest 가 템플릿 venv 를 가리킨다
 ```
 
 ## 테스트

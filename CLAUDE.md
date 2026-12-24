@@ -49,3 +49,9 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - Python 함수(map/udf)는 별도 Python worker 프로세스에서 돌므로 테스트에서 전역 카운터로 호출 횟수를 셀 수 없다. 결과를 `execute_and_collect()` 로 모아 assert 한다.
 - 체크포인트/임시 파일은 `flink/.flink/`(gitignore) 또는 pytest `tmp_path` 에 둔다.
 - Kafka 가 필요한 장은 testcontainers(docker) 를 쓰고 docker 가 없으면 skip, k8s 배포 장은 `kind-learn` 컨텍스트가 없으면 skip 한다.
+
+## kafka
+- 브로커는 `kafka/docker-compose.yml`(단일 노드, `localhost:19092`) 또는 `docker-compose.cluster.yml`(3 브로커, 05장 이후) 로 띄운다. 테스트는 브로커가 없으면 skip 된다.
+  다른 브로커로 돌리려면 `LEARN_KAFKA_BOOTSTRAP` 으로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다).
+- 토픽은 `tests/conftest.py` 의 `topic` 픽스처로 만든다 (`learn-<prefix>-<uuid>`, 테스트 끝나면 삭제). consumer group id 도 uuid 를 붙여 실행 간 상태가 섞이지 않게 한다.
+- `auto.create.topics.enable=false` 다. 토픽은 항상 명시적으로 만든다.

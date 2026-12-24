@@ -1,0 +1,39 @@
+# 학습용 Kafka 브로커 (KRaft, 단일 노드). ZooKeeper 없음.
+#   docker compose up -d --wait   # 띄우기 (healthcheck 통과까지 기다림)
+#   docker compose down -v        # 내리기 + 데이터(볼륨) 삭제
+# 호스트에서는 localhost:19092 로 접속한다. 9092 는 이 머신의 다른 서비스와 겹칠 수 있어 피했다.
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: learn-kafka
+    ports:
+      - "127.0.0.1:19092:19092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller          # 한 프로세스가 브로커 + 컨트롤러 (combined mode)
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # 리스너 3개: 컨테이너 내부용(PLAINTEXT:9092), 호스트용(HOST:19092), 컨트롤러용(CONTROLLER:9093)
+      KAFKA_LISTENERS: PLAINTEXT://:9092,HOST://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # 브로커가 하나라 내부 토픽의 복제 계수도 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0       # 기본 3000ms. 테스트에서 첫 rebalance 를 기다리지 않도록
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"        # 오타 토픽이 저절로 생기지 않게. 토픽은 항상 명시적으로 만든다
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  kafka-data:
