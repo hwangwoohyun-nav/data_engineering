@@ -1,0 +1,27 @@
+# ignoreDifferences + RespectIgnoreDifferences 를 함께 쓴 예 (REPO_URL/DEST_NS 는 테스트가 치환)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: learn-03-diff
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: REPO_URL
+    path: diff
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: DEST_NS
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas                       # HPA 등 다른 컨트롤러가 바꾸는 필드
+    - group: apps
+      kind: Deployment
+      name: web
+      jqPathExpressions:
+        - .spec.template.spec.containers[] | select(.name == "web") | .image   # 이미지 업데이터가 바꾸는 필드
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true          # 없으면 sync 때 Git 값으로 되돌린다

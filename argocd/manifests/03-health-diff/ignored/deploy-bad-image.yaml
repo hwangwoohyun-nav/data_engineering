@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bad-image-ignored
+  annotations:
+    argocd.argoproj.io/ignore-healthcheck: "true"   # 이 리소스의 health 는 앱 health 집계에서 뺀다
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 15
+  selector:
+    matchLabels: {app: bad-image-ignored}
+  template:
+    metadata:
+      labels: {app: bad-image-ignored}
+    spec:
+      containers:
+        - name: web
+          image: nginx:this-tag-does-not-exist

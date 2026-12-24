@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: standard    # kind 의 local-path: WaitForFirstConsumer 라 Pod 가 붙기 전엔 Pending
+  resources:
+    requests:
+      storage: 1Mi

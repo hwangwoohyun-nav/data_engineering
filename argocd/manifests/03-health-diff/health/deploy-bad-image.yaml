@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bad-image
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 15      # 이 시간 안에 진척이 없으면 Progressing → Degraded
+  selector:
+    matchLabels: {app: bad-image}
+  template:
+    metadata:
+      labels: {app: bad-image}
+    spec:
+      containers:
+        - name: web
+          image: nginx:this-tag-does-not-exist

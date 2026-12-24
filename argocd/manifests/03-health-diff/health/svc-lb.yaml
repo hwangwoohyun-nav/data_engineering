@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: lb
+spec:
+  type: LoadBalancer            # kind 에는 LB 구현이 없어 EXTERNAL-IP 가 <pending> 으로 남는다
+  selector: {app: paused}
+  ports:
+    - port: 80

@@ -1,0 +1,16 @@
+# kubectl patch argocd-cm 용 조각. 키 형식: resource.customizations.health.<group>_<kind> (core 그룹은 <kind> 만)
+data:
+  resource.customizations.health.ConfigMap: |
+    hs = {}
+    hs.status = "Healthy"
+    hs.message = "no status key"
+    if obj.data ~= nil and obj.data.status ~= nil then
+      if obj.data.status == "ok" then
+        hs.status = "Healthy"
+        hs.message = "status=ok"
+      else
+        hs.status = "Degraded"
+        hs.message = "status=" .. obj.data.status
+      end
+    end
+    return hs

@@ -32,7 +32,7 @@ argocd --config .argocd/config --port-forward --port-forward-namespace argocd ap
 | 00 | [설치와 구성 요소](notes/00-setup.md) | [manifests/00-setup](manifests/00-setup) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [Application: 소스/목적지/수동 sync](notes/01-application.md) | [manifests/01-application](manifests/01-application) | [test_01_application.py](tests/test_01_application.py) |
 | 02 | [Sync 정책: 자동 sync, prune, selfHeal, sync 옵션](notes/02-sync-policy.md) | [manifests/02-sync-policy](manifests/02-sync-policy) | [test_02_sync_policy.py](tests/test_02_sync_policy.py) |
-| 03 | Health 와 Diff: 상태 평가, 커스텀 health, ignoreDifferences | manifests/03-health-diff | test_03_health_diff.py |
+| 03 | [Health 와 Diff: 상태 평가, 커스텀 health, ignoreDifferences](notes/03-health-diff.md) | [manifests/03-health-diff](manifests/03-health-diff) | [test_03_health_diff.py](tests/test_03_health_diff.py) |
 | 04 | 매니페스트 도구: Kustomize / Helm / 디렉터리 / 다중 소스 | manifests/04-tools | test_04_tools.py |
 | 05 | Sync 순서: sync wave, 리소스 훅(PreSync/PostSync/SyncFail) | manifests/05-waves-hooks | test_05_waves_hooks.py |
 | 06 | AppProject: 소스/목적지/리소스 제한, 역할, sync window | manifests/06-project | test_06_project.py |

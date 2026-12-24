@@ -1,0 +1,7 @@
+# argocd-cm 의 Lua 커스텀 health 가 data.status 를 읽어 Healthy/Degraded 를 정한다
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: status-cm
+data:
+  status: error

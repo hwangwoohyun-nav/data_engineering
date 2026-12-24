@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paused
+spec:
+  paused: true
+  replicas: 1
+  selector:
+    matchLabels: {app: paused}
+  template:
+    metadata:
+      labels: {app: paused}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
