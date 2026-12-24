@@ -6,6 +6,9 @@ requires-python = ">=3.12"
 # 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 예: "polars==1.20.0"
 dependencies = [
     "deltalake==1.7.0",
+    "duckdb==2.0.1",
+    "pandas==3.1.2",
+    "polars==2.2.0",
     "pyarrow==27.0.0",
     "pytest==9.0.2",
 ]

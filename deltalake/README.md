@@ -22,7 +22,7 @@ Delta Lake 테이블 포맷을 Spark 없이 Python `deltalake`(delta-rs) 로 배
 | 09 | [OPTIMIZE: compaction 과 Z-order](notes/09-optimize.md) | 작은 파일 문제, `optimize.compact`, `optimize.z_order`, `target_file_size`, 전후 파일 수·skipping 비교 | 1,000 개 작은 파일은 왜 느린가? | ✅ |
 | 10 | [VACUUM, retention, restore](notes/10-vacuum-restore.md) | `vacuum(dry_run)`, `retention_hours`, `enforce_retention_duration`, 타임 트래블과의 트레이드오프, `restore` | vacuum 뒤 버전 0 을 읽으면? | ✅ |
 | 11 | [Change Data Feed](notes/11-cdf.md) | `delta.enableChangeDataFeed`, `load_cdf`, `_change_type`/`_commit_version`, 증분 처리 | 어제 이후 바뀐 행만 읽으려면? | ✅ |
-| 12 | 다른 엔진에서 읽기 | polars `scan_delta`, DuckDB delta 확장, pandas; 한 테이블을 여러 엔진이 읽는 이유(포맷 공유) | 엔진마다 결과/타입이 같은가? | ⬜ |
+| 12 | [다른 엔진에서 읽기](notes/12-other-engines.md) | polars `scan_delta`, DuckDB delta 확장, pandas; 한 테이블을 여러 엔진이 읽는 이유(포맷 공유) | 엔진마다 결과/타입이 같은가? | ✅ |
 | 13 | 객체 저장소 (S3 호환) | kind 에 MinIO 를 띄우고 `storage_options` 로 쓰기, S3 의 쓰기 락(`AWS_S3_LOCKING_PROVIDER`, conditional put), `.env` 로 자격 증명 | 로컬 디스크와 S3 는 무엇이 다른가? | ⬜ |
 | 14 | Airflow 와 연결 | Airflow DAG 가 Delta 에 append → Asset 이벤트 → 소비 DAG 가 CDF 로 증분 읽기 (airflow 05/11 장 재사용) | 파이프라인 끝에서 Delta 는 어떤 역할인가? | ⬜ |
 | 15 | (선택) delta-spark 와 비교 | 같은 테이블을 PySpark 로 읽기/쓰기, protocol/feature 호환성, 어느 쪽이 무엇을 못 하나 | delta-rs 로 쓴 테이블을 Spark 가 읽나? | ⬜ |
@@ -41,3 +41,4 @@ Delta Lake 테이블 포맷을 Spark 없이 Python `deltalake`(delta-rs) 로 배
 | 09 | [OPTIMIZE: compaction 과 Z-order](notes/09-optimize.md) | [test_09_optimize.py](tests/test_09_optimize.py) |
 | 10 | [VACUUM, retention, restore](notes/10-vacuum-restore.md) | [test_10_vacuum_restore.py](tests/test_10_vacuum_restore.py) |
 | 11 | [Change Data Feed](notes/11-cdf.md) | [test_11_cdf.py](tests/test_11_cdf.py) |
+| 12 | [다른 엔진에서 읽기](notes/12-other-engines.md) | [test_12_other_engines.py](tests/test_12_other_engines.py) |
