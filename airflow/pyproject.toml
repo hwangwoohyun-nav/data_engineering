@@ -8,6 +8,8 @@ dependencies = [
     "apache-airflow==3.4.1",
     "apache-airflow-providers-cncf-kubernetes==12.1.0",
     "apache-airflow-providers-sqlite==4.3.4",
+    "deltalake==1.7.0",
+    "pyarrow==27.0.0",
     "pytest==9.0.2",
 ]
 
