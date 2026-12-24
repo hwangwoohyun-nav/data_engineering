@@ -1,0 +1,12 @@
+# terraform 작업 산출물 — 테스트는 configs/ 를 임시 디렉터리로 복사해 돌리므로 여기 남는 건 수동 실습 흔적뿐
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+*.auto.tfvars.local
+# 프로바이더 플러그인 캐시 (conftest 가 TF_PLUGIN_CACHE_DIR 로 지정)
+.terraform.d/
+# 로컬 상태 서버/LocalStack 산출물
+.localstack/

@@ -1,0 +1,12 @@
+[project]
+name = "learn-terraform"
+version = "0.0.0"
+description = "Terraform 학습 노트 검증 테스트 (terraform CLI 를 subprocess 로 실행)"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
