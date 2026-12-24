@@ -3,7 +3,7 @@
 한 줄 요약: 이벤트를 **파티션된 추가 전용 로그**에 쌓고, producer/consumer 가 오프셋으로 읽는 분산 메시지 플랫폼. 데이터 파이프라인의 "들어오는 입구" 이자 배치와 스트리밍을 잇는 버퍼라서 배운다.
 
 - 버전: 브로커 `apache/kafka:4.4.0` (KRaft, ZooKeeper 없음, `docker-compose.yml` 로 고정), 클라이언트 `confluent-kafka 2.16.2` (librdkafka 2.16.0 포함, `pyproject.toml`/uv.lock 으로 고정), Python 3.12
-- 브로커 띄우기: `docker compose up -d --wait` (단일 노드, 호스트 `localhost:19092`). 내리기: `docker compose down -v`
+- 브로커 띄우기: `docker compose up -d --wait` (단일 노드, 호스트 `127.0.0.1:19092`). 내리기: `docker compose down -v`
 - 05장부터는 3 브로커 클러스터: `docker compose -f docker-compose.cluster.yml up -d --wait` (단일 노드 compose 와 동시에 띄우지 않는다. 포트가 다르므로 테스트는 `LEARN_KAFKA_BOOTSTRAP` 으로 구분한다)
 - 테스트: `uv sync && uv run pytest` (브로커가 없으면 skip). 테스트는 `learn-` 접두어 + uuid 토픽을 만들고 끝나면 지운다.
 - 공식 문서: https://kafka.apache.org/documentation/ , confluent-kafka-python: https://docs.confluent.io/kafka-clients/python/current/overview.html , librdkafka 설정: https://github.com/confluentinc/librdkafka/blob/master/CONFIGURATION.md
@@ -15,7 +15,7 @@
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
 | 00 | [환경: KRaft 단일 브로커와 클라이언트](notes/00-setup.md) | docker compose 로 브로커, 리스너/advertised listener, `AdminClient.describe_cluster`, produce → consume 왕복 | ZooKeeper 없이 어떻게 뜨나? | ✅ |
-| 01 | 토픽, 파티션, 오프셋 | `create_topics`, 파티션 수, 메시지가 디스크에 어떻게 놓이나(세그먼트 파일), 오프셋은 파티션별, 파티션 늘리기(줄이기는 불가) | 토픽 하나에서 메시지 순서가 보장되나? | ⬜ |
+| 01 | [토픽, 파티션, 오프셋](notes/01-topics.md) | `create_topics`, 파티션 수, 메시지가 디스크에 어떻게 놓이나(세그먼트 파일), 오프셋은 파티션별, 파티션 늘리기(줄이기는 불가) | 토픽 하나에서 메시지 순서가 보장되나? | ✅ |
 | 02 | Producer | `produce` 는 비동기(버퍼), `poll`/`flush` 와 delivery 콜백, key → 파티션(murmur2), key 없음 → sticky, `linger.ms`/`batch.size`, 직렬화는 내 몫 | key 없이 보내면 어느 파티션으로 가나? | ⬜ |
 | 03 | Consumer 와 consumer group | `subscribe` vs `assign`, `group.id`, 파티션 할당, 그룹 수 > 파티션 수면 노는 consumer, `auto.offset.reset`, 같은 토픽을 두 그룹이 독립적으로 읽기 | consumer 가 파티션보다 많으면? | ⬜ |
 | 04 | 오프셋 커밋과 전달 보장 | auto commit 이 커밋하는 시점, `commit(asynchronous=False)`, `committed()` vs `position()`, 처리 중 죽었을 때 at-least-once(중복) / at-most-once(유실) 재현 | 처리 도중 죽으면 그 메시지를 몇 번 읽나? | ⬜ |
@@ -33,3 +33,4 @@
 | # | 노트 | 테스트 |
 |---|------|--------|
 | 00 | [환경: KRaft 단일 브로커와 클라이언트](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
+| 01 | [토픽, 파티션, 오프셋](notes/01-topics.md) | [test_01_topics.py](tests/test_01_topics.py) |

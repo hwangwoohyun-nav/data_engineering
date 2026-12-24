@@ -12,7 +12,7 @@ import pytest
 from confluent_kafka import KafkaException
 from confluent_kafka.admin import AdminClient, NewTopic
 
-BOOTSTRAP = os.environ.get("LEARN_KAFKA_BOOTSTRAP", "localhost:19092")
+BOOTSTRAP = os.environ.get("LEARN_KAFKA_BOOTSTRAP", "127.0.0.1:19092")   # localhost 는 ::1 을 먼저 시도해 로그 소음이 난다
 
 
 def wait_for(pred, timeout=30, interval=0.5, what="condition"):
@@ -71,3 +71,20 @@ def consumer_conf(group_id=None, **extra):
         "auto.offset.reset": "earliest",
         **extra,
     }
+
+
+# ---- 브로커 컨테이너 안을 들여다볼 때 (01 세그먼트 파일, 09 compaction) ----
+CONTAINER = os.environ.get("LEARN_KAFKA_CONTAINER", "learn-kafka")
+
+
+def broker_exec(*cmd, check=True) -> str:
+    """docker exec 로 브로커 컨테이너 안에서 명령을 실행한다. docker 가 없으면 skip."""
+    import shutil
+    import subprocess
+
+    if not shutil.which("docker"):
+        pytest.skip("docker 가 없어 브로커 컨테이너 안을 볼 수 없음")
+    r = subprocess.run(["docker", "exec", CONTAINER, *cmd], capture_output=True, text=True, timeout=60)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"$ docker exec {CONTAINER} {' '.join(cmd)}\n{r.stderr.strip()}")
+    return r.stdout

@@ -1,7 +1,7 @@
 # 학습용 Kafka 브로커 (KRaft, 단일 노드). ZooKeeper 없음.
 #   docker compose up -d --wait   # 띄우기 (healthcheck 통과까지 기다림)
 #   docker compose down -v        # 내리기 + 데이터(볼륨) 삭제
-# 호스트에서는 localhost:19092 로 접속한다. 9092 는 이 머신의 다른 서비스와 겹칠 수 있어 피했다.
+# 호스트에서는 127.0.0.1:19092 로 접속한다 (localhost 로 광고하면 클라이언트가 ::1 을 먼저 시도해 소음·지연이 생긴다). 9092 는 이 머신의 다른 서비스와 겹칠 수 있어 피했다.
 services:
   kafka:
     image: apache/kafka:4.4.0
@@ -15,7 +15,7 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       # 리스너 3개: 컨테이너 내부용(PLAINTEXT:9092), 호스트용(HOST:19092), 컨트롤러용(CONTROLLER:9093)
       KAFKA_LISTENERS: PLAINTEXT://:9092,HOST://:19092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:19092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://127.0.0.1:19092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       # 브로커가 하나라 내부 토픽의 복제 계수도 1
