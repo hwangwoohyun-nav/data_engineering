@@ -38,3 +38,60 @@ def table_dir(table) -> Path:
 
 def sorted_rows(tbl: pa.Table, by: str = "id") -> list[dict]:
     return tbl.sort_by(by).to_pylist()
+
+
+# ---- 11장: REST 카탈로그 + RustFS(S3). docker compose up -d 로 띄운다. 없으면 skip ----
+import os
+import uuid
+
+from dotenv import dotenv_values
+
+ROOT = Path(__file__).resolve().parent.parent
+ENV = {**dotenv_values(ROOT / ".env.example"), **dotenv_values(ROOT / ".env"), **os.environ}
+REST_URI = ENV.get("LEARN_ICEBERG_REST", "http://127.0.0.1:18181")
+S3_ENDPOINT = ENV.get("LEARN_S3_ENDPOINT", "http://127.0.0.1:19100")
+S3_PROPS = {"s3.endpoint": S3_ENDPOINT, "s3.access-key-id": ENV.get("LEARN_S3_ACCESS_KEY", ""),
+            "s3.secret-access-key": ENV.get("LEARN_S3_SECRET_KEY", ""), "s3.region": "us-east-1"}
+
+
+def rest_catalog_or_skip(**extra):
+    import requests
+    from pyiceberg.catalog import load_catalog
+
+    try:
+        requests.get(f"{REST_URI}/v1/config", timeout=3).raise_for_status()
+    except Exception as e:  # noqa: BLE001
+        pytest.skip(f"REST catalog not reachable at {REST_URI}: {e}")
+    return load_catalog("rest", **{"type": "rest", "uri": REST_URI, **S3_PROPS, **extra})
+
+
+@pytest.fixture(scope="session")
+def s3():
+    import s3fs
+
+    fs = s3fs.S3FileSystem(key=S3_PROPS["s3.access-key-id"], secret=S3_PROPS["s3.secret-access-key"], endpoint_url=S3_ENDPOINT)
+    try:
+        if not fs.exists("warehouse"):
+            fs.mkdir("warehouse")
+    except Exception as e:  # noqa: BLE001
+        pytest.skip(f"S3 (RustFS) not reachable at {S3_ENDPOINT}: {e}")
+    return fs
+
+
+@pytest.fixture(scope="session")
+def rest(s3):
+    return rest_catalog_or_skip()
+
+
+@pytest.fixture
+def ns(rest):
+    """테스트마다 고유 네임스페이스. 끝나면 테이블을 purge 하고 네임스페이스를 지운다."""
+    name = f"learn_{uuid.uuid4().hex[:8]}"
+    rest.create_namespace(name)
+    yield name
+    for ident in rest.list_tables(name):
+        try:
+            rest.purge_table(ident)
+        except Exception:  # noqa: BLE001
+            rest.drop_table(ident)
+    rest.drop_namespace(name)

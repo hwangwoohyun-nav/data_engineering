@@ -1,0 +1,31 @@
+# 11장: Iceberg REST 카탈로그 + RustFS(S3 호환).  docker compose up -d  /  docker compose down -v
+# 자격 증명은 .env (LEARN_S3_ACCESS_KEY / LEARN_S3_SECRET_KEY). 버킷 `warehouse` 는 테스트가 만든다.
+services:
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    container_name: learn-iceberg-rustfs
+    environment:
+      RUSTFS_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
+    ports:
+      - "127.0.0.1:19100:9000"
+    volumes:
+      - rustfs-data:/data
+
+  rest:
+    image: apache/iceberg-rest-fixture:1.10.1
+    container_name: learn-iceberg-rest
+    depends_on: [rustfs]
+    environment:
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://rustfs:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      AWS_ACCESS_KEY_ID: ${LEARN_S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${LEARN_S3_SECRET_KEY}
+      AWS_REGION: us-east-1
+    ports:
+      - "127.0.0.1:18181:8181"
+
+volumes:
+  rustfs-data:
