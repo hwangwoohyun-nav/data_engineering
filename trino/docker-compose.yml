@@ -3,7 +3,7 @@
 #   jars/download.sh                # HMS 용 AWS SDK 번들 jar (처음 한 번, 약 600MB)
 #   docker compose up -d --wait     # 띄우기 (healthcheck 통과까지 기다림, 첫 실행은 HMS 스키마 초기화로 1분쯤)
 #   docker compose down -v          # 내리기 + 데이터 삭제
-# 호스트 포트: Trino 127.0.0.1:18180 (Web UI 도 같은 포트), PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19010
+# 호스트 포트: Trino 127.0.0.1:18180 (Web UI 도 같은 포트), PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19010, HMS 127.0.0.1:19083
 # 메타스토어(HMS) 와 S3 는 Hive/Iceberg/Delta 커넥터(06~08장) 와 장애 허용 실행(12장) 이 쓴다.
 services:
   trino:
@@ -52,6 +52,8 @@ services:
   hive-metastore:
     image: apache/hive:standalone-metastore-4.2.1
     container_name: learn-hive-metastore
+    ports:
+      - "127.0.0.1:19083:9083"                        # 07장: pyiceberg 가 호스트에서 같은 메타스토어를 쓴다
     environment:
       HIVE_CUSTOM_CONF_DIR: /custom-conf
       HADOOP_CLASSPATH: /opt/hadoop/share/hadoop/tools/lib/*

@@ -8,4 +8,6 @@
   <property><name>fs.s3a.connection.ssl.enabled</name><value>false</value></property>
   <property><name>fs.s3a.endpoint.region</name><value>us-east-1</value></property>
   <property><name>metastore.thrift.uris</name><value>thrift://0.0.0.0:9083</value></property>
+  <!-- 07장: Iceberg 의 DROP/RENAME COLUMN 뒤 HMS 가 열 위치별 타입 호환성을 검사해 거부한다. Iceberg 는 열 id 로 매핑하므로 끈다. -->
+  <property><name>metastore.disallow.incompatible.col.type.changes</name><value>false</value></property>
 </configuration>
