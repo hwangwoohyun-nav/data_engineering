@@ -1,0 +1,46 @@
+# 08장(샤드/복제/클러스터)용 3 노드 클러스터. 단일 노드(docker-compose.yml)와 동시에 띄운다.
+#   docker compose -f docker-compose.cluster.yml up -d --wait
+#   docker compose -f docker-compose.cluster.yml down -v
+# 호스트에서는 http://127.0.0.1:19201 ~ 19203 으로 접속한다.
+x-node: &node
+  image: learn-elasticsearch:9.6.0
+  environment: &node-env
+    cluster.name: learn-cluster
+    discovery.seed_hosts: es1,es2,es3
+    cluster.initial_master_nodes: es1,es2,es3   # 첫 기동 때만 쓰이는 부트스트랩 목록
+    xpack.security.enabled: "false"
+    xpack.ml.enabled: "false"
+    node.store.allow_mmap: "false"               # vm.max_map_count 부트스트랩 검사 회피 (호스트 sysctl 을 못 바꾸는 환경용)
+    ES_JAVA_OPTS: -Xms512m -Xmx512m
+  healthcheck:
+    test: ["CMD-SHELL", "curl -s localhost:9200/_cluster/health | grep -Eq '\"status\":\"(green|yellow)\"'"]
+    interval: 5s
+    timeout: 5s
+    retries: 24
+    start_period: 20s
+
+services:
+  es1:
+    <<: *node
+    container_name: learn-es1
+    environment:
+      <<: *node-env
+      node.name: es1
+    ports:
+      - "127.0.0.1:19201:9200"
+  es2:
+    <<: *node
+    container_name: learn-es2
+    environment:
+      <<: *node-env
+      node.name: es2
+    ports:
+      - "127.0.0.1:19202:9200"
+  es3:
+    <<: *node
+    container_name: learn-es3
+    environment:
+      <<: *node-env
+      node.name: es3
+    ports:
+      - "127.0.0.1:19203:9200"

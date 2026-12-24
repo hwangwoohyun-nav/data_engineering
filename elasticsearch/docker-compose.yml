@@ -1,0 +1,32 @@
+# 학습용 Elasticsearch 단일 노드 (보안 off, nori 플러그인 포함).
+#   docker compose up -d --wait --build   # 띄우기 (healthcheck 통과까지 기다림). 처음엔 이미지 빌드(nori 설치)
+#   docker compose down -v                # 내리기 + 데이터(볼륨) 삭제
+# 호스트에서는 http://127.0.0.1:19200 으로 접속한다. 9200 은 이 머신의 다른 서비스와 겹칠 수 있어 피했다.
+services:
+  elasticsearch:
+    build: .
+    image: learn-elasticsearch:9.6.0
+    container_name: learn-elasticsearch
+    ports:
+      - "127.0.0.1:19200:9200"
+    environment:
+      cluster.name: learn
+      node.name: es-single
+      discovery.type: single-node               # 클러스터 구성(마스터 선출) 없이 혼자 뜬다
+      xpack.security.enabled: "false"           # 학습용: TLS/인증 없음. 운영에선 절대 끄지 않는다
+      xpack.ml.enabled: "false"                 # ML 노드 기능 off (메모리 절약)
+      path.repo: /usr/share/elasticsearch/snapshots   # 14장 스냅샷 저장소(fs) 허용 경로
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+      - es-snapshots:/usr/share/elasticsearch/snapshots
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s localhost:9200/_cluster/health | grep -Eq '\"status\":\"(green|yellow)\"'"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+volumes:
+  es-data:
+  es-snapshots:

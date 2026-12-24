@@ -91,3 +91,10 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 12장(실 계정)은 `.env`(`.env.example` 참고) 의 `SNOWFLAKE_ACCOUNT/USER/PASSWORD` 가 없으면 skip (운영 계정에 절대 돌리지 않는다). Snowflake CLI 는 `uv tool install snowflake-cli==3.36.0` 으로 따로 설치한다 (`snow` 가 PATH 에 없으면 CLI 장 skip).
 - fakesnow 는 Snowflake 보다 관대하고 일부가 빠져 있다(웨어하우스, Time Travel, Stream/Task, RBAC, qmark 바인딩, `NUMBER(38,0)` 은 BIGINT). 노트에는 공식 문서와 대조한 것만 쓰고, fakesnow 고유 동작은 "fakesnow 기준" 이라고 표시한다.
 - 로컬 산출물은 `snowflake/.snowflake/`(gitignore) 에 둔다.
+
+## elasticsearch
+- 서버는 `elasticsearch/docker-compose.yml`(단일 노드 `127.0.0.1:19200`, nori 포함 이미지를 `Dockerfile` 로 빌드) 또는 docker 를 못 쓰면 `scripts/es-local.sh up`(공식 tar.gz 를 `.es/`(gitignore) 에 풀어 로컬 프로세스, 같은 포트) 로 띄운다. 08장 3 노드는 `docker-compose.cluster.yml` 또는 `scripts/es-local.sh cluster-up`(`:19201~19203`). 테스트는 서버가 없으면 skip. 다른 서버는 `LEARN_ES_URL` 로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다).
+- 인덱스는 `tests/conftest.py` 의 `index` 픽스처로 만든다 (`learn-<prefix>-<uuid>`, 테스트 끝나면 삭제). 단일 노드라 replica 가 있으면 yellow 이므로 테스트 인덱스는 보통 `number_of_replicas: 0` 으로 만든다.
+- 검색 가시성은 refresh 에 달려 있다. 색인 뒤 검색하는 테스트는 `refresh="wait_for"` 또는 `indices.refresh()` 를 명시한다.
+- 15장은 kafka 주제의 브로커(`127.0.0.1:19092`) 가 필요하고 없으면 skip.
+
