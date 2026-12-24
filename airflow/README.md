@@ -19,3 +19,4 @@
 | 05 | [Asset 기반 데이터 스케줄링](notes/05-assets.md) | [dags/05_assets.py](dags/05_assets.py) | [test_05_assets.py](tests/test_05_assets.py) |
 | 06 | [동적 태스크 매핑](notes/06-mapping.md) | [dags/06_mapping.py](dags/06_mapping.py) | [test_06_mapping.py](tests/test_06_mapping.py) |
 | 07 | [Connection / Variable / Hook / 템플릿](notes/07-connections.md) | [dags/07_connections.py](dags/07_connections.py) | [test_07_connections.py](tests/test_07_connections.py) |
+| 08 | [DAG 구조화: TaskGroup / default_args / Params](notes/08-structure.md) | [dags/08_structure.py](dags/08_structure.py) | [test_08_structure.py](tests/test_08_structure.py) |
