@@ -35,8 +35,10 @@ dbt_packages/
 *.duckdb.wal
 !.env.example
 
-# Flink 커넥터 jar (테스트가 Maven Central 에서 받는다)
+# Flink 커넥터 jar (테스트가 Maven Central 에서 받는다), Trino HMS 용 AWS SDK 번들 (trino/jars/download.sh)
 flink/jars/*.jar
+trino/jars/*.jar
+trino/jars/*.part
 
 # Databricks 주제: 로컬 CLI 바이너리, 로컬 산출물(mock 서버 상태, bundle, MLflow 런)
 databricks/.cli/

@@ -1,5 +1,6 @@
 # 학습용 Trino 클러스터. coordinator 1 + worker 1 (쿼리가 노드 사이에 어떻게 나뉘는지 보려고 둘을 분리했다).
 #   cp .env.example .env            # 자격 증명 (처음 한 번)
+#   jars/download.sh                # HMS 용 AWS SDK 번들 jar (처음 한 번, 약 600MB)
 #   docker compose up -d --wait     # 띄우기 (healthcheck 통과까지 기다림, 첫 실행은 HMS 스키마 초기화로 1분쯤)
 #   docker compose down -v          # 내리기 + 데이터 삭제
 # 호스트 포트: Trino 127.0.0.1:18180 (Web UI 도 같은 포트), PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19010
@@ -59,6 +60,7 @@ services:
       AWS_REGION: us-east-1
     volumes:
       - ./etc/hive-metastore:/custom-conf:ro
+      - ./jars/bundle-2.24.6.jar:/opt/hadoop/share/hadoop/tools/lib/bundle-2.24.6.jar:ro   # AWS SDK v2 번들: jars/download.sh 로 받는다 (이미지에 없다)
     mem_limit: 2g
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9083'"]

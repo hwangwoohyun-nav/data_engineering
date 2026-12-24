@@ -33,6 +33,7 @@ jobs:
       - name: start trino cluster (trino 주제)
         run: |
           cp trino/.env.example trino/.env
+          trino/jars/download.sh
           LEARN_TRINO_MEM_LIMIT=2g docker compose -f trino/docker-compose.yml up -d --wait
       - name: start iceberg REST catalog + RustFS (iceberg 주제)
         run: |

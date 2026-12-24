@@ -95,3 +95,24 @@ def conn(trino_conn):
     c = connect()
     yield c
     c.close()
+
+
+@pytest.fixture(scope="session")
+def s3(env):
+    """RustFS(S3 호환) 파일시스템. 레이크 버킷(learn-lake)과 FTE exchange 버킷(learn-exchange)을 만들어 둔다."""
+    import pyarrow.fs as pafs
+    fs = pafs.S3FileSystem(access_key=env["LEARN_S3_ACCESS_KEY"], secret_key=env["LEARN_S3_SECRET_KEY"],
+                           endpoint_override=S3_ENDPOINT, scheme="http", region="us-east-1", allow_bucket_creation=True)
+    for bucket in ("learn-lake", "learn-exchange"):
+        fs.create_dir(bucket)
+    return fs
+
+
+def s3_files(fs, prefix):
+    """prefix(버킷/경로) 아래의 파일 경로 목록 (디렉터리 제외)."""
+    import pyarrow.fs as pafs
+    try:
+        infos = fs.get_file_info(pafs.FileSelector(prefix, recursive=True))
+    except FileNotFoundError:
+        return []
+    return sorted(i.path for i in infos if i.type == pafs.FileType.File)
