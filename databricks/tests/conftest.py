@@ -52,3 +52,72 @@ def cli():
     if path is None:
         pytest.skip("Databricks CLI 없음 (README 참고)")
     return path
+
+
+# ---- mock 워크스페이스 (02장부터 REST 동작을 재현한다) ----
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+
+class MockWorkspace:
+    """route(method, path) -> (status, body) 를 등록하고, 받은 요청을 기록하는 로컬 HTTP 서버.
+    body 는 dict(JSON) 또는 callable(request) -> (status, dict). 등록 안 된 경로는 404."""
+
+    def __init__(self):
+        self.routes = {}
+        self.requests = []
+        mock = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _handle(self):
+                url = urlparse(self.path)
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length else b""
+                req = {"method": self.command, "path": url.path, "query": parse_qs(url.query), "headers": dict(self.headers),
+                       "body": raw.decode() if raw else ""}
+                mock.requests.append(req)
+                handler = mock.routes.get((self.command, url.path))
+                if handler is None:
+                    status, body = 404, {"error_code": "NOT_FOUND", "message": f"no route {self.command} {url.path}"}
+                elif callable(handler):
+                    status, body = handler(req)
+                else:
+                    status, body = 200, handler
+                payload = json.dumps(body).encode() if not isinstance(body, (bytes, str)) else (body if isinstance(body, bytes) else body.encode())
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = _handle
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.host = f"http://127.0.0.1:{self.server.server_port}"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def route(self, method, path, body):
+        self.routes[(method, path)] = body
+
+    def calls(self, path_prefix=""):
+        return [r for r in self.requests if r["path"].startswith(path_prefix)]
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def mock_ws(clean_env):
+    ws = MockWorkspace()
+    yield ws
+    ws.close()
+
+
+FAST = dict(retry_timeout_seconds=1, http_timeout_seconds=2)   # 가짜 호스트에 쓸 때 Config() 가 오래 멈추지 않게 (00장)
