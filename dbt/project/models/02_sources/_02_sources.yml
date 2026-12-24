@@ -12,6 +12,8 @@ sources:
         freshness:
           warn_after: {count: 30, period: minute}
           error_after: {count: 2, period: hour}
+      - name: customer_profiles
+        description: "08장 snapshot 의 원본. 갱신되면 updated_at 이 바뀐다 (바뀌지 않는 갱신도 실험)."
 
 models:
   - name: stg_events

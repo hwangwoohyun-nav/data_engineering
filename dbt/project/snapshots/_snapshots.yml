@@ -1,0 +1,32 @@
+version: 2
+
+# dbt 1.9+ 의 YAML 스냅샷. 같은 원본을 세 가지 설정으로 찍어 차이를 본다.
+snapshots:
+  - name: profiles_ts
+    description: "timestamp 전략. updated_at 이 커진 행만 변경으로 본다. 삭제는 new_record."
+    relation: source('raw', 'customer_profiles')
+    config:
+      schema: snapshots
+      unique_key: id
+      strategy: timestamp
+      updated_at: updated_at
+      hard_deletes: new_record
+
+  - name: profiles_check
+    description: "check 전략. 지정한 열 값이 달라지면 변경. 삭제는 invalidate."
+    relation: source('raw', 'customer_profiles')
+    config:
+      schema: snapshots
+      unique_key: id
+      strategy: check
+      check_cols: [email, tier]
+      hard_deletes: invalidate
+
+  - name: profiles_ignore
+    description: "check 전략 + hard_deletes 기본값(ignore)."
+    relation: source('raw', 'customer_profiles')
+    config:
+      schema: snapshots
+      unique_key: id
+      strategy: check
+      check_cols: all
