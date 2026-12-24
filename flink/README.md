@@ -21,7 +21,7 @@
 | 05 | [윈도우: tumbling/sliding/session/count, reduce·aggregate·process, allowed lateness, SQL window TVF](notes/05-window.md) | [test_05_window.py](tests/test_05_window.py) | |
 | 06 | [상태(State): keyed state 종류, TTL, 타이머와 함께 쓰기, broadcast state](notes/06-state.md) | [test_06_state.py](tests/test_06_state.py) | |
 | 07 | [체크포인트와 내결함성: 설정, 재시작 전략, exactly-once 상태, 세이브포인트/uid, state backend](notes/07-checkpoint.md) | [test_07_checkpoint.py](tests/test_07_checkpoint.py) | |
-| 08 | 조인: window join, interval join, SQL regular join 의 상태 누적, temporal/lookup join | test_08_join.py | 예정 |
+| 08 | [조인: regular join 의 상태 누적과 retract, interval join, temporal join, DataStream 은 connect 뿐](notes/08-join.md) | [test_08_join.py](tests/test_08_join.py) | |
 | 09 | 커넥터와 전달 보장: Kafka source/sink, filesystem sink, at-least-once vs exactly-once(2PC) | test_09_connector.py | 예정 (docker 필요) |
 | 10 | Python UDF: scalar/table/aggregate UDF, pandas(벡터화) UDF, Python worker 프로세스 | test_10_udf.py | 예정 |
 | 11 | 테스트 전략과 디버깅: 결정적 테스트 만들기, execute_and_collect, explain, Web UI | test_11_testing.py | 예정 |
