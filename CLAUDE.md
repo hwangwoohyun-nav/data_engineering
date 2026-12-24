@@ -122,3 +122,9 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - impyla 는 `cursor()` 마다 새 HS2 세션을 연다. `SET`/`USE` 가 다른 cursor 에 안 보이므로 `conftest.run()`/`cur` 는 연결당 cursor 하나(`session_cursor`)를 재사용한다. 테스트 안에서 `conn.cursor()` 를 직접 만들지 않는다.
 - 클라이언트는 impyla(`auth_mechanism="PLAIN"`, 비밀번호는 빈 문자열이면 거부되므로 아무 문자열). 모듈마다 `learn_NN_<uuid>` DB 를 만들고 CASCADE 로 지운다 (`db` 픽스처). `conn` 은 테스트마다 새 HS2 세션(SET 이 새지 않게).
 - 웨어하우스는 로컬 파일시스템 `.hive/data/warehouse`. Location 문자열은 `conftest.host_path()` 로 호스트 경로로 바꿔 파일을 본다. `LOAD DATA LOCAL` 용 파일은 `.hive/data/staging` 에 두고 HS2 가 보는 경로는 `hs2_path()` (docker 모드 `/opt/hive/data/staging`).
+
+## starrocks
+- 서버는 `starrocks/docker-compose.yml` 의 `starrocks/allin1-ubuntu:4.1.9`(FE+BE+feproxy 한 컨테이너, MySQL `127.0.0.1:19030` root/비밀번호 없음, HTTP(feproxy) `:18030`) + RustFS(`:19000`) + Iceberg REST(`:18182`). `.env`(`.env.example` 참고) 가 필요하다. FE/BE 설정은 `conf/fe.conf`/`conf/be.conf` 를 바인드 마운트한다(Arrow Flight SQL 포트 `19408`/`19419`, entrypoint 가 `priority_networks` 를 덧붙이므로 읽기 전용 마운트 금지). FE meta/BE storage 는 `.starrocks/`(gitignore) 바인드 마운트다 (FE 는 meta 디렉터리 여유가 5GB 미만이면 기동 거부). 서버가 없으면 전체 skip.
+- 테스트는 `tests/conftest.py` 의 `conn`(세션) 과 `db`(모듈마다 `learn_NN_<uuid>` DB, 끝나면 `DROP ... FORCE`) 를 쓰고 한 모듈 안의 테스트는 상태를 공유한다. Stream Load 는 `stream_load()` 헬퍼(feproxy 경유), S3 는 `s3_client()`/`s3_props()`. 적재 label 과 Routine Load 토픽은 uuid 를 붙인다 (label 은 DB 를 지워도 FE 가 기억한다).
+- 11장은 kafka 주제의 브로커(컨테이너 안 주소 `kafka:9092`, 네트워크 `kafka_default`) 가 없으면 skip. 14장(shared-data)은 `scripts/shared-data-up.sh` 로 띄운 두 번째 컨테이너(`127.0.0.1:19031`) 가 없으면 skip. 이 스크립트는 호스트 inotify 한도 때문에 FE 가 죽지 않도록 `bdb/je.properties` 를 미리 넣는다. 기동이 실패한 meta 는 컨테이너 안에서 `.starrocks/sd-*` 내용을 지우고(root 소유) 다시 띄운다.
+- 비동기 동작(MV 리프레시, 동적 파티션, Routine Load, 쿼리 프로필, 외부 카탈로그 백그라운드 갱신)은 `wait_for` 로 기다린다. `last_query_id()` 는 직전 문장(SET 포함) 의 id 다. `count(*)` 만 있는 쿼리는 `MetaScan` 이라 프루닝 검사에는 `sum(v)` 을 쓴다. BE 가 끊은 오류(메모리/big query 한도) 는 pymysql 1064 `ProgrammingError`, 권한 거부는 5203 `OperationalError` 다.
