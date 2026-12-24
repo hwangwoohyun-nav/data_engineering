@@ -6,7 +6,9 @@ requires-python = ">=3.12"
 # 배우는 라이브러리는 여기에 정확한 버전으로 고정한다.
 dependencies = [
     "apache-flink==2.4.0",
+    "kafka-python==3.0.13",
     "pytest==9.0.2",
+    "testcontainers[kafka]==4.16.0",
 ]
 
 [tool.pytest.ini_options]

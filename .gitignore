@@ -34,3 +34,6 @@ dbt_packages/
 *.duckdb
 *.duckdb.wal
 !.env.example
+
+# Flink 커넥터 jar (테스트가 Maven Central 에서 받는다)
+flink/jars/*.jar
