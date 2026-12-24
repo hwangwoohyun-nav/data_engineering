@@ -1,0 +1,25 @@
+# 목적지에 in-cluster 의 실습 네임스페이스만 있는 프로젝트. 외부 클러스터(learn-ext) 는 적지 않아도
+# 프로젝트 스코프 클러스터 Secret 이 암묵적으로 목적지를 추가해 준다
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: learn-11
+  namespace: argocd
+spec:
+  sourceRepos: ["*"]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: DEST_NS
+---
+# permitOnlyProjectScopedClusters: 목적지 패턴이 맞아도 "이 프로젝트 스코프의 클러스터" 만 허용
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: learn-11-strict
+  namespace: argocd
+spec:
+  sourceRepos: ["*"]
+  destinations:
+    - server: "*"
+      namespace: "*"
+  permitOnlyProjectScopedClusters: true

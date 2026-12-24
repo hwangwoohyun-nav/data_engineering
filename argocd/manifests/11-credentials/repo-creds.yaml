@@ -1,0 +1,13 @@
+# 자격 증명 템플릿: url 접두사가 맞는 모든 저장소에 적용 (저장소마다 Secret 을 안 만들어도 된다)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: learn-11-creds
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repo-creds
+stringData:
+  type: git
+  url: URL_PREFIX
+  username: GIT_USER
+  password: GIT_PASSWORD
