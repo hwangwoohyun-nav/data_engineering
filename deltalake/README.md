@@ -3,7 +3,29 @@
 Delta Lake 테이블 포맷을 Spark 없이 Python `deltalake`(delta-rs) 로 배운다. 포맷(parquet + `_delta_log`)은 Spark/Databricks 와 같다.
 
 - 버전: deltalake 1.7.0, pyarrow 27.0.0 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
-- 실행: `uv sync && uv run pytest` (모든 테스트는 임시 디렉터리에 테이블을 만든다. 외부 저장소 없음)
+- 실행: `uv sync && uv run pytest` (모든 테스트는 임시 디렉터리에 테이블을 만든다. 12장 전까지는 외부 저장소 없음)
+
+## 목차 (계획)
+
+세 묶음으로 간다. **포맷 이해** (01~03: 로그·체크포인트·동시성) → **데이터 다루기** (04~10: 파티션·스키마·DML·최적화·CDF) → **바깥과 연결** (11~14: 다른 엔진·객체 저장소·Airflow·Spark).
+
+| # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
+|---|------|-----------|-----------|------|
+| 01 | [Delta 테이블 = Parquet + 트랜잭션 로그](notes/01-table-and-log.md) | `_delta_log` 액션(protocol/metaData/add/remove/commitInfo), 쓰기 모드, 타임 트래블, 스키마 강제 | overwrite 하면 파일이 지워지나? | ✅ |
+| 02 | 체크포인트와 로그 정리 | `_last_checkpoint`, parquet 체크포인트, `create_checkpoint`, `cleanup_metadata`, `compact_logs` | 버전 10,000 이면 로그 10,000 개를 읽나? | ⬜ |
+| 03 | 동시 쓰기와 낙관적 동시성 제어 | 두 writer 의 충돌(`CommitFailedError`), 재시도, append/overwrite/delete 조합별 충돌 여부 | 두 프로세스가 같은 버전을 쓰면? | ⬜ |
+| 04 | 파티션과 data skipping | `partition_by`, `partitionValues`, 파티션 필터, `add.stats` 로 파일 건너뛰기, 파티션 과다 함정 | 필터가 있으면 parquet 을 몇 개 여나? | ⬜ |
+| 05 | 스키마 진화와 제약 | `schema_mode="merge"/"overwrite"`, 타입 승격, `alter.add_columns`, `alter.add_constraint`, 열 이름 바꾸기(column mapping) | 열을 추가하면 옛 파일은? | ⬜ |
+| 06 | UPDATE / DELETE / MERGE | `update`, `delete(predicate)`, `merge` upsert·SCD2, copy-on-write 가 다시 쓰는 파일 수 | 한 행을 지우면 몇 바이트를 다시 쓰나? | ⬜ |
+| 07 | Deletion Vector | `delta.enableDeletionVectors`, 삭제 시 파일 재작성 대신 DV 파일, 읽기 비용, protocol feature | DV 가 켜지면 06 의 답이 어떻게 바뀌나? | ⬜ |
+| 08 | 조건부 overwrite 와 멱등 쓰기 | `predicate`(replaceWhere) overwrite, `commit_properties`/app transaction 으로 재실행 안전, 파티션 단위 재적재 | 같은 배치를 두 번 돌리면? | ⬜ |
+| 09 | OPTIMIZE: compaction 과 Z-order | 작은 파일 문제, `optimize.compact`, `optimize.z_order`, `target_file_size`, 전후 파일 수·skipping 비교 | 1,000 개 작은 파일은 왜 느린가? | ⬜ |
+| 10 | VACUUM, retention, restore | `vacuum(dry_run)`, `retention_hours`, `enforce_retention_duration`, 타임 트래블과의 트레이드오프, `restore` | vacuum 뒤 버전 0 을 읽으면? | ⬜ |
+| 11 | Change Data Feed | `delta.enableChangeDataFeed`, `load_cdf`, `_change_type`/`_commit_version`, 증분 처리 | 어제 이후 바뀐 행만 읽으려면? | ⬜ |
+| 12 | 다른 엔진에서 읽기 | polars `scan_delta`, DuckDB delta 확장, pandas; 한 테이블을 여러 엔진이 읽는 이유(포맷 공유) | 엔진마다 결과/타입이 같은가? | ⬜ |
+| 13 | 객체 저장소 (S3 호환) | kind 에 MinIO 를 띄우고 `storage_options` 로 쓰기, S3 의 쓰기 락(`AWS_S3_LOCKING_PROVIDER`, conditional put), `.env` 로 자격 증명 | 로컬 디스크와 S3 는 무엇이 다른가? | ⬜ |
+| 14 | Airflow 와 연결 | Airflow DAG 가 Delta 에 append → Asset 이벤트 → 소비 DAG 가 CDF 로 증분 읽기 (airflow 05/11 장 재사용) | 파이프라인 끝에서 Delta 는 어떤 역할인가? | ⬜ |
+| 15 | (선택) delta-spark 와 비교 | 같은 테이블을 PySpark 로 읽기/쓰기, protocol/feature 호환성, 어느 쪽이 무엇을 못 하나 | delta-rs 로 쓴 테이블을 Spark 가 읽나? | ⬜ |
 
 ## 노트
 | # | 노트 | 테스트 |
