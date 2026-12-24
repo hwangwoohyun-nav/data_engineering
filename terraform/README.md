@@ -26,7 +26,7 @@
 | 05 | [모듈](notes/05-modules.md) | 로컬 모듈 작성, 입력/출력, `module` 의 `for_each`, 모듈 간 값 전달, `moved` 블록으로 리팩터링, 레지스트리 모듈 소스/버전 | 리소스를 모듈 안으로 옮기면 재생성되나? | ✅ |
 | 06 | [상태 관리](notes/06-state.md) | `state list/show/mv/rm/pull`, `import` 블록(+`-generate-config-out`), `removed` 블록, drift 와 `-refresh-only`, `-refresh=false`/`-minimal-refresh`(1.17), `taint` vs `-replace`, 상태 잠금 | 밖에서 지워진 리소스를 terraform 은 어떻게 알아채나? | ✅ |
 | 07 | [백엔드와 원격 상태](notes/07-backend.md) | local vs `s3` 백엔드(moto), `use_lockfile` 잠금, workspace(`list -json`), `terraform_remote_state`, `init -migrate-state`/`-reconfigure`, `-backend-config` | 백엔드를 바꾸면 state 는 따라오나? | ✅ |
-| 08 | 프로바이더와 Docker | `required_providers` source/version 제약, `.terraform.lock.hcl`(h1/zh 해시, `providers lock`), `alias` 다중 설정, `init -upgrade`, Docker 프로바이더로 이미지/네트워크/컨테이너 | lock 파일은 무엇을 고정하고 무엇을 안 하나? | 예정 |
+| 08 | [프로바이더와 Docker](notes/08-providers.md) | `required_providers` source/version 제약, `.terraform.lock.hcl`(h1/zh 해시, `providers lock`), `alias` 다중 설정, `init -upgrade`, Docker 프로바이더로 이미지/네트워크/컨테이너 | lock 파일은 무엇을 고정하고 무엇을 안 하나? | ✅ |
 | 09 | Kubernetes / Helm 프로바이더 | kind-learn 에 namespace/configmap/deployment/service, `kubernetes_manifest`, `helm_release`, 밖에서 바꾼 값(drift) 되돌리기, destroy | `kubectl apply` 와 무엇이 다른가? | 예정 |
 | 10 | 검증과 테스트 | `fmt -check`/`validate`, `precondition`/`postcondition`, `check` 블록, `terraform test`(`.tftest.hcl` run/assert/`expect_failures`/`command = plan`/`mock_provider`/`override_resource`), JUnit 출력 | 테스트가 실제 리소스를 만드나? | 예정 |
 | 11 | AWS 프로바이더 (moto) | `AWS_ENDPOINT_URL`/`skip_*` 설정, S3 버킷·버전관리·정책, `aws_s3_object`, IAM, SQS, data source, 리소스 간 참조로 데이터 파이프라인 인프라 | 실제 AWS 와 mock 은 어디까지 같은가? | 예정 |
@@ -45,3 +45,4 @@
 | 05 | [모듈](notes/05-modules.md) | [configs/05-modules](configs/05-modules) | [test_05_modules.py](tests/test_05_modules.py) |
 | 06 | [상태 관리](notes/06-state.md) | [configs/06-state](configs/06-state) | [test_06_state.py](tests/test_06_state.py) |
 | 07 | [백엔드와 원격 상태](notes/07-backend.md) | [configs/07-backend](configs/07-backend) | [test_07_backend.py](tests/test_07_backend.py) |
+| 08 | [프로바이더와 Docker](notes/08-providers.md) | [configs/08-providers](configs/08-providers) | [test_08_providers.py](tests/test_08_providers.py) |
