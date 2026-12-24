@@ -4,7 +4,7 @@
 
 - 버전: apache-airflow 3.4.1 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
 - 설치/실행: `uv sync && uv run pytest`
-- 테스트는 `.airflow/`(gitignore) 에 SQLite 메타데이터 DB 를 만들어 격리 실행한다. `~/airflow` 를 건드리지 않는다.
+- 테스트는 `.airflow/`(gitignore) 에 SQLite 메타데이터 DB 를 만들어 격리 실행한다. `~/airflow` 를 건드리지 않는다. `UNIT_TEST_MODE` 는 쓰지 않는다 (운영 기본값과 다른 설정을 켠다).
 - UI 로 보고 싶을 때: `AIRFLOW_HOME=$PWD/.airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/dags uv run airflow standalone` → http://localhost:8080
 - 공식 문서: https://airflow.apache.org/docs/apache-airflow/stable/
 
@@ -13,3 +13,4 @@
 | 번호 | 노트 | DAG | 테스트 |
 |---|---|---|---|
 | 01 | [DAG 기본과 TaskFlow](notes/01-dag-basics.md) | [dags/01_hello.py](dags/01_hello.py) | [test_01_dag_basics.py](tests/test_01_dag_basics.py) |
+| 02 | [스케줄, logical_date, data interval, catchup](notes/02-schedule.md) | [dags/02_schedule.py](dags/02_schedule.py) | [test_02_schedule.py](tests/test_02_schedule.py) |

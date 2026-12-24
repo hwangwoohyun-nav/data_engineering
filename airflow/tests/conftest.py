@@ -12,7 +12,7 @@ HOME = TOPIC / ".airflow"
 os.environ["AIRFLOW_HOME"] = str(HOME)
 os.environ["AIRFLOW__CORE__DAGS_FOLDER"] = str(DAGS)
 os.environ["AIRFLOW__CORE__LOAD_EXAMPLES"] = "False"
-os.environ["AIRFLOW__CORE__UNIT_TEST_MODE"] = "True"
+# UNIT_TEST_MODE 는 쓰지 않는다: unit_tests.cfg 가 운영 기본값과 다른 설정(예: create_cron_data_intervals=True)을 켠다
 os.environ["AIRFLOW__LOGGING__LOGGING_LEVEL"] = "WARNING"
 
 
@@ -22,3 +22,12 @@ def metadata_db():
     HOME.mkdir(exist_ok=True)
     r = subprocess.run(["airflow", "db", "migrate"], capture_output=True, text=True, env=os.environ)
     assert r.returncode == 0, r.stderr[-2000:]
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """dag.test() 가 연 비동기 SQLite 엔진을 명시적으로 닫는다. 안 닫으면 종료 시 MissingGreenlet 소음이 난다."""
+    import asyncio
+
+    from airflow import settings
+
+    asyncio.run(settings.dispose_async_engine())     # 코루틴 함수라 그냥 부르면 아무 일도 안 일어난다
