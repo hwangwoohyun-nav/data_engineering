@@ -103,6 +103,15 @@ def app_status(name) -> tuple[str, str]:
     return st.get("sync", {}).get("status", ""), st.get("health", {}).get("status", "")
 
 
+def resources(name) -> dict[str, tuple[str, str | None]]:
+    """kind/name → (sync status, health). 리소스별 health 는 CR 에 저장되지 않으므로(appTree) CLI 로 본다."""
+    out = {}
+    for r in argocd_json("app", "get", name)["status"].get("resources", []):
+        key = f"{r['kind']}/{r['name']}"
+        out[key] = (r.get("status"), (r.get("health") or {}).get("status"))
+    return out
+
+
 def wait_app(name, sync="Synced", health="Healthy", timeout=180):
     return wait_for(lambda: (app_status(name) == (sync, health)) and app_get(name),
                     timeout=timeout, what=f"{name} {sync}/{health}")

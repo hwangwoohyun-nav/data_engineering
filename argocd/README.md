@@ -30,7 +30,7 @@ argocd --config .argocd/config --port-forward --port-forward-namespace argocd ap
 | 번호 | 노트 | 실습 파일 | 테스트 |
 |---|---|---|---|
 | 00 | [설치와 구성 요소](notes/00-setup.md) | [manifests/00-setup](manifests/00-setup) | [test_00_setup.py](tests/test_00_setup.py) |
-| 01 | Application: 소스/목적지/수동 sync | manifests/01-application | test_01_application.py |
+| 01 | [Application: 소스/목적지/수동 sync](notes/01-application.md) | [manifests/01-application](manifests/01-application) | [test_01_application.py](tests/test_01_application.py) |
 | 02 | Sync 정책: 자동 sync, prune, selfHeal, sync 옵션 | manifests/02-sync-policy | test_02_sync_policy.py |
 | 03 | Health 와 Diff: 상태 평가, 커스텀 health, ignoreDifferences | manifests/03-health-diff | test_03_health_diff.py |
 | 04 | 매니페스트 도구: Kustomize / Helm / 디렉터리 / 다중 소스 | manifests/04-tools | test_04_tools.py |
