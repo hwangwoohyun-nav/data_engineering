@@ -18,3 +18,9 @@ dependencies = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[dependency-groups]
+# 12장: Spark 로 같은 테이블 읽고 쓰기. iceberg-spark-runtime-4.1 (Iceberg 1.11.0) 에 맞춰 pyspark 4.1 을 쓴다.
+spark = [
+    "pyspark==4.1.4",
+]
