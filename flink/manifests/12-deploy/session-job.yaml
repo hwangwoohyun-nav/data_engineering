@@ -1,0 +1,11 @@
+# Session 잡: 위 클러스터(deploymentName) 에 제출. jar 는 https 로 가져온다 (local:// 는 이미지 안이라 세션 클러스터엔 못 쓴다).
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkSessionJob
+metadata:
+  name: session-job
+spec:
+  deploymentName: session-cluster
+  job:
+    jarURI: https://repo1.maven.org/maven2/org/apache/flink/flink-examples-streaming/2.4.0/flink-examples-streaming-2.4.0-TopSpeedWindowing.jar
+    parallelism: 2
+    upgradeMode: stateless

@@ -6,7 +6,7 @@
 - 설치/실행: `uv sync && uv run pytest`
 - 테스트는 클러스터 없이 로컬 MiniCluster 로 돈다 (`execute()` 마다 같은 JVM 안에 뜬다). 공용 fixture 는 `tests/conftest.py`: `env`(STREAMING), `batch_env`(BATCH), `tenv_batch`, `tenv_stream`, 병렬도 2.
 - 체크포인트/임시 파일은 `.flink/`(gitignore) 에 둔다. 실습용 소규모 데이터는 `data/`.
-- 09장(Kafka) 은 docker(testcontainers) 와 Kafka 커넥터 jar(`jars/`, 없으면 테스트가 Maven Central 에서 받는다), 12장은 kind 클러스터(`kind-learn`) 가 필요하다. 없으면 skip 된다.
+- 09장(Kafka) 은 docker(testcontainers) 와 Kafka 커넥터 jar(`jars/`, 없으면 테스트가 Maven Central 에서 받는다), 12장은 kind 클러스터(`kind-learn`) + Flink Kubernetes Operator + `apache/flink:2.4.0-java17` 이미지(`kind load`) 가 필요하다(설치 명령은 notes/12-deploy.md). 없으면 skip 된다.
 - 공식 문서: https://nightlies.apache.org/flink/flink-docs-release-2.4/
 
 ## 노트
@@ -25,6 +25,6 @@
 | 09 | [커넥터와 전달 보장: Kafka source/sink, at-least-once vs exactly-once(트랜잭션), 단일 브로커 함정](notes/09-connector.md) | [test_09_connector.py](tests/test_09_connector.py) | docker 필요 |
 | 10 | [Python UDF: scalar/table/aggregate UDF, pandas(벡터화) UDF, Python worker 프로세스](notes/10-udf.md) | [test_10_udf.py](tests/test_10_udf.py) | |
 | 11 | [테스트 전략과 디버깅: 결정적 테스트 만들기, execute_and_collect, explain, Web UI](notes/11-testing.md) | [test_11_testing.py](tests/test_11_testing.py) | |
-| 12 | 배포와 운영: application/session 모드, 설정 우선순위, Flink Kubernetes Operator 로 k8s 에 배포 | test_12_deploy.py | 예정 (kind 필요) |
+| 12 | [배포와 운영: application/session 모드, 설정 우선순위, Flink Kubernetes Operator 로 k8s 에 배포](notes/12-deploy.md) | [test_12_deploy.py](tests/test_12_deploy.py) | kind + operator 필요 |
 
 진행 순서는 바뀔 수 있다. 노트가 완성되면 "상태" 를 지우고 링크를 건다.

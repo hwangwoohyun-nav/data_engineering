@@ -1,0 +1,25 @@
+# Application 모드: CR 하나 = 클러스터 + 잡. 이미지 안의 예제 jar 를 local:// 로 가리킨다.
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: app-example
+spec:
+  image: apache/flink:2.4.0-java17
+  flinkVersion: v2_4
+  serviceAccount: flink
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "2"
+    learn.source: "flinkConfiguration"
+  jobManager:
+    resource:
+      memory: "1024m"
+      cpu: 0.5
+  taskManager:
+    resource:
+      memory: "1024m"
+      cpu: 0.5
+  job:
+    jarURI: local:///opt/flink/examples/streaming/StateMachineExample.jar
+    parallelism: 2
+    upgradeMode: stateless
+    state: running

@@ -1,0 +1,19 @@
+# Session 모드: job 없는 FlinkDeployment = 빈 클러스터. 잡은 FlinkSessionJob 으로 따로 제출한다 (jar 는 https 로 가져온다).
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: session-cluster
+spec:
+  image: apache/flink:2.4.0-java17
+  flinkVersion: v2_4
+  serviceAccount: flink
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "4"
+  jobManager:
+    resource:
+      memory: "1024m"
+      cpu: 0.5
+  taskManager:
+    resource:
+      memory: "1024m"
+      cpu: 0.5

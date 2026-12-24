@@ -51,7 +51,10 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - PyFlink(apache-flink) 로 배운다. 클러스터 없이 로컬 MiniCluster 로 실행하며, 공용 fixture 는 `flink/tests/conftest.py` (`env`/`batch_env`/`tenv_batch`/`tenv_stream`, 병렬도 2).
 - Python 함수(map/udf)는 별도 Python worker 프로세스에서 돌므로 테스트에서 전역 카운터로 호출 횟수를 셀 수 없다. 결과를 `execute_and_collect()` 로 모아 assert 한다.
 - 체크포인트/임시 파일은 `flink/.flink/`(gitignore) 또는 pytest `tmp_path` 에 둔다.
-- Kafka 가 필요한 장은 testcontainers(docker) 를 쓰고 docker 가 없으면 skip, k8s 배포 장은 `kind-learn` 컨텍스트가 없으면 skip 한다.
+- Kafka 가 필요한 장(09)은 testcontainers(docker) 와 커넥터 jar(`flink/jars/`, gitignore, 없으면 테스트가 받는다) 를 쓰고 docker 가 없으면 skip. 단일 브로커는 트랜잭션 로그 복제 계수를 1 로 줘야 exactly-once 가 된다.
+- 12장은 kind `kind-learn` + Flink Kubernetes Operator(네임스페이스 `flink-operator`, webhook 없이 helm 설치) + `apache/flink:2.4.0-java17` 이미지가 없으면 skip. 네임스페이스 `learn-flink-12` 를 만들고 지운다.
+- 로컬 기본 병렬도는 코어 수(48)라 셔플 잡이 멈추거나 네트워크 버퍼 부족으로 죽는다. 환경을 직접 만들 때도 병렬도를 작게 고정한다. 로컬 `process` 모드는 loopback(드라이버 스레드) 이라 전역 상태가 보이지만 클러스터에선 아니다.
+- PyFlink 를 subprocess 로 띄우는 테스트는 같은 JVM 을 쓰지 않도록 새 프로세스에서 돌리고, `rest.port` 를 고정하지 않는다(좀비 JVM 이 포트를 쥔다).
 
 ## kafka
 - 브로커는 `kafka/docker-compose.yml`(단일 노드 `127.0.0.1:19092` + Schema Registry `:18081`) 과 `docker-compose.cluster.yml`(3 브로커 `:29092~29094`, 05~06장) 로 띄운다. 둘은 동시에 띄운다. 테스트는 해당 서비스가 없으면 그 장만 skip 된다.
