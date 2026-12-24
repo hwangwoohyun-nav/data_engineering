@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: ops-web}
+  template:
+    metadata:
+      labels: {app: ops-web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine

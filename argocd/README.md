@@ -42,7 +42,7 @@ argocd --config .argocd/config --port-forward --port-forward-namespace argocd ap
 | 10 | [사용자와 RBAC: 로컬 계정, policy.csv, 토큰](notes/10-rbac.md) | [manifests/10-rbac](manifests/10-rbac) | [test_10_rbac.py](tests/test_10_rbac.py) |
 | 11 | [저장소/클러스터 자격 증명: repo secret, credential template, cluster secret](notes/11-credentials.md) | [manifests/11-credentials](manifests/11-credentials) | [test_11_credentials.py](tests/test_11_credentials.py) |
 | 12 | [알림과 webhook: Notifications(트리거/템플릿), Git webhook 으로 즉시 refresh](notes/12-notifications-webhook.md) | [manifests/12-notifications-webhook](manifests/12-notifications-webhook) | [test_12_notifications_webhook.py](tests/test_12_notifications_webhook.py) |
-| 13 | 운영: 리소스 추적 방식, 메트릭, 설정 핫리로드, export/import, 성능 설정 | manifests/13-operations | test_13_operations.py |
+| 13 | [운영: 리소스 추적 방식, 메트릭, 설정 핫리로드, export/import, 성능 설정](notes/13-operations.md) | [manifests/13-operations](manifests/13-operations) | [test_13_operations.py](tests/test_13_operations.py) |
 | 14 | 종합: dev/prod 환경을 Kustomize + ApplicationSet 으로, 이미지 태그 변경 → 자동 배포 | manifests/14-end-to-end | test_14_end_to_end.py |
 
 ## 테스트 동작 방식

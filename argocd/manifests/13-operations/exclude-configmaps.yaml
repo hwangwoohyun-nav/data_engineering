@@ -1,0 +1,4 @@
+# argocd-cm 의 resource.exclusions 에 덧붙일 항목: 모든 클러스터에서 core ConfigMap 을 감시/비교 대상에서 뺀다
+- apiGroups: [""]
+  kinds: [ConfigMap]
+  clusters: ["*"]
