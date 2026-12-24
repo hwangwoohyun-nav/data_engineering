@@ -16,7 +16,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경: KRaft 단일 브로커와 클라이언트](notes/00-setup.md) | docker compose 로 브로커, 리스너/advertised listener, `AdminClient.describe_cluster`, produce → consume 왕복 | ZooKeeper 없이 어떻게 뜨나? | ✅ |
 | 01 | [토픽, 파티션, 오프셋](notes/01-topics.md) | `create_topics`, 파티션 수, 메시지가 디스크에 어떻게 놓이나(세그먼트 파일), 오프셋은 파티션별, 파티션 늘리기(줄이기는 불가) | 토픽 하나에서 메시지 순서가 보장되나? | ✅ |
-| 02 | Producer | `produce` 는 비동기(버퍼), `poll`/`flush` 와 delivery 콜백, key → 파티션(murmur2), key 없음 → sticky, `linger.ms`/`batch.size`, 직렬화는 내 몫 | key 없이 보내면 어느 파티션으로 가나? | ⬜ |
+| 02 | [Producer](notes/02-producer.md) | `produce` 는 비동기(버퍼), `poll`/`flush` 와 delivery 콜백, key → 파티션(murmur2), key 없음 → sticky, `linger.ms`/`batch.size`, 직렬화는 내 몫 | key 없이 보내면 어느 파티션으로 가나? | ✅ |
 | 03 | Consumer 와 consumer group | `subscribe` vs `assign`, `group.id`, 파티션 할당, 그룹 수 > 파티션 수면 노는 consumer, `auto.offset.reset`, 같은 토픽을 두 그룹이 독립적으로 읽기 | consumer 가 파티션보다 많으면? | ⬜ |
 | 04 | 오프셋 커밋과 전달 보장 | auto commit 이 커밋하는 시점, `commit(asynchronous=False)`, `committed()` vs `position()`, 처리 중 죽었을 때 at-least-once(중복) / at-most-once(유실) 재현 | 처리 도중 죽으면 그 메시지를 몇 번 읽나? | ⬜ |
 | 05 | 복제와 ISR | 3 브로커 compose, `replication_factor=3`, `describe_topics` 로 leader/replicas/ISR, 브로커 하나 내리면 리더 선출·ISR 축소, 다시 올리면 복구 | 브로커 하나가 죽으면 토픽은? | ⬜ |
@@ -34,3 +34,4 @@
 |---|------|--------|
 | 00 | [환경: KRaft 단일 브로커와 클라이언트](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [토픽, 파티션, 오프셋](notes/01-topics.md) | [test_01_topics.py](tests/test_01_topics.py) |
+| 02 | [Producer](notes/02-producer.md) | [test_02_producer.py](tests/test_02_producer.py) |
