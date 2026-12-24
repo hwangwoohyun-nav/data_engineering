@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: documented_orders
+    description: "{{ doc('documented_orders') }}"
+    config:
+      persist_docs:
+        relation: true
+        columns: true
+      meta:
+        owner: analytics
+        pii: false
+      docs:
+        node_color: "#1f77b4"
+    columns:
+      - name: order_id
+        description: "주문 PK"
+      - name: status
+        description: "{{ doc('order_status') }}"
+      - name: amount
+        description: "결제 금액 (KRW)"
+
+exposures:
+  - name: weekly_revenue_dashboard
+    label: "주간 매출 대시보드"
+    type: dashboard
+    maturity: medium
+    url: https://bi.example.com/dashboards/weekly-revenue
+    description: "경영진 주간 리뷰. documented_orders 와 order_summary 를 읽는다."
+    depends_on:
+      - ref('documented_orders')
+      - ref('order_summary')
+    owner:
+      name: analytics-team
+      email: analytics@example.com
