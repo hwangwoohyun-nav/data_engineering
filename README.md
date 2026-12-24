@@ -7,7 +7,7 @@
 
 | 주제 | 내용 | 상태 |
 |---|---|---|
-| [airflow](airflow/README.md) | Apache Airflow 3.4: DAG/TaskFlow, XCom, dag.test(), 스케줄/logical_date/catchup | 02까지 |
+| [airflow](airflow/README.md) | Apache Airflow 3.4: DAG/TaskFlow, XCom, dag.test(), 스케줄/logical_date/catchup, 재시도/trigger_rule/분기 | 03까지 |
 | [k8s](k8s/README.md) | Kubernetes 기초 (kind 로컬 클러스터): Pod/Deployment/Service, ConfigMap/Secret, Ingress, Volume/PVC, Namespace/RBAC/Quota, Probes/Resources/HPA, StatefulSet/DaemonSet/Job/CronJob, Helm, 종합 3-tier 앱 | 00~09 노트+테스트 완료 |
 
 ## 새 주제 시작
