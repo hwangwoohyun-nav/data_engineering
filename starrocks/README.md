@@ -17,7 +17,7 @@
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
 | 00 | [환경: FE/BE 와 MySQL 프로토콜](notes/00-setup.md) | allin1 컨테이너 구조(FE·BE·feproxy·director), `SHOW FRONTENDS/BACKENDS`, MySQL 클라이언트(pymysql)로 접속, `information_schema`, 첫 테이블 만들고 조회 | MySQL 과 무엇이 같고 무엇이 다른가? | ✅ |
-| 01 | [테이블 키 모델 4종](notes/01-table-models.md) | Duplicate / Aggregate / Unique / Primary Key, 같은 키를 두 번 넣으면 각각 어떻게 되나, `SHOW CREATE TABLE` 기본값, 모델별 허용 연산(UPDATE/DELETE) | 같은 키를 두 번 INSERT 하면 행이 몇 개가 되나? | ⬜ |
+| 01 | [테이블 키 모델 4종](notes/01-table-models.md) | Duplicate / Aggregate / Unique / Primary Key, 같은 키를 두 번 넣으면 각각 어떻게 되나, `SHOW CREATE TABLE` 기본값, 모델별 허용 연산(UPDATE/DELETE) | 같은 키를 두 번 INSERT 하면 행이 몇 개가 되나? | ✅ |
 | 02 | [파티션과 버킷](notes/02-partition-bucket.md) | RANGE/LIST/표현식 파티션, HASH vs RANDOM 분산, tablet 수(`SHOW TABLETS`), 동적 파티션/자동 파티션 생성, `SHOW PARTITIONS`, 파티션이 없는 테이블의 실체 | 파티션 열로 필터하면 스캔 범위가 줄어드나? | ⬜ |
 | 03 | [적재 1: INSERT 와 Stream Load](notes/03-insert-stream-load.md) | `INSERT INTO VALUES/SELECT`, Stream Load HTTP(csv/json), label 로 멱등(같은 label 재전송 → `Label Already Exists`), `max_filter_ratio` 와 오류 행, `SHOW LOAD`/`information_schema.loads` | 같은 label 로 두 번 보내면 중복 행이 생기나? | ⬜ |
 | 04 | [적재 2: FILES() 와 S3](notes/04-files-s3.md) | RustFS 에 parquet/csv 올리고 `SELECT FROM FILES()` 로 스키마 추론/조회, `INSERT INTO ... SELECT FROM FILES()`, `CREATE TABLE AS SELECT`, 언로드 `INSERT INTO FILES()`, Broker Load | 파일을 테이블로 만들지 않고 바로 조회할 수 있나? | ⬜ |
@@ -37,3 +37,4 @@
 | # | 노트 | 테스트 |
 |---|------|--------|
 | 00 | [환경: FE/BE 와 MySQL 프로토콜](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
+| 01 | [테이블 키 모델 4종](notes/01-table-models.md) | [test_01_table_models.py](tests/test_01_table_models.py) |
