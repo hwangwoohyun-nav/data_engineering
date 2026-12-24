@@ -1,0 +1,101 @@
+# 학습용 Trino 클러스터. coordinator 1 + worker 1 (쿼리가 노드 사이에 어떻게 나뉘는지 보려고 둘을 분리했다).
+#   cp .env.example .env            # 자격 증명 (처음 한 번)
+#   docker compose up -d --wait     # 띄우기 (healthcheck 통과까지 기다림, 첫 실행은 HMS 스키마 초기화로 1분쯤)
+#   docker compose down -v          # 내리기 + 데이터 삭제
+# 호스트 포트: Trino 127.0.0.1:18080 (Web UI 도 같은 포트), PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19000
+# 메타스토어(HMS) 와 S3 는 Hive/Iceberg/Delta 커넥터(06~08장) 와 장애 허용 실행(12장) 이 쓴다.
+services:
+  trino:
+    image: trinodb/trino:484
+    container_name: learn-trino
+    ports:
+      - "127.0.0.1:18080:8080"
+    environment:
+      LEARN_S3_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}     # 카탈로그 설정의 ${ENV:...} 가 읽는다
+      LEARN_S3_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
+      LEARN_PG_PASSWORD: ${LEARN_PG_PASSWORD}
+    volumes:
+      - ./etc/coordinator/config.properties:/etc/trino/config.properties:ro
+      - ./etc/coordinator/resource-groups.properties:/etc/trino/resource-groups.properties:ro
+      - ./etc/coordinator/resource-groups.json:/etc/trino/resource-groups.json:ro
+      - ./etc/exchange-manager.properties:/etc/trino/exchange-manager.properties:ro
+      - ./etc/catalog:/etc/trino/catalog           # 02장 CREATE CATALOG 가 여기에 파일을 쓴다 (DROP 하면 지운다)
+    # 이미지의 jvm.config 가 MaxRAMPercentage=80 이라 컨테이너 메모리 한도가 곧 힙 크기다 (없으면 호스트 메모리의 80%)
+    mem_limit: 4g
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+
+  trino-worker:
+    image: trinodb/trino:484
+    container_name: learn-trino-worker
+    environment:
+      LEARN_S3_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
+      LEARN_S3_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
+      LEARN_PG_PASSWORD: ${LEARN_PG_PASSWORD}
+    volumes:
+      - ./etc/worker/config.properties:/etc/trino/config.properties:ro
+      - ./etc/exchange-manager.properties:/etc/trino/exchange-manager.properties:ro
+      - ./etc/catalog:/etc/trino/catalog:ro
+    mem_limit: 4g
+    depends_on:
+      trino:
+        condition: service_healthy
+
+  # Hive Metastore (Thrift, 9083). Hive/Iceberg/Delta 커넥터가 테이블 메타데이터를 여기에 둔다. 백엔드 DB 는 내장 Derby.
+  # S3 위치를 검증/생성하려고 HMS 도 S3 에 접근한다: hadoop 배포판에 들어 있는 hadoop-aws + aws sdk 를 classpath 에 올린다.
+  hive-metastore:
+    image: apache/hive:standalone-metastore-4.2.1
+    container_name: learn-hive-metastore
+    environment:
+      HIVE_CUSTOM_CONF_DIR: /custom-conf
+      HADOOP_CLASSPATH: /opt/hadoop/share/hadoop/tools/lib/*
+      AWS_ACCESS_KEY_ID: ${LEARN_S3_ACCESS_KEY}       # s3a 의 기본 자격 증명 체인이 환경 변수를 읽는다
+      AWS_SECRET_ACCESS_KEY: ${LEARN_S3_SECRET_KEY}
+      AWS_REGION: us-east-1
+    volumes:
+      - ./etc/hive-metastore:/custom-conf:ro
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9083'"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 20s
+    depends_on:
+      rustfs:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16
+    container_name: learn-trino-postgres
+    ports:
+      - "127.0.0.1:15432:5432"
+    environment:
+      POSTGRES_USER: learn
+      POSTGRES_PASSWORD: ${LEARN_PG_PASSWORD}
+      POSTGRES_DB: learn
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U learn -d learn"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # S3 호환 객체 저장소 (deltalake 13장과 같은 RustFS). 버킷은 테스트(conftest)가 만든다.
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    container_name: learn-trino-rustfs
+    ports:
+      - "127.0.0.1:19000:9000"
+    environment:
+      RUSTFS_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9000' || sh -c 'exec 3<>/dev/tcp/localhost/9000'"]
+      interval: 3s
+      timeout: 3s
+      retries: 20

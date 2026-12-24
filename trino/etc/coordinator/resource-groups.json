@@ -1,0 +1,18 @@
+{
+  "rootGroups": [
+    {
+      "name": "global",
+      "softMemoryLimit": "80%",
+      "hardConcurrencyLimit": 20,
+      "maxQueued": 100,
+      "subGroups": [
+        {"name": "adhoc", "softMemoryLimit": "80%", "hardConcurrencyLimit": 20, "maxQueued": 100},
+        {"name": "limited", "softMemoryLimit": "50%", "hardConcurrencyLimit": 1, "maxQueued": 3}
+      ]
+    }
+  ],
+  "selectors": [
+    {"source": "learn-limited.*", "group": "global.limited"},
+    {"group": "global.adhoc"}
+  ]
+}

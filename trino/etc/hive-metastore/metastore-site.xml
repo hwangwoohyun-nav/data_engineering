@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- 학습용 HMS 설정. Trino 가 s3:// 위치로 스키마/테이블을 만들면 HMS 도 그 경로를 확인하므로 s3a 설정이 필요하다. -->
+<configuration>
+  <property><name>metastore.warehouse.dir</name><value>s3a://learn-lake/warehouse</value></property>
+  <property><name>fs.s3.impl</name><value>org.apache.hadoop.fs.s3a.S3AFileSystem</value></property>
+  <property><name>fs.s3a.endpoint</name><value>http://rustfs:9000</value></property>
+  <property><name>fs.s3a.path.style.access</name><value>true</value></property>
+  <property><name>fs.s3a.connection.ssl.enabled</name><value>false</value></property>
+  <property><name>fs.s3a.endpoint.region</name><value>us-east-1</value></property>
+  <property><name>metastore.thrift.uris</name><value>thrift://0.0.0.0:9083</value></property>
+</configuration>

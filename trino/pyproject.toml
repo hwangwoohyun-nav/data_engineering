@@ -1,0 +1,22 @@
+[project]
+name = "learn-trino"
+version = "0.0.0"
+description = "Trino 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 docker-compose.yml 의 이미지 태그로 고정한다 (trinodb/trino:484).
+dependencies = [
+    "trino[sqlalchemy]==0.341.0",   # 공식 Python 클라이언트 (DB-API + SQLAlchemy dialect)
+    "sqlalchemy==2.1.10",
+    "pyarrow==27.0.0",              # 06장: parquet 을 직접 S3 에 쓰고 Trino 로 읽는다
+    "deltalake==1.7.0",             # 08장: delta-rs 와 테이블을 주고받는다 (deltalake 주제와 같은 버전)
+    "pyiceberg[hive]==0.12.0",      # 07장: Trino 가 만든 Iceberg 테이블을 같은 메타스토어로 읽는다
+    "psycopg[binary]==3.3.11",      # 05장: PostgreSQL 에 원본 데이터를 넣는다
+    "pytest==9.0.2",
+]
+
+[dependency-groups]
+dbt = ["dbt-trino==1.12.0"]        # 13장: uv sync --group dbt
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
