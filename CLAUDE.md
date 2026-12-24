@@ -79,7 +79,8 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 실제 워크스페이스 없이 진행한다. SDK/CLI 는 진짜, 서버는 로컬 대체물(Unity Catalog OSS docker, mock REST 서버, Spark Declarative Pipelines, 로컬 MLflow). `.env` 에 `DATABRICKS_HOST`/토큰이 있어야 09장이 돌고 없으면 skip (운영 워크스페이스에 절대 돌리지 않는다).
 - Databricks CLI 는 `databricks/.cli/databricks`(gitignore) 또는 `DATABRICKS_CLI`, PATH 순으로 찾는다 (`tests/conftest.py`의 `cli_path`). 없으면 CLI 장은 skip.
 - 인증 테스트는 `clean_env` fixture(DATABRICKS_* 제거, `DATABRICKS_CONFIG_FILE` 을 없는 파일로, HOME 임시) 위에서 한다. `Config()`는 생성 시점에 인증 체인을 돌리므로 자격 증명 없이 만들 수 없고, host 가 있으면 `/.well-known/databricks-config` 를 조회하므로 가짜 host 에는 `retry_timeout_seconds=1, http_timeout_seconds=2` 를 준다 (안 주면 최대 300초 멈춘다).
-- 로컬 산출물은 `databricks/.databricks/`, `mlruns/`(gitignore) 에 둔다.
+- 로컬 산출물은 `databricks/.databricks/`, `mlruns/`(gitignore) 에 둔다. MLflow 3 는 import 만 해도 cwd 에 `mlflow.db`/`mlruns/` 를 만들므로 테스트는 tracking URI 와 `create_experiment(artifact_location=)` 을 tmp 로 준다.
+- 07장 `spark-pipelines`(pyspark[connect], Java 17) 는 실행마다 새 Spark Connect 서버를 띄운다. 두 번째 run 이 이어지려면 Hive metastore 가 필요하고 static conf 는 spec 의 `configuration` 으로 못 주므로 fixture 가 `SPARK_CONF_DIR/spark-defaults.conf` 로 준다.
 
 ## terraform
 - terraform 1.17.3 바이너리(`~/.local/bin/terraform`, README 설치 방법) 를 subprocess 로 돌린다. 없으면 전체 skip. 실습 HCL 은 `configs/NN-제목/`, 테스트는 그 폴더를 `tmp_path` 로 복사해(`workdir` 픽스처, 모듈 스코프) init/plan/apply 하고 결과는 `show -json`/`output -json` 으로 assert 한다. state/`.terraform/` 은 레포에 남기지 않는다.

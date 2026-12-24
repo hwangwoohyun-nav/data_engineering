@@ -26,7 +26,7 @@ def catalog(uc):
 def spark(catalog):
     session = (SparkSession.builder.master("local[2]").appName("learn-uc")
                .config("spark.jars.packages", "io.unitycatalog:unitycatalog-spark_4.3_2.13:0.8.0,io.delta:delta-spark_2.13:4.5.0")
-               .config("spark.jars.ivy", str(SCRATCH / "ivy"))
+               .config("spark.jars.ivy", str(SCRATCH / "ivy")).config("spark.sql.warehouse.dir", str(SCRATCH / "warehouse"))
                .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
                .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")   # 없으면 Delta DDL 이 거부된다
                .config("spark.sql.catalog.learn", "io.unitycatalog.spark.UCSingleCatalog")
