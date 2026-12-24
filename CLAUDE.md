@@ -106,6 +106,7 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - PrestoDB 다 (Trino 아님). 서버는 `presto/docker-compose.yml`(Java coordinator `127.0.0.1:18090` + Java worker, HMS, PostgreSQL `:15434`, RustFS `:19002`) 로 띄우고 `.env`(`.env.example` 참고) 가 필요하다. 없으면 전체 skip. 다른 클러스터는 `LEARN_PRESTO_HOST/PORT` 로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다). trino 주제와 포트가 겹치지 않게 했으므로 둘을 동시에 띄울 수 있다.
 - 클라이언트는 `presto-python-client`(모듈 `prestodb`, 2023 년 0.8.4 가 마지막) 다. `execute()` 가 결과를 끝까지 폴링해 버퍼링하므로 큰 결과는 `LIMIT` 을 건다. 파라미터는 서버 `PREPARE/EXECUTE` 로 바뀌어 3 왕복한다.
 - 설정 파일은 `etc/`(coordinator/worker 의 config.properties, 공용 jvm.config/node.properties, catalog/). Hive 커넥터 이름은 `hive-hadoop2`, S3 설정은 `hive.s3.*`, coordinator 엔 `discovery-server.enabled=true` 가 필요하다 (Trino 와 다른 점). 카탈로그를 바꾸면 `docker compose restart presto presto-worker`.
+- HMS(`apache/hive:standalone-metastore-4.2.1`) 가 S3 location 을 만들려면 AWS SDK v2 번들 jar 가 필요하다. `scripts/fetch-hms-jars.sh` 로 `.presto/jars/` 에 받아 compose 가 마운트한다 (없으면 `CREATE SCHEMA` 가 `Socket is closed by peer`). HMS 는 내장 Derby 라 메타데이터는 `"t$properties"` 로 본다.
 - 11장(Presto C++ 워커)은 `--profile native`, 12장(비밀번호 인증)은 `--profile secure`, 14장(Trino 비교)은 `--profile compare` 로 추가 컨테이너를 띄운다. 해당 서비스가 없으면 그 장만 skip.
 - 스키마/테이블은 `tests/conftest.py` 의 `unique()` 로 `learn_<prefix>_<uuid>` 이름을 만들고 테스트가 끝나면 지운다. 로컬 산출물은 `presto/.presto/`(gitignore) 에 둔다.
 
