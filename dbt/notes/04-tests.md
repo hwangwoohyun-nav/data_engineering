@@ -3,7 +3,7 @@
 **한 줄 요약**: dbt 의 데이터 테스트는 "**실패한 행을 돌려주는 SELECT**" 다. 행이 0개면 pass. yml 에 한 줄로 붙이는 generic 테스트(unique/not_null/accepted_values/relationships + 직접 만든 것)와, `tests/*.sql` 에 SELECT 를 통째로 쓰는 singular 테스트가 있고, `severity`/`warn_if`/`error_if` 가 실패를 warn 으로 둘지 error 로 둘지 정한다. `dbt build` 는 error 테스트가 실패하면 그 모델의 하류를 skip 한다.
 
 ## 핵심 개념
-- **generic 테스트**: 모델 yml 의 `columns: - name: x  data_tests: [unique, not_null]`. 내장 4종 외에 `tests/generic/*.sql` 에 `{% test positive(model, column_name) %} select ... {% endtest %}` 로 정의하면 같은 방식으로 붙인다. 테스트 이름은 `<테스트>_<모델>_<열>` 로 자동 생성 (`positive_orders_amount`, `relationships_orders_customer_id__customer_id__ref_customers_`).
+- **generic 테스트**: 모델 yml 의 `columns: - name: x  data_tests: [unique, not_null]`. 인자가 있는 테스트는 `relationships: arguments: {to: ref('customers'), field: customer_id}` 처럼 **`arguments:` 아래**에 쓴다 (1.12 부터 바로 쓰는 옛 표기는 deprecation 경고. 07장 `--warn-error` 에서 발견). 내장 4종 외에 `tests/generic/*.sql` 에 `{% test positive(model, column_name) %} select ... {% endtest %}` 로 정의하면 같은 방식으로 붙인다. 테스트 이름은 `<테스트>_<모델>_<열>` 로 자동 생성 (`positive_orders_amount`, `relationships_orders_customer_id__customer_id__ref_customers_`).
 - **singular 테스트**: `tests/**/*.sql` 하나가 테스트 하나. 파일명이 이름. `{{ config(severity=...) }}` 를 쓸 수 있다. 특정 비즈니스 규칙("pending 주문이 남아 있으면 안 된다")용.
 - **실행 SQL**: compiled 는 실패 행 SELECT (`unique` 는 `group by order_id having count(*) > 1`), run 은 그것을 감싸 `count(*) as failures` 를 센다. 결과의 `failures` 가 그 수.
 - **심각도**: `severity: error|warn` (기본 error). `warn_if: ">0"`, `error_if: ">2"` 처럼 실패 행 수에 따른 임계값도 된다. warn 만 있으면 `dbt test` 는 `success=True`.

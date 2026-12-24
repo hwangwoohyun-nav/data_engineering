@@ -22,3 +22,5 @@ vars:
 models:
   learn_dbt:
     +materialized: view
+    04_tests:
+      +tags: ["core"]       # 07장 tag 셀렉터

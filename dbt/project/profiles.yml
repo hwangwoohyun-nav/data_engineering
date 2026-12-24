@@ -7,3 +7,8 @@ learn_dbt:
       type: duckdb
       path: "{{ env_var('LEARN_DBT_DB', 'learn.duckdb') }}"
       threads: 1
+    ci:                      # 07장 slim CI: 같은 DB 파일, 다른 스키마
+      type: duckdb
+      path: "{{ env_var('LEARN_DBT_DB', 'learn.duckdb') }}"
+      schema: ci
+      threads: 4

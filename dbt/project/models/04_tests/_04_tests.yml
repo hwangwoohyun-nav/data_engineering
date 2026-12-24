@@ -13,15 +13,17 @@ models:
         data_tests:
           - not_null
           - relationships:
-              to: ref('customers')
-              field: customer_id
+              arguments:                # dbt 1.12: 테스트 인자는 arguments: 아래 (옛 표기는 deprecation 경고)
+                to: ref('customers')
+                field: customer_id
       - name: amount
         data_tests:
           - positive              # tests/generic/test_positive.sql 의 커스텀 generic test
       - name: status
         data_tests:
           - accepted_values:
-              values: ['paid', 'refunded']     # 'pending' 1행이 걸린다 → 아래 설정으로 warn
+              arguments:
+                values: ['paid', 'refunded']   # 'pending' 1행이 걸린다 → 아래 설정으로 warn
               config:
                 warn_if: ">0"
                 error_if: ">2"
