@@ -4,6 +4,7 @@ import decimal
 
 import pytest
 import requests
+import socket
 from prestodb import dbapi, transaction
 from prestodb.exceptions import DatabaseError, NotSupportedError, PrestoUserError
 
@@ -69,8 +70,11 @@ def test_query_errors_are_not_dbapi_database_errors(conn):
     assert not isinstance(e.value, DatabaseError)
     assert (e.value.error_name, e.value.error_code, e.value.error_type) == ("SYNTAX_ERROR", 1, "USER_ERROR")
     assert e.value.query_id.count("_") == 3 and isinstance(e.value.failure_info, dict)
+    with socket.socket() as sock:                                                  # 확실히 닫힌 포트 (PORT+1 은 native coordinator 다)
+        sock.bind((HOST, 0))
+        closed_port = sock.getsockname()[1]
     with pytest.raises(requests.exceptions.ConnectionError):                       # 연결 실패도 감싸지 않는다
-        dbapi.connect(host=HOST, port=PORT + 1, user="learn", max_attempts=1).cursor().execute("SELECT 1")
+        dbapi.connect(host=HOST, port=closed_port, user="learn", max_attempts=1).cursor().execute("SELECT 1")
 
 
 def test_raw_statement_protocol():

@@ -11,7 +11,7 @@ import time
 import pytest
 import requests
 
-from conftest import HOST, PORT, connect, run, wait_for
+from conftest import HOST, PORT, connect, run, unique, wait_for
 
 pytestmark = pytest.mark.usefixtures("presto_conn")
 HEADERS = {"X-Presto-User": "learn"}
@@ -87,9 +87,10 @@ def test_time_and_cpu_limits(presto_conn):
 
 
 def test_resource_group_queues_and_rejects(presto_conn):
-    assert run(presto_conn, "SELECT resource_group_id FROM system.runtime.queries WHERE query = 'SELECT 1' ORDER BY created DESC LIMIT 1") == []
-    run(presto_conn, "SELECT 1")
-    assert run(presto_conn, "SELECT resource_group_id FROM system.runtime.queries WHERE query = 'SELECT 1' ORDER BY created DESC LIMIT 1") == [['[ "global", "adhoc" ]']]
+    marker = f"SELECT 1 AS {unique('rg')}"  # 앞 장들이 남긴 'SELECT 1' 이력과 섞이지 않게
+    assert run(presto_conn, f"SELECT resource_group_id FROM system.runtime.queries WHERE query = '{marker}' ORDER BY created DESC LIMIT 1") == []
+    run(presto_conn, marker)
+    assert run(presto_conn, f"SELECT resource_group_id FROM system.runtime.queries WHERE query = '{marker}' ORDER BY created DESC LIMIT 1") == [['[ "global", "adhoc" ]']]
 
     results = {}
 
