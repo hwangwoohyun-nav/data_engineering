@@ -3,7 +3,7 @@
 한 줄 요약: 데이터를 옮기지 않고 **여러 저장소(S3 의 Iceberg/Delta/Hive, PostgreSQL, …)를 한 SQL 로 조회하는 분산 MPP 쿼리 엔진**. 레이크하우스의 "읽는 쪽 입구" 라서 배운다 (dbt/airflow/deltalake 주제와 이어진다).
 
 - 버전: 서버 `trinodb/trino:484` (`docker-compose.yml` 로 고정), 클라이언트 `trino 0.341.0` (`pyproject.toml`/uv.lock 으로 고정), Hive Metastore `apache/hive:standalone-metastore-4.2.1`, PostgreSQL 16, RustFS 1.1.0 (S3 호환), Python 3.12
-- 띄우기: `cp .env.example .env && docker compose up -d --wait` (coordinator `127.0.0.1:18080` = Web UI, worker 1대, HMS, PostgreSQL `127.0.0.1:15432`, S3 `127.0.0.1:19000`). 내리기: `docker compose down -v`
+- 띄우기: `cp .env.example .env && docker compose up -d --wait` (coordinator `127.0.0.1:18180` = Web UI, worker 1대, HMS, PostgreSQL `127.0.0.1:15432`, S3 `127.0.0.1:19010`). 내리기: `docker compose down -v`
 - 테스트: `uv sync && uv run pytest` (Trino 가 없으면 skip). 테스트는 `learn_` 접두어 + uuid 로 스키마/테이블을 만들고 끝나면 지운다.
 - 13장은 `uv sync --group dbt`, 14장은 airflow 주제에서 실행한다.
 - 공식 문서: https://trino.io/docs/current/ , Python 클라이언트: https://github.com/trinodb/trino-python-client
@@ -14,7 +14,7 @@
 
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
-| 00 | [환경: coordinator + worker + 메타스토어](notes/00-setup.md) | docker compose 로 coordinator/worker 분리, HMS·PostgreSQL·S3, `system.runtime.nodes`, Python 클라이언트로 `SELECT` 왕복 | 쿼리는 어느 노드가 실행하나? | ⬜ |
+| 00 | [환경: coordinator + worker + 메타스토어](notes/00-setup.md) | docker compose 로 coordinator/worker 분리, HMS·PostgreSQL·S3, `system.runtime.nodes`, Python 클라이언트로 `SELECT` 왕복 | 쿼리는 어느 노드가 실행하나? | ✅ |
 | 01 | 쿼리 실행 모델: stage, task, split | `EXPLAIN`(logical/distributed), `EXPLAIN ANALYZE`, `system.runtime.queries/tasks`, 쿼리 상태 전이(QUEUED→PLANNING→RUNNING→FINISHED), 취소 | 테이블 하나를 읽는 쿼리가 task 몇 개로 쪼개지나? | ⬜ |
 | 02 | 카탈로그, 스키마, 커넥터 | 3단 이름 `catalog.schema.table`, tpch/memory/system/jmx, `information_schema`, `USE`, 동적 `CREATE CATALOG`, 커넥터마다 다른 지원 범위 | 카탈로그를 추가하려면 재시작해야 하나? | ⬜ |
 | 03 | SQL 방언과 타입 시스템 | 암묵적 변환 없음, `decimal`/`double`, `varchar(n)`, `timestamp(p)`/time zone, array/map/row + lambda, `UNNEST`, `approx_distinct`, `GROUPING SETS`, `try` | `'1' + 1` 은 되나? | ⬜ |

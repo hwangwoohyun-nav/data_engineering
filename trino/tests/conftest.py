@@ -1,4 +1,4 @@
-"""docker-compose.yml 로 띄운 로컬 Trino(127.0.0.1:18080) 에 붙는 공용 픽스처.
+"""docker-compose.yml 로 띄운 로컬 Trino(127.0.0.1:18180) 에 붙는 공용 픽스처.
 
 - Trino 가 없으면 세션 전체를 skip 한다 (`docker compose up -d --wait` 안내).
 - 다른 클러스터로 돌리려면 LEARN_TRINO_HOST/LEARN_TRINO_PORT 로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다).
@@ -17,8 +17,8 @@ import trino.dbapi
 
 HERE = Path(__file__).resolve().parent.parent
 HOST = os.environ.get("LEARN_TRINO_HOST", "127.0.0.1")
-PORT = int(os.environ.get("LEARN_TRINO_PORT", "18080"))
-S3_ENDPOINT = os.environ.get("LEARN_S3_ENDPOINT", "http://127.0.0.1:19000")
+PORT = int(os.environ.get("LEARN_TRINO_PORT", "18180"))
+S3_ENDPOINT = os.environ.get("LEARN_S3_ENDPOINT", "http://127.0.0.1:19010")
 PG_DSN_TEMPLATE = "host=127.0.0.1 port=15432 dbname=learn user=learn password={password}"
 
 

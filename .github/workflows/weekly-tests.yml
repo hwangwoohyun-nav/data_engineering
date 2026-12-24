@@ -28,6 +28,10 @@ jobs:
         run: |
           docker compose -f kafka/docker-compose.yml up -d --wait
           docker compose -f kafka/docker-compose.cluster.yml up -d --wait
+      - name: start trino cluster (trino 주제)
+        run: |
+          cp trino/.env.example trino/.env
+          LEARN_TRINO_MEM_LIMIT=2g docker compose -f trino/docker-compose.yml up -d --wait
       - name: start iceberg REST catalog + RustFS (iceberg 주제)
         run: |
           cp iceberg/.env.example iceberg/.env

@@ -2,14 +2,14 @@
 #   cp .env.example .env            # 자격 증명 (처음 한 번)
 #   docker compose up -d --wait     # 띄우기 (healthcheck 통과까지 기다림, 첫 실행은 HMS 스키마 초기화로 1분쯤)
 #   docker compose down -v          # 내리기 + 데이터 삭제
-# 호스트 포트: Trino 127.0.0.1:18080 (Web UI 도 같은 포트), PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19000
+# 호스트 포트: Trino 127.0.0.1:18180 (Web UI 도 같은 포트), PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19010
 # 메타스토어(HMS) 와 S3 는 Hive/Iceberg/Delta 커넥터(06~08장) 와 장애 허용 실행(12장) 이 쓴다.
 services:
   trino:
     image: trinodb/trino:484
     container_name: learn-trino
     ports:
-      - "127.0.0.1:18080:8080"
+      - "127.0.0.1:18180:8080"
     environment:
       LEARN_S3_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}     # 카탈로그 설정의 ${ENV:...} 가 읽는다
       LEARN_S3_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
@@ -21,7 +21,7 @@ services:
       - ./etc/exchange-manager.properties:/etc/trino/exchange-manager.properties:ro
       - ./etc/catalog:/etc/trino/catalog           # 02장 CREATE CATALOG 가 여기에 파일을 쓴다 (DROP 하면 지운다)
     # 이미지의 jvm.config 가 MaxRAMPercentage=80 이라 컨테이너 메모리 한도가 곧 힙 크기다 (없으면 호스트 메모리의 80%)
-    mem_limit: 4g
+    mem_limit: ${LEARN_TRINO_MEM_LIMIT:-4g}   # CI 러너처럼 메모리가 적으면 줄인다
     depends_on:
       hive-metastore:
         condition: service_healthy
@@ -41,7 +41,7 @@ services:
       - ./etc/worker/config.properties:/etc/trino/config.properties:ro
       - ./etc/exchange-manager.properties:/etc/trino/exchange-manager.properties:ro
       - ./etc/catalog:/etc/trino/catalog:ro
-    mem_limit: 4g
+    mem_limit: ${LEARN_TRINO_MEM_LIMIT:-4g}   # CI 러너처럼 메모리가 적으면 줄인다
     depends_on:
       trino:
         condition: service_healthy
@@ -90,12 +90,12 @@ services:
     image: rustfs/rustfs:1.1.0
     container_name: learn-trino-rustfs
     ports:
-      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19010:9000"
     environment:
       RUSTFS_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9000' || sh -c 'exec 3<>/dev/tcp/localhost/9000'"]
+      test: ["CMD-SHELL", "curl -sf -o /dev/null http://localhost:9000/health || curl -s -o /dev/null -w '%{http_code}' http://localhost:9000/ | grep -q 403"]   # 이미지에 bash 가 없다; 루트는 인증 없이 403
       interval: 3s
       timeout: 3s
       retries: 20
