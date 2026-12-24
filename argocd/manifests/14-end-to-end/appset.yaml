@@ -1,0 +1,32 @@
+# envs/<env>/config.yaml 하나가 Application 하나. 새 환경은 파일 하나 추가로 생긴다.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: learn-14-web
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: REPO_URL
+        revision: main
+        files:
+          - path: envs/*/config.yaml
+  template:
+    metadata:
+      name: 'learn-14-web-{{.env}}'
+      labels: {team: learn, env: '{{.env}}'}
+      finalizers: [resources-finalizer.argocd.argoproj.io]
+    spec:
+      project: learn-14
+      source:
+        repoURL: REPO_URL
+        targetRevision: main
+        path: 'apps/web/overlays/{{.env}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.namespace}}'
+      syncPolicy:
+        automated: {prune: true, selfHeal: true}
+        syncOptions: [CreateNamespace=true]

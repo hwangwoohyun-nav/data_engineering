@@ -1,0 +1,11 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: learn-14
+  namespace: argocd
+spec:
+  sourceRepos: [REPO_URL]
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: NS_PREFIX-*}
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace}    # CreateNamespace=true 가 네임스페이스를 만들 수 있게

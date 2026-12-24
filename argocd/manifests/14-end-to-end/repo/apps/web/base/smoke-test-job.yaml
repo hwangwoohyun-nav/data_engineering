@@ -1,0 +1,17 @@
+# PostSync 훅: 모든 리소스가 Healthy 가 된 뒤 서비스에 실제 요청을 보내 본다. 매 sync 마다 새로 만든다.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smoke-test
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: curl
+          image: busybox:1.36
+          command: ["sh", "-c", "wget -qO- http://web/ | grep -q 'Welcome to nginx'"]
