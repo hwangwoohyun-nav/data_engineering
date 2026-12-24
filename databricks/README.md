@@ -20,7 +20,7 @@
 | 04 | [Unity Catalog 와 엔진 연결](notes/04-uc-engines.md) | Spark(unitycatalog-spark) 로 UC 테이블 생성/읽기, Delta 외부 테이블 등록, DuckDB/delta-rs 로 같은 테이블 읽기, 자격 증명 vending | 어떤 엔진이든 한 카탈로그를 보나? | ✅ (docker, Maven) |
 | 05 | [Asset Bundles](notes/05-bundles.md) | `databricks.yml` 구조, targets/variables/includes, `bundle validate -o json`, mock 워크스페이스로 dev 타깃 해석 | dev 와 prod 는 어디가 다르게 풀리나? | ✅ (CLI) |
 | 06 | [Jobs 와 워크플로 정의](notes/06-jobs.md) | SDK `jobs` 모델(Task 종류, 의존성, 스케줄, 재시도), bundle 의 job 리소스가 API JSON 으로 바뀌는 모습 | 노트북/파이썬/SQL 태스크는 무엇이 다른가? | ✅ |
-| 07 | Lakeflow Declarative Pipelines | Spark 4 OSS Declarative Pipelines(`spark-pipelines`): `@dp.materialized_view`/`@dp.table`, `pipeline.yml`, 의존성 그래프, dry-run | 선언형 파이프라인은 실행 순서를 어떻게 정하나? | 예정 |
+| 07 | [Lakeflow Declarative Pipelines](notes/07-pipelines.md) | Spark 4 OSS Declarative Pipelines(`spark-pipelines`): `@dp.materialized_view`/`@dp.table`, `pipeline.yml`, 의존성 그래프, dry-run | 선언형 파이프라인은 실행 순서를 어떻게 정하나? | 예정 |
 | 08 | MLflow | Databricks 관리형 MLflow 의 OSS 코어: tracking(experiment/run/metric), 모델 로깅/로드, Model Registry 별칭, 로컬 tracking 서버 | Databricks 에서 바뀌는 것은 URI 뿐인가? | 예정 |
 | 09 | 워크스페이스 실습 (계정 필요) | 실제 워크스페이스: `w.current_user`, SQL Statement Execution API, Files/Volumes, 서버리스 잡 실행 — `.env` 없으면 skip | 로컬에서 배운 것이 실 서비스와 같은가? | 예정 |
 
@@ -35,3 +35,4 @@
 | 04 | [Unity Catalog 와 엔진 연결](notes/04-uc-engines.md) | [test_04_uc_engines.py](tests/test_04_uc_engines.py) |
 | 05 | [Asset Bundles](notes/05-bundles.md) | [test_05_bundles.py](tests/test_05_bundles.py) |
 | 06 | [Jobs 와 워크플로 정의](notes/06-jobs.md) | [test_06_jobs.py](tests/test_06_jobs.py) |
+| 07 | [Lakeflow Declarative Pipelines](notes/07-pipelines.md) | [test_07_pipelines.py](tests/test_07_pipelines.py) |
