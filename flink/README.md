@@ -20,7 +20,7 @@
 | 04 | [시간과 워터마크: event/processing time, WatermarkStrategy, 지각 이벤트, idle source, min 워터마크](notes/04-time-watermark.md) | [test_04_time_watermark.py](tests/test_04_time_watermark.py) | |
 | 05 | [윈도우: tumbling/sliding/session/count, reduce·aggregate·process, allowed lateness, SQL window TVF](notes/05-window.md) | [test_05_window.py](tests/test_05_window.py) | |
 | 06 | [상태(State): keyed state 종류, TTL, 타이머와 함께 쓰기, broadcast state](notes/06-state.md) | [test_06_state.py](tests/test_06_state.py) | |
-| 07 | 체크포인트와 내결함성: checkpoint 설정, state backend, exactly-once 의미, restart strategy, savepoint | test_07_checkpoint.py | 예정 |
+| 07 | [체크포인트와 내결함성: 설정, 재시작 전략, exactly-once 상태, 세이브포인트/uid, state backend](notes/07-checkpoint.md) | [test_07_checkpoint.py](tests/test_07_checkpoint.py) | |
 | 08 | 조인: window join, interval join, SQL regular join 의 상태 누적, temporal/lookup join | test_08_join.py | 예정 |
 | 09 | 커넥터와 전달 보장: Kafka source/sink, filesystem sink, at-least-once vs exactly-once(2PC) | test_09_connector.py | 예정 (docker 필요) |
 | 10 | Python UDF: scalar/table/aggregate UDF, pandas(벡터화) UDF, Python worker 프로세스 | test_10_udf.py | 예정 |
