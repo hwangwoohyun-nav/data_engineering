@@ -19,8 +19,9 @@ __pycache__/
 .vscode/
 .DS_Store
 
-# Airflow 로컬 메타데이터 (airflow/.airflow), Spark 로컬 warehouse/tmp (spark/.spark)
+# Airflow 로컬 메타데이터 (airflow/.airflow), Spark 로컬 warehouse/tmp (spark/.spark), Flink 로컬 체크포인트 (flink/.flink)
 .airflow/
+.flink/
 logs/
 .spark/
 spark-warehouse/

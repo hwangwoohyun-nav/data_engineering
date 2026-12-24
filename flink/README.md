@@ -1,0 +1,30 @@
+# Apache Flink (PyFlink)
+
+한 줄 요약: 무한 스트림을 "이벤트 하나하나" 단위로 상태를 갖고 처리하는 분산 스트림 처리 엔진. 이벤트 시간·워터마크·상태·체크포인트가 핵심이며, 배치는 유한 스트림의 특수한 경우로 본다. Spark Structured Streaming 과 비교하며 배운다.
+
+- 버전: apache-flink 2.4.0 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12, Java 17 (Flink 2.x 는 Java 11/17/21)
+- 설치/실행: `uv sync && uv run pytest`
+- 테스트는 클러스터 없이 로컬 MiniCluster 로 돈다 (`execute()` 마다 같은 JVM 안에 뜬다). 공용 fixture 는 `tests/conftest.py`: `env`(STREAMING), `batch_env`(BATCH), `tenv_batch`, `tenv_stream`, 병렬도 2.
+- 체크포인트/임시 파일은 `.flink/`(gitignore) 에 둔다. 실습용 소규모 데이터는 `data/`.
+- 09장(Kafka) 은 docker(testcontainers), 12장은 kind 클러스터(`kind-learn`) 가 필요하다. 없으면 skip 된다.
+- 공식 문서: https://nightlies.apache.org/flink/flink-docs-release-2.4/
+
+## 노트
+
+| 번호 | 노트 | 테스트 | 상태 |
+|---|---|---|---|
+| 00 | [환경 설정: PyFlink 설치, Java, 로컬 MiniCluster, 실행 모드](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) | |
+| 01 | 실행 모델: 그래프는 lazy, execute vs execute_and_collect, BATCH vs STREAMING, 병렬도/operator chaining, JobGraph | test_01_execution.py | 예정 |
+| 02 | DataStream 기본 연산: map/flat_map/filter, key_by/reduce, Types 와 직렬화, union, ProcessFunction | test_02_datastream.py | 예정 |
+| 03 | Table API & SQL: TableEnvironment, DDL/커넥터(datagen/filesystem/print), DataStream ↔ Table 변환, 동적 테이블과 changelog | test_03_table_sql.py | 예정 |
+| 04 | 시간과 워터마크: event time vs processing time, WatermarkStrategy, 지연 이벤트, idle source | test_04_time_watermark.py | 예정 |
+| 05 | 윈도우: tumbling/sliding/session, aggregate/process window, allowed lateness, SQL window TVF | test_05_window.py | 예정 |
+| 06 | 상태(State): keyed state(Value/List/Map), state TTL, KeyedProcessFunction 과 타이머 | test_06_state.py | 예정 |
+| 07 | 체크포인트와 내결함성: checkpoint 설정, state backend, exactly-once 의미, restart strategy, savepoint | test_07_checkpoint.py | 예정 |
+| 08 | 조인: window join, interval join, SQL regular join 의 상태 누적, temporal/lookup join | test_08_join.py | 예정 |
+| 09 | 커넥터와 전달 보장: Kafka source/sink, filesystem sink, at-least-once vs exactly-once(2PC) | test_09_connector.py | 예정 (docker 필요) |
+| 10 | Python UDF: scalar/table/aggregate UDF, pandas(벡터화) UDF, Python worker 프로세스 | test_10_udf.py | 예정 |
+| 11 | 테스트 전략과 디버깅: 결정적 테스트 만들기, execute_and_collect, explain, Web UI | test_11_testing.py | 예정 |
+| 12 | 배포와 운영: application/session 모드, 설정 우선순위, Flink Kubernetes Operator 로 k8s 에 배포 | test_12_deploy.py | 예정 (kind 필요) |
+
+진행 순서는 바뀔 수 있다. 노트가 완성되면 "상태" 를 지우고 링크를 건다.
