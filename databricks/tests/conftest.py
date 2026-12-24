@@ -133,13 +133,15 @@ UC_IMAGE = "unitycatalog/unitycatalog:v0.8.0"
 
 
 class UCServer:
+    """호스트 디렉터리를 컨테이너 안 같은 절대 경로에 마운트한다: file:// storage_location 이 양쪽에서 똑같이 열린다."""
+
     def __init__(self, data_dir: Path):
         self.data_dir = data_dir
         self.name = f"learn-uc-{uuid.uuid4().hex[:8]}"
         data_dir.mkdir(parents=True, exist_ok=True)
         data_dir.chmod(0o777)                                   # 컨테이너 안 사용자가 쓸 수 있게
         subprocess.run(["docker", "run", "-d", "--name", self.name, "-p", "127.0.0.1:0:8080",
-                        "-v", f"{data_dir}:/data", UC_IMAGE], check=True, capture_output=True)
+                        "-v", f"{data_dir}:{data_dir}", UC_IMAGE], check=True, capture_output=True)
         port = subprocess.run(["docker", "port", self.name, "8080/tcp"], capture_output=True, text=True, check=True).stdout.strip().rsplit(":", 1)[1]
         self.host = f"http://127.0.0.1:{port}"
         self.api = f"{self.host}/api/2.1/unity-catalog"
@@ -152,6 +154,9 @@ class UCServer:
             time.sleep(1)
         else:
             raise RuntimeError("UC 서버가 뜨지 않았다")
+
+    def location(self, name: str) -> str:
+        return f"file://{self.data_dir}/{name}"
 
     def call(self, method, path, **kw):
         r = requests.request(method, self.api + path, timeout=30, **kw)

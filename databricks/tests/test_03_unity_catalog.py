@@ -32,11 +32,11 @@ def test_rest_create_is_metadata_only_and_managed_needs_a_storage_root(uc):
     assert (status, body["error_code"]) == (400, "CATALOG_ALREADY_EXISTS")
     assert uc.call("POST", "/schemas", json={"name": "s1", "catalog_name": "learn"})[1]["full_name"] == "learn.s1"
     status, body = uc.call("POST", "/tables", json={"name": "t1", "catalog_name": "learn", "schema_name": "s1", "table_type": "EXTERNAL",
-                                                    "data_source_format": "DELTA", "storage_location": "file:///data/t1", "columns": COLUMNS})
+                                                    "data_source_format": "DELTA", "storage_location": uc.location("t1"), "columns": COLUMNS})
     assert status == 200 and body["table_id"]
     assert os.listdir(uc.data_dir) == []                                       # 외부 테이블 등록은 메타데이터만: 파일을 만들지 않는다
     status, body = uc.call("GET", "/tables/learn.s1.t1")                       # 3단계 이름으로 조회
-    assert status == 200 and [c["name"] for c in body["columns"]] == ["id", "name"] and body["storage_location"] == "file:///data/t1"
+    assert status == 200 and [c["name"] for c in body["columns"]] == ["id", "name"] and body["storage_location"] == uc.location("t1")
 
     status, body = uc.call("POST", "/tables", json={"name": "t2", "catalog_name": "learn", "schema_name": "s1", "table_type": "MANAGED",
                                                     "data_source_format": "DELTA", "columns": COLUMNS})
@@ -45,7 +45,7 @@ def test_rest_create_is_metadata_only_and_managed_needs_a_storage_root(uc):
     status, body = uc.call("DELETE", "/schemas/learn.s1")
     assert (status, body["error_code"], body["message"]) == (400, "FAILED_PRECONDITION", "Cannot delete schema with tables")
     status, body = uc.call("POST", "/temporary-table-credentials", json={"table_id": uc.call("GET", "/tables/learn.s1.t1")[1]["table_id"], "operation": "READ"})
-    assert status == 200 and body["url"] == "file:///data/t1" and body["aws_temp_credentials"] is None   # file:// 엔 자격 증명이 없다
+    assert status == 200 and body["url"] == uc.location("t1") and body["aws_temp_credentials"] is None   # file:// 엔 자격 증명이 없다
 
 
 @pytest.fixture
@@ -61,7 +61,7 @@ def test_databricks_sdk_talks_to_the_oss_server_for_catalog_apis(uc, w):
     assert [(c.name, c.type_name) for c in numbers.columns] == [("as_int", ColumnTypeName.INT), ("as_double", ColumnTypeName.DOUBLE)]
     assert w.schemas.create(name="s2", catalog_name="learn").full_name == "learn.s2"
     created = w.tables.create(name="t3", catalog_name="learn", schema_name="s2", table_type=TableType.EXTERNAL, data_source_format=DataSourceFormat.DELTA,
-                              storage_location="file:///data/t3",
+                              storage_location=uc.location("t3"),
                               columns=[ColumnInfo(name="id", type_name=ColumnTypeName.LONG, type_text="bigint", type_json=COLUMNS[0]["type_json"], position=0)])
     assert created.name == "t3" and created.full_name is None               # OSS 응답엔 full_name 이 없어 SDK 필드가 비어 있다
     assert w.tables.get("learn.s2.t3").table_id
