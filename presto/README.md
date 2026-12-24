@@ -23,7 +23,7 @@
 | 06 | [Hive 커넥터와 S3](notes/06-hive-s3.md) | `hive-hadoop2` + `hive.s3.*`, HMS 도 S3 를 봄(AWS SDK 번들 jar 필요), CTAS 기본 ORC 와 `$path`, 파티션 = 디렉터리와 `EXPLAIN (TYPE IO)` 프루닝, 파티션 단위 DELETE 만, pyarrow 파일 위 외부 테이블(디렉터리가 먼저 있어야), `sync_partition_metadata`, HMS 4 는 전부 EXTERNAL+purge | 메타스토어가 아는 것과 S3 에 있는 것은 어떻게 다른가? | ✅ |
 | 07 | [Iceberg 커넥터](notes/07-iceberg.md) | data/metadata 레이아웃, `$snapshots/$files/$history/$partitions`, merge-on-read DELETE/UPDATE 는 delete 파일 추가(`$files` 엔 안 보임), `FOR VERSION AS OF`/`BEFORE`/`TIMESTAMP`, `rollback_to_snapshot` 은 새 스냅샷·스키마는 유지, `expire_snapshots`, 숨은 파티셔닝 프루닝은 `rawInputPositions` 로 확인, `$changelog` 한계, v1 한계, pyiceberg `StaticTable` | `DELETE` 하면 parquet 을 다시 쓰나? | ✅ |
 | 08 | [Delta Lake 커넥터](notes/08-delta.md) | 읽기 전용, delta-rs 가 쓴 테이블을 `"$path$"` 로 바로 읽기 또는 `external_location` 등록(열 정의 무시, 스키마는 Hive 커넥터로), `@vN`/`@t`(초 단위, 첫~마지막 커밋 사이만), 파티션 프루닝, INSERT/DELETE/CTAS 전부 NOT_SUPPORTED, DROP 은 파일 유지 | Presto 는 Delta 에 쓸 수 있나? | ✅ |
-| 09 | 통계와 비용 기반 최적화 | `ANALYZE`/`SHOW STATS`, 조인 분배(REPLICATED vs PARTITIONED)와 `join_distribution_type`, `join_reordering_strategy`, `EXPLAIN` 의 비용 표시, 동적 필터링, HBO(history-based optimization) | 통계가 없으면 조인 계획이 어떻게 바뀌나? | ⬜ |
+| 09 | [통계와 CBO](notes/09-statistics-cbo.md) | `SHOW STATS` 의 출처(tpch 내장, Hive 는 ANALYZE/쓰기 시 수집, Iceberg 는 매니페스트 + ANALYZE 로 NDV), `EXPLAIN` Estimates 의 `?` 와 NDV 기반 필터 추정, `join_distribution_type`/`join_max_broadcast_table_size` 로 REPLICATED↔PARTITIONED, `join_reordering_strategy=NONE` 의 CrossJoin, `SHOW STATS FOR (SELECT …)` 제약 | 통계가 없으면 옵티마이저는 뭘 근거로 조인을 고르나? | ✅ |
 | 10 | 메모리, spill, 리소스 그룹 | `query.max-memory` 초과 오류, `query_max_memory` 세션 속성, spill-to-disk(`spill_enabled`), 리소스 그룹(hardConcurrencyLimit=1 → QUEUED), `query_max_execution_time` | 큐에 걸린 쿼리는 어떤 상태인가? | ⬜ |
 | 11 | Presto C++ (Prestissimo) 네이티브 워커 | `prestodb/presto-native` worker + Java coordinator(`native-execution-enabled` 등 4개 속성), tpch(`tpch.naming=standard`)·Hive 읽기, Java 워커와 결과 비교, 지원 안 되는 기능 확인 | 네이티브 워커는 JVM 없이 어떻게 coordinator 와 말하나? | ⬜ |
 | 12 | 보안: 인증과 접근 제어 | 비밀번호 파일 인증(HTTPS + 키스토어), file 기반 system access control(catalog/schema/table 권한), 세션 속성 제한 (별도 single-node `learn-presto-secure`) | bob 이 남의 테이블을 `SELECT` 하면 에러가 나나 빈 결과가 오나? | ⬜ |
@@ -43,3 +43,4 @@
 | 06 | [Hive 커넥터와 S3](notes/06-hive-s3.md) | [test_06_hive_s3.py](tests/test_06_hive_s3.py) |
 | 07 | [Iceberg 커넥터](notes/07-iceberg.md) | [test_07_iceberg.py](tests/test_07_iceberg.py) |
 | 08 | [Delta Lake 커넥터](notes/08-delta.md) | [test_08_delta.py](tests/test_08_delta.py) |
+| 09 | [통계와 CBO](notes/09-statistics-cbo.md) | [test_09_statistics_cbo.py](tests/test_09_statistics_cbo.py) |
