@@ -31,7 +31,7 @@
 | 11 | [data stream, ILM, rollover](notes/11-datastream-ilm.md) | 시계열 데이터는 data stream(`@timestamp` 필수, 쓰기는 항상 최신 backing index, `_op_type: create` 만 가능), `_rollover` 조건(max_docs/max_age/max_size), ILM 정책(hot→warm→delete, `poll_interval` 줄여 관찰), `_ilm/explain`, backing index 이름 규칙 | data stream 에 문서를 update 하면? rollover 하면 쓰기가 어디로 가나? | ✅ |
 | 12 | [벡터 검색: dense_vector, kNN, 하이브리드](notes/12-vector-search.md) | `dense_vector` 매핑(dims, similarity, HNSW 인덱스), `knn` 검색(k/num_candidates, 근사이므로 recall < 1 가능), 필터와 kNN(pre-filter), `script_score` 의 cosine(정확 탐색), BM25 + kNN 합치기(`rrf` retriever 는 basic 라이선스에서 403 → 클라이언트 RRF / 점수 합산) | kNN 결과가 brute-force 와 다를 수 있는 이유는? | ✅ |
 | 13 | [ES\|QL](notes/13-esql.md) | `FROM idx \| WHERE \| STATS ... BY \| SORT \| LIMIT \| EVAL \| KEEP`, `esql.query` 응답 형식(columns/values), `LOOKUP JOIN`(lookup 모드 인덱스), 파라미터 바인딩, 쿼리 DSL 집계와 결과 비교, 기본 LIMIT 1000 | ES\|QL 은 쿼리 DSL 을 대체하나? 어떤 때 쓰나? | ✅ |
-| 14 | [운영: 스냅샷/복원, _cat, 클러스터 설정](notes/14-operations.md) | fs 저장소(`path.repo`) 등록, `snapshot.create` → 인덱스 삭제 → `restore`(이름 바꿔 복원), 증분 스냅샷, `_cat/indices|nodes|health`(`format=json`), `cluster.put_settings` persistent/transient 우선순위, `_tasks`, 인덱스 `read_only` 블록, 디스크 워터마크 개념 | 스냅샷 두 번 찍으면 두 번째는 전체를 다시 복사하나? | ⬜ |
+| 14 | [운영: 스냅샷/복원, _cat, 클러스터 설정](notes/14-operations.md) | fs 저장소(`path.repo`) 등록, `snapshot.create` → 인덱스 삭제 → `restore`(이름 바꿔 복원), 증분 스냅샷, `_cat/indices|nodes|health`(`format=json`), `cluster.put_settings` persistent/transient 우선순위, `_tasks`, 인덱스 `read_only` 블록, 디스크 워터마크 개념 | 스냅샷 두 번 찍으면 두 번째는 전체를 다시 복사하나? | ✅ |
 | 15 | [Kafka → Elasticsearch 파이프라인](notes/15-kafka-pipeline.md) | consumer 가 배치로 읽어 `bulk` 적재, `_id = topic-partition-offset` 으로 멱등(재처리해도 중복 없음), 적재 성공 후 commit(at-least-once + 멱등 = 사실상 exactly-once), 실패 문서는 DLQ 토픽, data stream 으로 적재 (kafka 04/11장과 연결) | consumer 가 commit 전에 죽어 재처리하면 ES 에 문서가 두 개 생기나? | ⬜ |
 
 ## 노트
@@ -51,3 +51,4 @@
 | 11 | [data stream, ILM, rollover](notes/11-datastream-ilm.md) | [test_11_datastream_ilm.py](tests/test_11_datastream_ilm.py) |
 | 12 | [벡터 검색: dense_vector, kNN, 하이브리드](notes/12-vector-search.md) | [test_12_vector_search.py](tests/test_12_vector_search.py) |
 | 13 | [ES\|QL](notes/13-esql.md) | [test_13_esql.py](tests/test_13_esql.py) |
+| 14 | [운영: 스냅샷/복원, _cat, 클러스터 설정](notes/14-operations.md) | [test_14_operations.py](tests/test_14_operations.py) |

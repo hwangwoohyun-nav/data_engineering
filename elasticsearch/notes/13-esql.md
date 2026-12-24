@@ -24,6 +24,7 @@
 
 ## 헷갈렸던 점 / 함정
 
+- LIMIT 없는 쿼리는 서버가 `ElasticsearchWarning: No limit defined, adding default limit of [1000]` 경고 헤더를 보낸다 (pytest 가 warning 으로 보여 준다).
 - ES|QL 응답엔 `_id`/`_score` 가 없다. 필요하면 `METADATA _id, _score`.
 - `STATS` 없이 `SORT` 만 하면 각 샤드가 LIMIT 만큼 정렬해 올리므로 큰 LIMIT 은 비싸다.
 - 문자열 리터럴은 큰따옴표, 식별자(필드명)에 특수문자가 있으면 백틱.
