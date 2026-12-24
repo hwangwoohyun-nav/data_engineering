@@ -105,3 +105,9 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 설정 파일은 `etc/`(coordinator/worker 의 config.properties, 공용 jvm.config/node.properties, catalog/). Hive 커넥터 이름은 `hive-hadoop2`, S3 설정은 `hive.s3.*`, coordinator 엔 `discovery-server.enabled=true` 가 필요하다 (Trino 와 다른 점). 카탈로그를 바꾸면 `docker compose restart presto presto-worker`.
 - 11장(Presto C++ 워커)은 `--profile native`, 12장(비밀번호 인증)은 `--profile secure`, 14장(Trino 비교)은 `--profile compare` 로 추가 컨테이너를 띄운다. 해당 서비스가 없으면 그 장만 skip.
 - 스키마/테이블은 `tests/conftest.py` 의 `unique()` 로 `learn_<prefix>_<uuid>` 이름을 만들고 테스트가 끝나면 지운다. 로컬 산출물은 `presto/.presto/`(gitignore) 에 둔다.
+
+## hadoop
+- 서버는 `hadoop/docker-compose.yml` 의 `apache/hadoop:3.5.0` (NN + DN×3 + RM + NM×2 + JobHistory), `scripts/up.sh` 로 띄운다 (바인드 마운트 `.hadoop/<서비스>/` 를 777 로 만든 뒤 `compose up --wait`; 데몬이 `/data` 아래에 자기 디렉터리를 직접 만들어야 700 chmod 가 된다). 클러스터가 없으면 전체 skip.
+- 컨테이너는 고정 IP(10.77.0.x) 를 갖고 `dfs.datanode.hostname=<IP>` 로 등록된다. 호스트 테스트는 WebHDFS(`127.0.0.1:19870`)/RM REST(`:18088`)/JobHistory(`:19888`) 로 붙고, WebHDFS 리다이렉트와 블록 읽기는 데이터노드 IP 로 직접 간다 (리눅스 전용). CLI 는 `conftest.hadoop()` 이 namenode 컨테이너에서 `docker exec` 로 돌린다.
+- HDFS 작업 디렉터리는 `workdir` 픽스처(`/learn/<모듈>-<uuid>`, 모듈 스코프) 아래에서만 만들고 끝나면 지운다. 한 모듈 안의 테스트는 상태를 공유한다. 데몬을 죽이는 장(04/13)은 끝나면 반드시 되살리고 재복제/재등록을 `wait_for` 로 기다린다.
+- 데이터노드 사망 판정은 20 초로 줄여 두었다 (`dfs.heartbeat.interval=1`, recheck 5000ms). `.hadoop/` 은 uid 1001 소유라 호스트에서 못 지운다 (README 의 docker 명령으로 지운다).

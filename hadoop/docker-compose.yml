@@ -1,0 +1,126 @@
+# 의사분산 Hadoop 클러스터: NameNode 1 + DataNode 3 + ResourceManager 1 + NodeManager 2 + JobHistoryServer 1
+# 띄우기: scripts/up.sh (바인드 마운트 디렉터리를 만들고 compose up --wait). 데이터는 .hadoop/<서비스>/ (gitignore) 에 남는다.
+# 데몬이 /data 아래에 자기 디렉터리(name, dn, nm)를 직접 만들어야 700 권한을 줄 수 있다 (바인드 마운트 루트를 데이터 디렉터리로 주면 chmod 가 실패한다).
+# 컨테이너는 고정 IP(10.77.0.x) 를 갖고, 리눅스 호스트는 docker 브리지로 그 IP 에 직접 닿는다.
+# 데이터노드/노드매니저는 호스트에 포트를 열지 않고 IP 로 접근한다 (WebHDFS 가 데이터노드로 리다이렉트하기 때문).
+name: learn-hadoop
+
+x-hadoop: &hadoop
+  image: apache/hadoop:3.5.0
+  env_file: hadoop.env
+
+services:
+  namenode:
+    <<: *hadoop
+    container_name: learn-hadoop-namenode
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    environment:
+      ENSURE_NAMENODE_DIR: /data/name/current   # 없으면 starter.sh 가 `hdfs namenode -format` 한다
+    ports:
+      - "127.0.0.1:19870:9870"   # NameNode Web UI / WebHDFS
+      - "127.0.0.1:18020:8020"   # NameNode RPC (12장 Spark)
+    volumes:
+      - ./.hadoop/namenode:/data
+    networks:
+      hadoop: { ipv4_address: 10.77.0.10 }
+    healthcheck:
+      # safemode 가 풀리고 데이터노드 3 대가 다 보일 때 healthy
+      test: ["CMD", "python3", "-c", "import json,urllib.request,sys; d=json.load(urllib.request.urlopen('http://localhost:9870/jmx?qry=Hadoop:service=NameNode,name=NameNodeInfo'))['beans'][0]; sys.exit(0 if d['Safemode']=='' and len(json.loads(d['LiveNodes']))>=3 else 1)"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  datanode1:
+    <<: *hadoop
+    container_name: learn-hadoop-datanode1
+    hostname: datanode1
+    command: ["hdfs", "datanode"]
+    environment:
+      HDFS-SITE.XML_dfs.datanode.hostname: 10.77.0.11
+    volumes:
+      - ./.hadoop/datanode1:/data
+    networks:
+      hadoop: { ipv4_address: 10.77.0.11 }
+    depends_on: [namenode]
+
+  datanode2:
+    <<: *hadoop
+    container_name: learn-hadoop-datanode2
+    hostname: datanode2
+    command: ["hdfs", "datanode"]
+    environment:
+      HDFS-SITE.XML_dfs.datanode.hostname: 10.77.0.12
+    volumes:
+      - ./.hadoop/datanode2:/data
+    networks:
+      hadoop: { ipv4_address: 10.77.0.12 }
+    depends_on: [namenode]
+
+  datanode3:
+    <<: *hadoop
+    container_name: learn-hadoop-datanode3
+    hostname: datanode3
+    command: ["hdfs", "datanode"]
+    environment:
+      HDFS-SITE.XML_dfs.datanode.hostname: 10.77.0.13
+    volumes:
+      - ./.hadoop/datanode3:/data
+    networks:
+      hadoop: { ipv4_address: 10.77.0.13 }
+    depends_on: [namenode]
+
+  resourcemanager:
+    <<: *hadoop
+    container_name: learn-hadoop-resourcemanager
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    ports:
+      - "127.0.0.1:18088:8088"   # ResourceManager Web UI / REST
+    networks:
+      hadoop: { ipv4_address: 10.77.0.20 }
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import json,urllib.request,sys; d=json.load(urllib.request.urlopen('http://resourcemanager:8088/ws/v1/cluster/metrics'))['clusterMetrics']; sys.exit(0 if d['activeNodes']>=2 else 1)"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  nodemanager1:
+    <<: *hadoop
+    container_name: learn-hadoop-nodemanager1
+    hostname: nodemanager1
+    command: ["yarn", "nodemanager"]
+    volumes:
+      - ./.hadoop/nodemanager1:/data
+    networks:
+      hadoop: { ipv4_address: 10.77.0.21 }
+    depends_on: [resourcemanager]
+
+  nodemanager2:
+    <<: *hadoop
+    container_name: learn-hadoop-nodemanager2
+    hostname: nodemanager2
+    command: ["yarn", "nodemanager"]
+    volumes:
+      - ./.hadoop/nodemanager2:/data
+    networks:
+      hadoop: { ipv4_address: 10.77.0.22 }
+    depends_on: [resourcemanager]
+
+  historyserver:
+    <<: *hadoop
+    container_name: learn-hadoop-historyserver
+    hostname: historyserver
+    command: ["mapred", "historyserver"]
+    ports:
+      - "127.0.0.1:19888:19888"  # JobHistory Web UI / REST
+    networks:
+      hadoop: { ipv4_address: 10.77.0.23 }
+    depends_on:
+      namenode: { condition: service_healthy }
+
+networks:
+  hadoop:
+    ipam:
+      config:
+        - subnet: 10.77.0.0/24

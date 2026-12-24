@@ -44,3 +44,7 @@ databricks/.cli/
 .presto/
 mlruns/
 mlartifacts/
+
+# Hadoop 주제: 컨테이너 바인드 마운트(NameNode/DataNode/NodeManager 데이터), 추가 jar
+hadoop/.hadoop/
+hadoop/jars/*.jar

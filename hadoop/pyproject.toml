@@ -1,0 +1,17 @@
+[project]
+name = "learn-hadoop"
+version = "0.0.0"
+description = "Apache Hadoop 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# Hadoop 자체는 JVM 이라 pip 로 받지 않는다. docker-compose.yml 의 apache/hadoop:3.5.0 이 서버이고,
+# 여기 패키지는 호스트에서 WebHDFS/YARN REST 로 붙는 클라이언트다.
+dependencies = [
+    "fsspec==2026.9.0",
+    "pyarrow==27.0.0",
+    "pytest==9.0.2",
+    "requests==2.34.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
