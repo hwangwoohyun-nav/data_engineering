@@ -23,8 +23,8 @@
 | 07 | [체크포인트와 내결함성: 설정, 재시작 전략, exactly-once 상태, 세이브포인트/uid, state backend](notes/07-checkpoint.md) | [test_07_checkpoint.py](tests/test_07_checkpoint.py) | |
 | 08 | [조인: regular join 의 상태 누적과 retract, interval join, temporal join, DataStream 은 connect 뿐](notes/08-join.md) | [test_08_join.py](tests/test_08_join.py) | |
 | 09 | [커넥터와 전달 보장: Kafka source/sink, at-least-once vs exactly-once(트랜잭션), 단일 브로커 함정](notes/09-connector.md) | [test_09_connector.py](tests/test_09_connector.py) | docker 필요 |
-| 10 | [Python UDF: scalar/table/aggregate UDF, pandas(벡터화) UDF, Python worker 프로세스](notes/10-udf.md) | [test_10_udf.py](tests/test_10_udf.py) | ✅ |
-| 11 | 테스트 전략과 디버깅: 결정적 테스트 만들기, execute_and_collect, explain, Web UI | test_11_testing.py | 예정 |
+| 10 | [Python UDF: scalar/table/aggregate UDF, pandas(벡터화) UDF, Python worker 프로세스](notes/10-udf.md) | [test_10_udf.py](tests/test_10_udf.py) | |
+| 11 | [테스트 전략과 디버깅: 결정적 테스트 만들기, execute_and_collect, explain, Web UI](notes/11-testing.md) | [test_11_testing.py](tests/test_11_testing.py) | |
 | 12 | 배포와 운영: application/session 모드, 설정 우선순위, Flink Kubernetes Operator 로 k8s 에 배포 | test_12_deploy.py | 예정 (kind 필요) |
 
 진행 순서는 바뀔 수 있다. 노트가 완성되면 "상태" 를 지우고 링크를 건다.
