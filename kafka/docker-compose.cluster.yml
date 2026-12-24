@@ -1,0 +1,66 @@
+# 05~06장: 3 브로커 KRaft 클러스터 (각 노드가 broker + controller). 단일 노드 compose 와 포트가 달라 동시에 띄운다.
+#   docker compose -f docker-compose.cluster.yml up -d --wait
+#   테스트는 LEARN_KAFKA_CLUSTER_BOOTSTRAP (기본 127.0.0.1:29092,127.0.0.1:29093,127.0.0.1:29094) 로 붙는다.
+#   docker compose -f docker-compose.cluster.yml down -v
+# 호스트 포트: kafka-1 → 29092, kafka-2 → 29093, kafka-3 → 29094. 컨테이너 이름은 learn-kafka-1/2/3.
+x-kafka: &kafka
+  image: apache/kafka:4.4.0
+  environment: &kafka-env
+    KAFKA_PROCESS_ROLES: broker,controller
+    KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+    KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+    KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+    KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+    KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+    KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+    KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+    KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+    KAFKA_MIN_INSYNC_REPLICAS: 1
+    KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    KAFKA_LOG_DIRS: /var/lib/kafka/data
+    KAFKA_HEAP_OPTS: -Xmx384m -Xms384m
+  healthcheck:
+    test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+    interval: 5s
+    timeout: 10s
+    retries: 24
+    start_period: 10s
+
+services:
+  kafka-1:
+    <<: *kafka
+    container_name: learn-kafka-1
+    ports: ["127.0.0.1:29092:29092"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENERS: PLAINTEXT://:9092,HOST://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092,HOST://127.0.0.1:29092
+    volumes: ["kafka-1-data:/var/lib/kafka/data"]
+  kafka-2:
+    <<: *kafka
+    container_name: learn-kafka-2
+    ports: ["127.0.0.1:29093:29093"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 2
+      KAFKA_LISTENERS: PLAINTEXT://:9092,HOST://:29093,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092,HOST://127.0.0.1:29093
+    volumes: ["kafka-2-data:/var/lib/kafka/data"]
+  kafka-3:
+    <<: *kafka
+    container_name: learn-kafka-3
+    ports: ["127.0.0.1:29094:29094"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 3
+      KAFKA_LISTENERS: PLAINTEXT://:9092,HOST://:29094,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9092,HOST://127.0.0.1:29094
+
+    volumes: ["kafka-3-data:/var/lib/kafka/data"]
+
+volumes:
+  kafka-1-data:
+  kafka-2-data:
+  kafka-3-data:

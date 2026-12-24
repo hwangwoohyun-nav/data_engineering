@@ -4,7 +4,7 @@
 
 - 버전: 브로커 `apache/kafka:4.4.0` (KRaft, ZooKeeper 없음, `docker-compose.yml` 로 고정), 클라이언트 `confluent-kafka 2.16.2` (librdkafka 2.16.0 포함, `pyproject.toml`/uv.lock 으로 고정), Python 3.12
 - 브로커 띄우기: `docker compose up -d --wait` (단일 노드, 호스트 `127.0.0.1:19092`). 내리기: `docker compose down -v`
-- 05장부터는 3 브로커 클러스터: `docker compose -f docker-compose.cluster.yml up -d --wait` (단일 노드 compose 와 동시에 띄우지 않는다. 포트가 다르므로 테스트는 `LEARN_KAFKA_BOOTSTRAP` 으로 구분한다)
+- 05~06장은 3 브로커 클러스터도 필요: `docker compose -f docker-compose.cluster.yml up -d --wait` (호스트 `127.0.0.1:29092,29093,29094`, 단일 노드와 동시에 띄운다). 없으면 그 장만 skip
 - 테스트: `uv sync && uv run pytest` (브로커가 없으면 skip). 테스트는 `learn-` 접두어 + uuid 토픽을 만들고 끝나면 지운다.
 - 공식 문서: https://kafka.apache.org/documentation/ , confluent-kafka-python: https://docs.confluent.io/kafka-clients/python/current/overview.html , librdkafka 설정: https://github.com/confluentinc/librdkafka/blob/master/CONFIGURATION.md
 
@@ -18,7 +18,7 @@
 | 01 | [토픽, 파티션, 오프셋](notes/01-topics.md) | `create_topics`, 파티션 수, 메시지가 디스크에 어떻게 놓이나(세그먼트 파일), 오프셋은 파티션별, 파티션 늘리기(줄이기는 불가) | 토픽 하나에서 메시지 순서가 보장되나? | ✅ |
 | 02 | [Producer](notes/02-producer.md) | `produce` 는 비동기(버퍼), `poll`/`flush` 와 delivery 콜백, key → 파티션(murmur2), key 없음 → sticky, `linger.ms`/`batch.size`, 직렬화는 내 몫 | key 없이 보내면 어느 파티션으로 가나? | ✅ |
 | 03 | [Consumer 와 consumer group](notes/03-consumer-groups.md) | `subscribe` vs `assign`, `group.id`, 파티션 할당, 그룹 수 > 파티션 수면 노는 consumer, `auto.offset.reset`, 같은 토픽을 두 그룹이 독립적으로 읽기 | consumer 가 파티션보다 많으면? | ✅ |
-| 04 | 오프셋 커밋과 전달 보장 | auto commit 이 커밋하는 시점, `commit(asynchronous=False)`, `committed()` vs `position()`, 처리 중 죽었을 때 at-least-once(중복) / at-most-once(유실) 재현 | 처리 도중 죽으면 그 메시지를 몇 번 읽나? | ⬜ |
+| 04 | [오프셋 커밋과 전달 보장](notes/04-commits.md) | auto commit 이 커밋하는 시점, `commit(asynchronous=False)`, `committed()` vs `position()`, 처리 중 죽었을 때 at-least-once(중복) / at-most-once(유실) 재현 | 처리 도중 죽으면 그 메시지를 몇 번 읽나? | ✅ |
 | 05 | 복제와 ISR | 3 브로커 compose, `replication_factor=3`, `describe_topics` 로 leader/replicas/ISR, 브로커 하나 내리면 리더 선출·ISR 축소, 다시 올리면 복구 | 브로커 하나가 죽으면 토픽은? | ⬜ |
 | 06 | Producer 신뢰성: acks, 멱등, min.insync.replicas | `acks=0/1/all` 의 의미, `enable.idempotence`, `retries`/`delivery.timeout.ms`, `min.insync.replicas=2` 에서 브로커 2개 죽으면 `NOT_ENOUGH_REPLICAS` | acks=all 인데 유실되는 경우는? | ⬜ |
 | 07 | 트랜잭션과 exactly-once | `transactional.id`, `init/begin/commit/abort_transaction`, `isolation.level=read_committed` 가 abort 된 메시지를 숨김, `send_offsets_to_transaction` 으로 consume-transform-produce | abort 한 메시지는 디스크에 있나? consumer 에 보이나? | ⬜ |
@@ -36,3 +36,4 @@
 | 01 | [토픽, 파티션, 오프셋](notes/01-topics.md) | [test_01_topics.py](tests/test_01_topics.py) |
 | 02 | [Producer](notes/02-producer.md) | [test_02_producer.py](tests/test_02_producer.py) |
 | 03 | [Consumer 와 consumer group](notes/03-consumer-groups.md) | [test_03_consumer_groups.py](tests/test_03_consumer_groups.py) |
+| 04 | [오프셋 커밋과 전달 보장](notes/04-commits.md) | [test_04_commits.py](tests/test_04_commits.py) |
