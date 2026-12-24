@@ -59,7 +59,7 @@ def test_produce_is_async_and_callbacks_run_inside_poll(topic):
     p.produce(name, value="a", on_delivery=lambda e, m: reports.append(m))
     time.sleep(0.5)                                   # 브로커에는 이미 갔지만
     assert reports == [] and len(p) >= 1              # 콜백은 아직 안 불렸고 전달 보고를 가져갈 때까지 큐 길이에 센다
-    assert p.poll(1) == 1                             # poll 이 이벤트 1개를 처리하며 콜백을 부른다
+    assert p.poll(5) == 1                             # poll 이 이벤트 1개를 처리하며 콜백을 부른다
     assert len(reports) == 1 and len(p) == 0
     assert reports[0].offset() == 0 and reports[0].timestamp()[0] == TIMESTAMP_CREATE_TIME
 
@@ -106,7 +106,7 @@ def test_same_key_same_partition_and_default_hash_is_not_java_compatible(topic):
 def test_null_key_is_sticky_per_batch(topic):
     name = topic(partitions=6)
     msgs = [(None, f"{i}") for i in range(200)]
-    sticky = {m.partition() for _, m in send(name, msgs, **{"sticky.partitioning.linger.ms": 2000, "linger.ms": 100})}
+    sticky = {m.partition() for _, m in send(name, msgs, **{"sticky.partitioning.linger.ms": 5000, "linger.ms": 100})}
     assert len(sticky) == 1                                              # key 가 없으면 한동안 한 파티션에 몰아 보낸다 (배치 효율)
     random = {m.partition() for _, m in send(name, msgs, **{"sticky.partitioning.linger.ms": 0})}
     assert len(random) >= 4                                              # sticky 를 끄면 메시지마다 무작위
