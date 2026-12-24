@@ -15,3 +15,4 @@
 | 01 | [DAG 기본과 TaskFlow](notes/01-dag-basics.md) | [dags/01_hello.py](dags/01_hello.py) | [test_01_dag_basics.py](tests/test_01_dag_basics.py) |
 | 02 | [스케줄, logical_date, data interval, catchup](notes/02-schedule.md) | [dags/02_schedule.py](dags/02_schedule.py) | [test_02_schedule.py](tests/test_02_schedule.py) |
 | 03 | [실패 처리: retries, 콜백, trigger_rule, Skip, 분기](notes/03-failures.md) | [dags/03_failures.py](dags/03_failures.py) | [test_03_failures.py](tests/test_03_failures.py) |
+| 04 | [Sensor 와 외부 의존성](notes/04-sensors.md) | [dags/04_sensors.py](dags/04_sensors.py) | [test_04_sensors.py](tests/test_04_sensors.py) |
