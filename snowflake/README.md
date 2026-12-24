@@ -18,7 +18,7 @@
 | 00 | [환경: 커넥터, CLI, fakesnow](notes/00-setup.md) | 고정 버전, 계정 없이 `connect()` 가 실패하는 모양(로그인 요청은 HTTP POST), fakesnow 의 두 모드(in-process patch / HTTP 서버), `.env` 로 실 계정 전환 | 계정 없이 무엇까지 되나? | ✅ |
 | 01 | [연결과 세션 컨텍스트](notes/01-connection.md) | `connect()` 파라미터(account/user/database/schema/warehouse/role), `connections.toml` 과 `SNOWFLAKE_HOME`/`SNOWFLAKE_DEFAULT_CONNECTION_NAME`, `USE` 와 `CURRENT_*()`, 3단계 이름 `db.schema.obj`, 따옴표 없는 식별자는 대문자 | 소문자로 만든 테이블을 왜 못 찾나? | ✅ |
 | 02 | [커서와 결과](notes/02-cursor.md) | `execute`/`fetchone`/`fetchmany`/`fetchall`, `description`(type_code/precision/scale), `rowcount`/`sfqid`, 바인딩은 `pyformat`(`%s`) 기본·`qmark` 전환, `executemany`, `execute_string`, `fetch_pandas_all`/`get_result_batches` | `?` 바인딩이 왜 안 먹나? | ✅ |
-| 03 | 데이터 타입 | `NUMBER(38,0)` 이 기본 정수·`INT` 는 별칭, scale 이 있으면 Python `Decimal`, `FLOAT`, `VARCHAR` 길이와 기본 16MB, `TIMESTAMP_NTZ/LTZ/TZ`, `DATE`/`TIME`, `BOOLEAN`, `BINARY`, `::` 와 `TRY_CAST`, `DESCRIBE` vs `information_schema` 의 타입명 | `INT` 열에서 정수가 `Decimal` 로 오는 때는? | 예정 |
+| 03 | [데이터 타입](notes/03-types.md) | `NUMBER(38,0)` 이 기본 정수·`INT` 는 별칭, scale 이 있으면 Python `Decimal`, `FLOAT`, `VARCHAR` 길이와 기본 16MB, `TIMESTAMP_NTZ/LTZ/TZ`, `DATE`/`TIME`, `BOOLEAN`, `BINARY`, `::` 와 `TRY_CAST`, `DESCRIBE` vs `information_schema` 의 타입명 | `INT` 열에서 정수가 `Decimal` 로 오는 때는? | ✅ |
 | 04 | 스테이지와 COPY INTO | 내부 스테이지 세 종류(named `@st`, table `@%t`, user `@~`), `PUT` 과 `auto_compress`, `LIST`, 파일 포맷(CSV/JSON/PARQUET, 명명된 `FILE FORMAT`), `COPY INTO` 의 로드 이력(같은 파일은 다시 안 읽음, `FORCE`), `write_pandas` = PUT+COPY | 같은 파일을 두 번 COPY 하면 몇 행 늘어나나? | 예정 |
 | 05 | 반정형 데이터 | `VARIANT`/`OBJECT`/`ARRAY`, `PARSE_JSON`, `col:a.b[0]` 경로와 `::` 캐스트, `LATERAL FLATTEN`, `OBJECT_CONSTRUCT`/`ARRAY_AGG`/`TO_JSON`, JSON 파일 COPY, `TYPEOF` | 경로 결과는 왜 문자열이 아니라 VARIANT 인가? | 예정 |
 | 06 | Snowflake SQL 방언 | `QUALIFY`, `SELECT * EXCLUDE/RENAME`, `IFF`/`NVL`/`DECODE`, `DATEADD`/`DATEDIFF`/`DATE_TRUNC`/`LAST_DAY`, `LISTAGG`, `ILIKE`, `SAMPLE`, `PIVOT`, `GROUP BY ALL`, window 함수, `TOP` | 표준 SQL 과 어디가 다른가? | 예정 |
@@ -42,3 +42,4 @@
 | 00 | [환경: 커넥터, CLI, fakesnow](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [연결과 세션 컨텍스트](notes/01-connection.md) | [test_01_connection.py](tests/test_01_connection.py) |
 | 02 | [커서와 결과](notes/02-cursor.md) | [test_02_cursor.py](tests/test_02_cursor.py) (fakesnow 서버 + 진짜 커넥터) |
+| 03 | [데이터 타입](notes/03-types.md) | [test_03_types.py](tests/test_03_types.py) (fakesnow 서버) |
