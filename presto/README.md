@@ -19,7 +19,7 @@
 | 02 | [카탈로그, 스키마, 커넥터](notes/02-catalogs.md) | 3단 이름 `catalog.schema.table`, tpch/memory/system/jmx, `information_schema`, `USE`, 카탈로그는 파일(`etc/catalog`)이라 재시작 필요(Trino 의 `CREATE CATALOG` 없음), `system.metadata.catalogs`, 커넥터마다 다른 지원 범위 | 카탈로그를 추가하려면 재시작해야 하나? | ✅ |
 | 03 | [SQL 방언과 타입 시스템](notes/03-sql-types.md) | 암묵적 변환 없음, `decimal` 자릿수/`double`, `varchar(n)` 절단, `timestamp` 는 ms 고정, `legacy_timestamp_with_timezone`, array/map/row + lambda, `UNNEST`, JSON, `approx_distinct`, `GROUPING SETS`, `TRY`, NaN, 중첩 값은 JSON 문자열로 도착 | `'1' + 1` 은 되나? | ✅ |
 | 04 | [Python 클라이언트와 REST 프로토콜](notes/04-client-protocol.md) | DB-API(`prestodb.dbapi`), `execute` 가 `nextUri` 를 끝까지 폴링해 버퍼링, `cursor.stats`, 세션 속성과 `X-Presto-Set-Session`, 파라미터는 `PREPARE/EXECUTE/DEALLOCATE` 3 왕복, 예외(`PrestoUserError` 는 `DatabaseError` 가 아님), `requests` 로 `/v1/statement` 직접 호출, 트랜잭션 | `fetchall` 전에 쿼리는 어디까지 실행되나? | ✅ |
-| 05 | 페더레이션과 pushdown | PostgreSQL 커넥터, predicate/limit pushdown 을 `EXPLAIN` 으로 확인, tpch × PostgreSQL 조인, `INSERT` 쓰기, 타입 매핑 | `WHERE` 는 PostgreSQL 이 거르나 Presto 가 거르나? | ⬜ |
+| 05 | [페더레이션과 pushdown](notes/05-federation.md) | PostgreSQL 커넥터, 어떤 술어가 내려가는지 PostgreSQL 로그(쿼리 id 주석)로 확인, LIMIT/집계/LIKE 는 안 내려감, tpch × PostgreSQL 조인, 타입 매핑(미지원 열은 숨김), CTAS/INSERT 와 DELETE/UPDATE 불가, `allow-drop-table` | `WHERE` 는 PostgreSQL 이 거르나 Presto 가 거르나? | ✅ |
 | 06 | Hive 커넥터와 객체 저장소 | `hive-hadoop2` + HMS + S3(RustFS, `hive.s3.*`), `CREATE SCHEMA WITH (location)`, CTAS(기본 포맷 ORC, `format='PARQUET'`), 파티션 테이블, pyarrow 가 쓴 파일을 `external_location` 으로 읽기, `sync_partition_metadata`, `$path` 숨은 컬럼, managed/external 삭제 차이 | 메타스토어엔 뭐가 있고 S3 엔 뭐가 있나? | ⬜ |
 | 07 | Iceberg 커넥터 | CTAS, `UPDATE/DELETE`(merge-on-read), `$snapshots/$history/$files`, `FOR VERSION AS OF`/`FOR TIMESTAMP AS OF`, 스키마 진화, 숨은 파티션, `rollback_to_snapshot`/`expire_snapshots`, pyiceberg 로 같은 테이블 읽기 | `DELETE` 하면 parquet 을 다시 쓰나? | ⬜ |
 | 08 | Delta Lake 커넥터 (deltalake 주제 연결) | 읽기 전용(Delta Kernel), delta-rs 가 쓴 테이블을 `external_location` 으로 등록 또는 `"$path$"` 스키마로 직접 읽기, `"table@v4"`/`"table@t..."` 타임 트래블, 쓰기는 불가(Trino 와 차이) | Presto 는 Delta 에 쓸 수 있나? | ⬜ |
@@ -39,3 +39,4 @@
 | 02 | [카탈로그, 스키마, 커넥터](notes/02-catalogs.md) | [test_02_catalogs.py](tests/test_02_catalogs.py) |
 | 03 | [SQL 방언과 타입 시스템](notes/03-sql-types.md) | [test_03_sql_types.py](tests/test_03_sql_types.py) |
 | 04 | [Python 클라이언트와 REST 프로토콜](notes/04-client-protocol.md) | [test_04_client_protocol.py](tests/test_04_client_protocol.py) |
+| 05 | [페더레이션과 pushdown](notes/05-federation.md) | [test_05_federation.py](tests/test_05_federation.py) |
