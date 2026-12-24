@@ -123,6 +123,35 @@ services:
       timeout: 3s
       retries: 60
 
+  # 14장 (--profile compare): Trino 484 단일 노드. 같은 HMS/S3/PostgreSQL 을 보며 Presto 와 비교한다.
+  trino-compare:
+    image: trinodb/trino:484
+    container_name: learn-presto-trino
+    hostname: trino-compare
+    profiles: ["compare"]
+    ports:
+      - "127.0.0.1:18093:8080"
+    volumes:
+      - ./etc/trino/config.properties:/etc/trino/config.properties:ro
+      - ./etc/trino/catalog:/etc/trino/catalog:ro
+    environment:
+      LEARN_S3_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
+      LEARN_S3_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
+      LEARN_PG_PASSWORD: ${LEARN_PG_PASSWORD}
+    mem_limit: 4g
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/lib/trino/bin/health-check"]   # 이미지에 grep 이 없다
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
   # Hive Metastore (Thrift, 9083). Hive/Iceberg/Delta 커넥터가 테이블 메타데이터를 여기에 둔다. 백엔드 DB 는 내장 Derby.
   # S3 위치를 검증/생성하려고 HMS 도 S3 에 접근한다: hadoop 배포판에 들어 있는 hadoop-aws + aws sdk 를 classpath 에 올린다.
   hive-metastore:

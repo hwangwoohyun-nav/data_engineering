@@ -27,7 +27,7 @@
 | 10 | [메모리, spill, 리소스 그룹](notes/10-memory-spill-resource-groups.md) | general pool 과 JMX, `query_max_memory_per_node` 초과 오류의 Top Consumers, 시간/CPU 한도, spill 은 경로 config + 풀 임계(0.3 으로 낮춤) 가 전제이고 211MB spill 해도 PagesIndex 때문에 죽음, 리소스 그룹 `global.queue`(1 실행 + 2 큐, 4번째 `QUERY_QUEUE_FULL`), 큐는 `/v1/queryState` 로만 보임 | 큐에 걸린 쿼리는 어떤 상태인가? | ✅ |
 | 11 | [Presto C++ 워커](notes/11-native-worker.md) | `--profile native` 별도 클러스터(18091), coordinator 4줄 설정과 `presto.version` 일치, 워커 Hive 커넥터 이름 `hive`, tpch 는 `column-naming=STANDARD` 필요, `char(n)` 미지원·`varchar(n)` 길이 무시, Java 에서 OOM 나던 DISTINCT/정렬 완주, Hive 쓰기는 Parquet 만, 공유 HMS 로 상호 읽기 | 같은 SQL 이 C++ 워커에서 뭐가 달라지나? | ✅ |
 | 12 | [보안](notes/12-security.md) | `--profile secure`(HTTPS 18092) 의 PASSWORD 인증 + keystore, PBKDF2 비밀번호 파일을 python 으로 생성, 401 과 `SSLError`, principal 규칙 없으면 alice 로그인으로 user=bob 가능, catalog `all/read-only/none` 과 schema `owner`, rules.json/password.db 1초 refresh | 로그인한 사람과 쿼리를 실행하는 user 는 같은가? | ✅ |
-| 13 | 운영: 모니터링, 종료, 장애 | REST `/v1/query`·`/v1/info`·`/v1/node`, `kill_query`, JMX 카탈로그, worker graceful shutdown(`/v1/info/state`), worker 를 죽이면 실행 중인 쿼리는 실패(Presto 엔 장애 허용 실행이 없다) | worker 가 죽으면 실행 중인 쿼리는? | ⬜ |
+| 13 | [운영](notes/13-operations.md) | REST `/v1/info`·`/v1/cluster`·`/v1/node`·`/v1/query`(POST 는 등록만, nextUri 를 따라가야 제출), jmx 카탈로그(`QueryManager` 는 coordinator 만), 워커 `PUT /v1/info/state SHUTTING_DOWN` → 실행 쿼리 완료 후 grace-period 뒤 exit 0, `docker kill` → max-error-duration 재시도 뒤 `TOO_MANY_REQUESTS_FAILED`, `/v1/node/failed` | 워커를 내리면 돌던 쿼리는 어떻게 되나? | ✅ |
 | 14 | Trino 와 비교 | 같은 SQL 을 `trinodb/trino:484` 단일 노드에 던져 차이 확인: 헤더(`X-Presto-*` vs `X-Trino-*`), 클라이언트 패키지, 함수/타입/타임스탬프, 동적 카탈로그, DML/Delta 쓰기, 장애 허용 실행, `version()` | 둘 중 하나를 고를 때 무엇을 봐야 하나? | ⬜ |
 
 ## 노트
@@ -47,3 +47,4 @@
 | 10 | [메모리, spill, 리소스 그룹](notes/10-memory-spill-resource-groups.md) | [test_10_memory_spill_resource_groups.py](tests/test_10_memory_spill_resource_groups.py) |
 | 11 | [Presto C++ 워커](notes/11-native-worker.md) | [test_11_native_worker.py](tests/test_11_native_worker.py) |
 | 12 | [보안](notes/12-security.md) | [test_12_security.py](tests/test_12_security.py) |
+| 13 | [운영](notes/13-operations.md) | [test_13_operations.py](tests/test_13_operations.py) |

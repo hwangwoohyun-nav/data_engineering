@@ -111,6 +111,7 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - native 프로필은 별도 coordinator(`127.0.0.1:18091`, `etc/native-coordinator/`) + C++ 워커(`etc/native-worker/`, 커넥터 이름 `hive`, S3 키는 `${AWS_S3_ACCESS_KEY}` 환경 변수) 다. 워커의 `presto.version` 은 coordinator 버전 문자열과 같아야 하고, coordinator 의 tpch 카탈로그는 `tpch.column-naming=STANDARD`(열 이름 `l_extendedprice`) 다. Hive 쓰기는 Parquet 만 된다.
 - secure 프로필(`etc/secure-coordinator/`, HTTPS `127.0.0.1:18092`) 은 `scripts/make-secure-files.sh` 가 `.presto/secure/` 에 만든 keystore·PBKDF2 `password.db`·`rules.json` 복사본을 마운트한다. 테스트는 `conftest.secure_connect()` 로 붙고 rules.json/password.db 를 고쳤다가 되돌린다 (refresh 1초).
 - 10장 리소스 그룹(`etc/resource-groups.json`, source `learn-queue` → `global.queue` 1 실행/2 큐) 과 spill 설정(`experimental.spiller-spill-path`, 풀 임계 0.3) 이 기본 클러스터에 들어 있다. 큐 상태는 `/v1/queryState` 로 본다.
+- 13장은 워커를 우아하게 내리고(`shutdown.grace-period=10s`) `docker kill` 한다(coordinator `query.remote-task.max-error-duration=30s`). 끝나면 `docker compose up -d presto-worker` 로 되살리고 `system.runtime.nodes` 가 2 active 가 될 때까지 기다린다. 테스트 도중 compose 파일을 고치면 `up -d` 가 의존 컨테이너까지 재생성한다.
 - 스키마/테이블은 `tests/conftest.py` 의 `unique()` 로 `learn_<prefix>_<uuid>` 이름을 만들고 테스트가 끝나면 지운다. 로컬 산출물은 `presto/.presto/`(gitignore) 에 둔다.
 
 ## trino
