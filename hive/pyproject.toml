@@ -12,6 +12,7 @@ dependencies = [
     "psycopg[binary]==3.3.11", # 메타스토어 백엔드 PostgreSQL 을 직접 들여다본다 (10장)
     "pyarrow==27.0.0",         # ORC/Parquet 파일을 Hive 없이 읽어 본다 (02장)
     "pytest==9.0.2",
+    "pyiceberg[hive,pyarrow]==0.12.0",
 ]
 
 [tool.pytest.ini_options]

@@ -121,6 +121,7 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - ACID 는 공식 이미지 기본이 꺼져 있어 compose `SERVICE_OPTS` 와 `etc/hive-site.local.xml` 에서 `DbTxnManager`/`hive.support.concurrency=true`/compactor 를 켜 두었다. 설정을 바꾸면 `docker compose up -d` 또는 `scripts/hive-local.sh down && up`.
 - impyla 는 `cursor()` 마다 새 HS2 세션을 연다. `SET`/`USE` 가 다른 cursor 에 안 보이므로 `conftest.run()`/`cur` 는 연결당 cursor 하나(`session_cursor`)를 재사용한다. 테스트 안에서 `conn.cursor()` 를 직접 만들지 않는다.
 - 클라이언트는 impyla(`auth_mechanism="PLAIN"`, 비밀번호는 빈 문자열이면 거부되므로 아무 문자열). 모듈마다 `learn_NN_<uuid>` DB 를 만들고 CASCADE 로 지운다 (`db` 픽스처). `conn` 은 테스트마다 새 HS2 세션(SET 이 새지 않게).
+- compose 는 `.hive/data` 를 `/opt/hive/data` 와 호스트 절대 경로(`${PWD}/.hive/data`) 두 곳에 마운트한다 (11장 pyiceberg 가 같은 `file:` 경로를 읽도록). 그래서 `docker compose` 는 반드시 `hive/` 에서 실행한다.
 - 웨어하우스는 로컬 파일시스템 `.hive/data/warehouse`. Location 문자열은 `conftest.host_path()` 로 호스트 경로로 바꿔 파일을 본다. `LOAD DATA LOCAL` 용 파일은 `.hive/data/staging` 에 두고 HS2 가 보는 경로는 `hs2_path()` (docker 모드 `/opt/hive/data/staging`).
 
 ## starrocks
