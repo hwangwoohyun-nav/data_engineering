@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: cfg_project
+    description: "아무 설정 없음 → dbt_project.yml 의 09_config: +materialized: table"
+  - name: cfg_yml
+    description: "yml config 가 project 설정을 덮어쓴다"
+    config:
+      materialized: view
+  - name: cfg_file
+    description: "모델 파일의 config() 가 yml 을 덮어쓴다"
+    config:
+      materialized: view
+      meta:
+        owner: analytics     # project 의 +meta 를 덮어쓴다
+  - name: cfg_schema
+    description: "custom schema + alias. target 객체 값도 같이 본다"
+  - name: uses_alias
+    description: "ref 는 모델 이름으로 하고, 실제 relation 은 alias 로 풀린다"

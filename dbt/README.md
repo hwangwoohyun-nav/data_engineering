@@ -35,7 +35,7 @@ dbt/
 | 06 | [Jinja, macro, 패키지](notes/06-jinja.md) | `{{ }}`/`{% %}`, `var()`/`env_var()`, 매크로 정의·호출, `run_query`/`execute`, `adapter.dispatch`, `dbt deps` 와 `packages.yml` (dbt_utils) | Jinja 는 언제 평가되나 (parse vs run)? | ✅ |
 | 07 | [DAG 선택과 state](notes/07-selection.md) | `dbt ls`, `--select`/`--exclude`, 그래프 연산자 (`+`, `n+`, `@`), tag/path/config 셀렉터, `state:modified` 와 `--defer` (slim CI), 실행 순서와 `threads` | 바뀐 모델과 그 하류만 돌리려면? | ✅ |
 | 08 | [snapshot (SCD Type 2)](notes/08-snapshots.md) | timestamp/check 전략, `dbt_valid_from`/`dbt_valid_to`/`dbt_scd_id`, `hard_deletes`, 스냅샷을 incremental 로 흉내 내지 않는 이유 | 원본 행이 바뀌면 옛 값은 어디 남나? | ✅ |
-| 09 | 설정 계층과 환경 | `dbt_project.yml` vs 속성 yml vs `config()` 우선순위, target (dev/prod), `generate_schema_name`/`alias`, `vars`, `env_var` 로 비밀, profiles 분리 | 같은 모델이 dev 와 prod 에서 다른 스키마에 가려면? | ⬜ |
+| 09 | [설정 계층과 환경](notes/09-config.md) | `dbt_project.yml` vs 속성 yml vs `config()` 우선순위, target (dev/prod), `generate_schema_name`/`alias`, `vars`, `env_var` 로 비밀, profiles 분리 | 같은 모델이 dev 와 prod 에서 다른 스키마에 가려면? | ✅ |
 | 10 | hooks, operations, 아티팩트 | pre/post-hook, on-run-start/end, `run-operation`, `manifest.json`/`run_results.json` 구조, `dbt retry` | 실행 결과를 프로그램이 어떻게 읽나? | ⬜ |
 | 11 | model contracts 와 versions | `contract: enforced`, `data_type`/constraints, model `versions`/`latest_version`, `deprecation_date`, `access`/`groups` | 열 타입이 바뀌면 누가 언제 막나? | ⬜ |
 | 12 | 문서와 메타데이터 | `description`/doc 블록, `dbt docs generate`, `catalog.json`, exposures, `meta`, `persist_docs` | 문서가 코드와 어긋나지 않게 하려면? | ⬜ |
@@ -56,3 +56,4 @@ dbt/
 | 06 | [Jinja, macro, 패키지](notes/06-jinja.md) | [test_06_jinja.py](tests/test_06_jinja.py) |
 | 07 | [DAG 선택과 state](notes/07-selection.md) | [test_07_selection.py](tests/test_07_selection.py) |
 | 08 | [snapshot (SCD Type 2)](notes/08-snapshots.md) | [test_08_snapshots.py](tests/test_08_snapshots.py) |
+| 09 | [설정 계층과 환경](notes/09-config.md) | [test_09_config.py](tests/test_09_config.py) |

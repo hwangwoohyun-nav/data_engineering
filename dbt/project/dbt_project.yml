@@ -24,3 +24,7 @@ models:
     +materialized: view
     04_tests:
       +tags: ["core"]       # 07장 tag 셀렉터
+    09_config:
+      +materialized: table  # 09장: 폴더 단위 기본값. yml/모델 파일이 덮어쓴다
+      +meta:
+        owner: data-eng

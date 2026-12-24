@@ -7,6 +7,11 @@ learn_dbt:
       type: duckdb
       path: "{{ env_var('LEARN_DBT_DB', 'learn.duckdb') }}"
       threads: 1
+    prod:                    # 09장: 커스텀 스키마 규칙이 target 에 따라 달라지는 것을 본다
+      type: duckdb
+      path: "{{ env_var('LEARN_DBT_DB', 'learn.duckdb') }}"
+      schema: prod
+      threads: 2
     ci:                      # 07장 slim CI: 같은 DB 파일, 다른 스키마
       type: duckdb
       path: "{{ env_var('LEARN_DBT_DB', 'learn.duckdb') }}"
