@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: top
+data: {where: top}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: top-second-doc
+data: {where: top}

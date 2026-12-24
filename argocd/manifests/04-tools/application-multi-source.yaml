@@ -1,0 +1,20 @@
+# 다중 소스: 차트는 CHART_REPO 에서, values 는 VALUES_REPO 에서 (ref 이름으로 참조)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: learn-04-multi
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: DEST_NS
+  sources:
+    - repoURL: CHART_REPO
+      path: helm/mychart
+      helm:
+        releaseName: multi
+        valueFiles:
+          - $values/env/dev-values.yaml     # ref 소스의 파일 (차트 디렉터리 밖이라 일반 valueFiles 로는 못 쓴다)
+    - repoURL: VALUES_REPO
+      ref: values                           # 매니페스트를 만들지 않고 파일만 제공하는 소스

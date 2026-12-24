@@ -1,0 +1,3 @@
+# 차트와 다른 저장소에 두는 values (다중 소스의 $values 참조용)
+replicaCount: 2
+greeting: from-values-repo
