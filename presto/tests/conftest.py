@@ -94,3 +94,20 @@ def conn(presto_conn):
     c = connect()
     yield c
     c.close()
+
+
+NATIVE_PORT = int(os.environ.get("LEARN_PRESTO_NATIVE_PORT", "18091"))
+
+
+@pytest.fixture(scope="session")
+def native_conn(env):
+    """11장: `docker compose --profile native` 로 띄운 Presto C++ 워커 클러스터(coordinator 18091). 없으면 skip."""
+    try:
+        info = requests.get(f"http://{HOST}:{NATIVE_PORT}/v1/info", headers={"X-Presto-User": "learn"}, timeout=3).json()
+    except requests.RequestException:
+        pytest.skip("native cluster not running (docker compose --profile native up -d)")
+    if info.get("starting"):
+        pytest.skip("native coordinator still starting")
+    conn = prestodb.dbapi.connect(host=HOST, port=NATIVE_PORT, user="learn")
+    wait_for(lambda: len(run(conn, "SELECT * FROM system.runtime.nodes WHERE state = 'active' AND NOT coordinator")) >= 1, 120, 2, "native worker")
+    return conn

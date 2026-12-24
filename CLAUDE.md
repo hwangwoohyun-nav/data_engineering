@@ -108,6 +108,8 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 설정 파일은 `etc/`(coordinator/worker 의 config.properties, 공용 jvm.config/node.properties, catalog/). Hive 커넥터 이름은 `hive-hadoop2`, S3 설정은 `hive.s3.*`, coordinator 엔 `discovery-server.enabled=true` 가 필요하다 (Trino 와 다른 점). 카탈로그를 바꾸면 `docker compose restart presto presto-worker`.
 - HMS(`apache/hive:standalone-metastore-4.2.1`) 가 S3 location 을 만들려면 AWS SDK v2 번들 jar 가 필요하다. `scripts/fetch-hms-jars.sh` 로 `.presto/jars/` 에 받아 compose 가 마운트한다 (없으면 `CREATE SCHEMA` 가 `Socket is closed by peer`). HMS 는 내장 Derby 라 메타데이터는 `"t$properties"` 로 본다.
 - 11장(Presto C++ 워커)은 `--profile native`, 12장(비밀번호 인증)은 `--profile secure`, 14장(Trino 비교)은 `--profile compare` 로 추가 컨테이너를 띄운다. 해당 서비스가 없으면 그 장만 skip.
+- native 프로필은 별도 coordinator(`127.0.0.1:18091`, `etc/native-coordinator/`) + C++ 워커(`etc/native-worker/`, 커넥터 이름 `hive`, S3 키는 `${AWS_S3_ACCESS_KEY}` 환경 변수) 다. 워커의 `presto.version` 은 coordinator 버전 문자열과 같아야 하고, coordinator 의 tpch 카탈로그는 `tpch.column-naming=STANDARD`(열 이름 `l_extendedprice`) 다. Hive 쓰기는 Parquet 만 된다.
+- 10장 리소스 그룹(`etc/resource-groups.json`, source `learn-queue` → `global.queue` 1 실행/2 큐) 과 spill 설정(`experimental.spiller-spill-path`, 풀 임계 0.3) 이 기본 클러스터에 들어 있다. 큐 상태는 `/v1/queryState` 로 본다.
 - 스키마/테이블은 `tests/conftest.py` 의 `unique()` 로 `learn_<prefix>_<uuid>` 이름을 만들고 테스트가 끝나면 지운다. 로컬 산출물은 `presto/.presto/`(gitignore) 에 둔다.
 
 ## hadoop

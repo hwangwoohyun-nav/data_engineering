@@ -57,6 +57,46 @@ services:
       presto:
         condition: service_healthy
 
+  # 11장 (--profile native): Presto C++(Prestissimo) 워커 클러스터. Java 워커와 한 클러스터에 못 섞으므로 coordinator 를 따로 둔다.
+  presto-native:
+    image: prestodb/presto:0.300
+    container_name: learn-presto-native
+    hostname: presto-native
+    profiles: ["native"]
+    ports:
+      - "127.0.0.1:18091:8080"
+    volumes:
+      - ./etc/native-coordinator/config.properties:/opt/presto-server/etc/config.properties:ro
+      - ./etc/native-coordinator/catalog:/opt/presto-server/etc/catalog:ro
+      - ./etc/jvm.config:/opt/presto-server/etc/jvm.config:ro
+      - ./etc/node.properties:/opt/presto-server/etc/node.properties:ro
+    environment:
+      LEARN_S3_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
+      LEARN_S3_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
+    mem_limit: 4g
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/v1/info | grep -q '\"starting\":false'"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+  presto-native-worker:
+    image: prestodb/presto-native:0.300
+    container_name: learn-presto-native-worker
+    hostname: presto-native-worker
+    profiles: ["native"]
+    volumes:
+      - ./etc/native-worker:/opt/presto-server/etc:ro
+    environment:
+      AWS_S3_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
+      AWS_S3_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
+    mem_limit: 6g
+    depends_on:
+      presto-native:
+        condition: service_healthy
+
   # Hive Metastore (Thrift, 9083). Hive/Iceberg/Delta 커넥터가 테이블 메타데이터를 여기에 둔다. 백엔드 DB 는 내장 Derby.
   # S3 위치를 검증/생성하려고 HMS 도 S3 에 접근한다: hadoop 배포판에 들어 있는 hadoop-aws + aws sdk 를 classpath 에 올린다.
   hive-metastore:
