@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: customers
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+  - name: orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('customers')
+              field: customer_id
+      - name: amount
+        data_tests:
+          - positive              # tests/generic/test_positive.sql 의 커스텀 generic test
+      - name: status
+        data_tests:
+          - accepted_values:
+              values: ['paid', 'refunded']     # 'pending' 1행이 걸린다 → 아래 설정으로 warn
+              config:
+                warn_if: ">0"
+                error_if: ">2"
+                store_failures: true
+  - name: order_summary
+    columns:
+      - name: customer_id
+        data_tests: [unique]
