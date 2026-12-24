@@ -22,3 +22,4 @@
 | 08 | [DAG 구조화: TaskGroup / default_args / Params](notes/08-structure.md) | [dags/08_structure.py](dags/08_structure.py) | [test_08_structure.py](tests/test_08_structure.py) |
 | 09 | [실행 구조: executor / pool / 동시성](notes/09-concurrency.md) | [dags/09_concurrency.py](dags/09_concurrency.py) | [test_09_concurrency.py](tests/test_09_concurrency.py) |
 | 10 | [KubernetesPodOperator](notes/10-kubernetes-pod.md) | [dags/10_kubernetes_pod.py](dags/10_kubernetes_pod.py) | [test_10_kubernetes_pod.py](tests/test_10_kubernetes_pod.py) (kind 필요, 없으면 skip) |
+| 11 | [Deferrable 연산자와 triggerer](notes/11-deferrable.md) | [dags/11_deferrable.py](dags/11_deferrable.py) | [test_11_deferrable.py](tests/test_11_deferrable.py) |

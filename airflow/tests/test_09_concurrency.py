@@ -2,7 +2,6 @@
 각 태스크는 시작/종료 시각을 파일로 남기고, 테스트는 그 겹침으로 '동시에 몇 개가 돌았나' 를 계산한다."""
 import json
 import os
-import socket
 import subprocess
 import time
 from pathlib import Path
@@ -11,7 +10,7 @@ import pytest
 from airflow import settings
 from airflow.models import DagBag, DagRun
 
-from conftest import DAGS
+from conftest import DAGS, start_airflow_stack
 
 DAG_IDS = ["pool_limited", "no_pool", "priority", "dag_serial", "one_run_at_a_time"]
 POOLS = {"learn_pool": 2, "learn_serial": 1}
@@ -51,38 +50,9 @@ def max_concurrency(rows):
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    """스케줄러 스택을 띄운다. 8080 은 이 머신에서 다른 서비스가 쓰므로 빈 포트를 잡아 실행 API URL 을 지정한다."""
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    env = {**os.environ,
-           "AIRFLOW__CORE__EXECUTION_API_SERVER_URL": f"http://localhost:{port}/execution/",
-           "AIRFLOW__API__PORT": str(port), "AIRFLOW__API__BASE_URL": f"http://localhost:{port}",
-           "AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL": "5"}
-    logs = tmp_path_factory.mktemp("logs")
-    for name, slots in POOLS.items():
-        cli(env, "pools", "set", name, str(slots), "learn")
-    procs = {name: subprocess.Popen(["airflow", *cmd], env=env, stdout=open(logs / f"{name}.log", "w"), stderr=subprocess.STDOUT)
-             for name, cmd in {"api": ["api-server", "--port", str(port)], "dagproc": ["dag-processor"], "sched": ["scheduler"]}.items()}
-    try:
-        wait_for(lambda: subprocess.run(["curl", "-sf", f"http://localhost:{port}/api/v2/version"], capture_output=True).returncode == 0,
-                 60, "api-server 기동")
-        wait_for(lambda: all(d in cli(env, "dags", "list", "-o", "plain") for d in DAG_IDS), 60, "DAG 등록")
-        for d in DAG_IDS:
-            cli(env, "dags", "unpause", d)
-        yield env
-    finally:
-        for p in procs.values():
-            p.terminate()
-        for p in procs.values():
-            try:
-                p.wait(timeout=20)
-            except subprocess.TimeoutExpired:
-                p.kill()
-        for d in DAG_IDS:
-            subprocess.run(["airflow", "dags", "pause", d], capture_output=True, env=env)
-        for name in POOLS:
-            subprocess.run(["airflow", "pools", "delete", name], capture_output=True, env=env)
+    env, _, stop = start_airflow_stack(["api", "dagproc", "sched"], tmp_path_factory.mktemp("logs"), pools=POOLS, dag_ids=DAG_IDS)
+    yield env
+    stop()
 
 
 @pytest.fixture(scope="module")
