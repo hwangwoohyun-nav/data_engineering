@@ -1,0 +1,17 @@
+[project]
+name = "learn-snowflake"
+version = "0.1.0"
+description = "Snowflake 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+dependencies = [
+    "snowflake-connector-python[pandas]==4.8.1",
+    "snowflake-snowpark-python[pandas]==1.60.0",
+    "dbt-snowflake==1.12.6",
+    "fakesnow[server]==0.14.2",
+    "python-dotenv==1.2.4",
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

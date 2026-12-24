@@ -85,3 +85,9 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - terraform 1.17.3 바이너리(`~/.local/bin/terraform`, README 설치 방법) 를 subprocess 로 돌린다. 없으면 전체 skip. 실습 HCL 은 `configs/NN-제목/`, 테스트는 그 폴더를 `tmp_path` 로 복사해(`workdir` 픽스처, 모듈 스코프) init/plan/apply 하고 결과는 `show -json`/`output -json` 으로 assert 한다. state/`.terraform/` 은 레포에 남기지 않는다.
 - 프로바이더 플러그인은 `terraform/.terraform.d/plugin-cache`(gitignore, `TF_PLUGIN_CACHE_DIR`) 에 캐시한다. 캐시가 먹으려면 `configs/*/.terraform.lock.hcl` 이 있어야 하므로 새 config 를 만들면 그 폴더에서 `terraform init -backend=false` 로 lock 파일을 만들어 커밋한다.
 - 08장 Docker 프로바이더는 로컬 docker, 09장은 kind `kind-learn`(네임스페이스 `learn-tf-09`), 07/11/13장은 LocalStack(`localstack/localstack`, 테스트가 띄우고 내린다, 포트 `127.0.0.1:14566`) 이 없으면 skip. 실제 클라우드 자격 증명은 쓰지 않는다 (`AWS_*` 는 테스트 환경에서 더미로 덮는다).
+
+## snowflake
+- 실 계정 없이 진행한다. 클라이언트(커넥터 4.8.1/Snowpark/CLI/dbt-snowflake)는 진짜, 서버는 fakesnow(DuckDB). `tests/conftest.py` 의 `fake`(모듈 스코프 `fakesnow.patch()`) → `conn`/`cur`(모듈 전용 DB `LEARN_NN.PUBLIC`, 모듈 안 테스트는 상태 공유). patch 는 모듈 스코프다: 09~11장은 진짜 커넥터로 `fakesnow_server` 픽스처(HTTP 서버)에 붙어야 하므로 세션 스코프로 올리지 않는다.
+- 12장(실 계정)은 `.env`(`.env.example` 참고) 의 `SNOWFLAKE_ACCOUNT/USER/PASSWORD` 가 없으면 skip (운영 계정에 절대 돌리지 않는다). Snowflake CLI 는 `uv tool install snowflake-cli==3.36.0` 으로 따로 설치한다 (`snow` 가 PATH 에 없으면 CLI 장 skip).
+- fakesnow 는 Snowflake 보다 관대하고 일부가 빠져 있다(웨어하우스, Time Travel, Stream/Task, RBAC, qmark 바인딩, `NUMBER(38,0)` 은 BIGINT). 노트에는 공식 문서와 대조한 것만 쓰고, fakesnow 고유 동작은 "fakesnow 기준" 이라고 표시한다.
+- 로컬 산출물은 `snowflake/.snowflake/`(gitignore) 에 둔다.

@@ -1,0 +1,2 @@
+# 로컬 산출물: fakesnow 영속 DB, CLI config.toml, dbt target 등
+.snowflake/
