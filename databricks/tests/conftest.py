@@ -121,3 +121,53 @@ def mock_ws(clean_env):
 
 
 FAST = dict(retry_timeout_seconds=1, http_timeout_seconds=2)   # 가짜 호스트에 쓸 때 Config() 가 오래 멈추지 않게 (00장)
+
+
+# ---- Unity Catalog OSS 서버 (03~04장): docker 로 띄우고 호스트 디렉터리를 /data 로 공유한다 ----
+import time
+import uuid
+
+import requests
+
+UC_IMAGE = "unitycatalog/unitycatalog:v0.8.0"
+
+
+class UCServer:
+    def __init__(self, data_dir: Path):
+        self.data_dir = data_dir
+        self.name = f"learn-uc-{uuid.uuid4().hex[:8]}"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        data_dir.chmod(0o777)                                   # 컨테이너 안 사용자가 쓸 수 있게
+        subprocess.run(["docker", "run", "-d", "--name", self.name, "-p", "127.0.0.1:0:8080",
+                        "-v", f"{data_dir}:/data", UC_IMAGE], check=True, capture_output=True)
+        port = subprocess.run(["docker", "port", self.name, "8080/tcp"], capture_output=True, text=True, check=True).stdout.strip().rsplit(":", 1)[1]
+        self.host = f"http://127.0.0.1:{port}"
+        self.api = f"{self.host}/api/2.1/unity-catalog"
+        for _ in range(90):
+            try:
+                if requests.get(f"{self.api}/catalogs", timeout=2).ok:
+                    break
+            except requests.RequestException:
+                pass
+            time.sleep(1)
+        else:
+            raise RuntimeError("UC 서버가 뜨지 않았다")
+
+    def call(self, method, path, **kw):
+        r = requests.request(method, self.api + path, timeout=30, **kw)
+        try:
+            return r.status_code, r.json()
+        except ValueError:
+            return r.status_code, r.text
+
+    def close(self):
+        subprocess.run(["docker", "rm", "-f", self.name], capture_output=True)
+
+
+@pytest.fixture(scope="module")
+def uc(tmp_path_factory):
+    if not docker_available():
+        pytest.skip("docker 없음 (Unity Catalog OSS 서버 필요)")
+    server = UCServer(tmp_path_factory.mktemp("uc-data"))
+    yield server
+    server.close()
