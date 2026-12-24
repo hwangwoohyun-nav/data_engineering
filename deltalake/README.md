@@ -15,7 +15,7 @@ Delta Lake 테이블 포맷을 Spark 없이 Python `deltalake`(delta-rs) 로 배
 | 02 | [체크포인트와 로그 정리](notes/02-checkpoint.md) | `_last_checkpoint`, parquet 체크포인트, `create_checkpoint`, `cleanup_metadata`, `compact_logs` | 버전 10,000 이면 로그 10,000 개를 읽나? | ✅ |
 | 03 | [동시 쓰기와 낙관적 동시성 제어](notes/03-concurrency.md) | 두 writer 의 충돌(`CommitFailedError`), 재시도, append/overwrite/delete 조합별 충돌 여부 | 두 프로세스가 같은 버전을 쓰면? | ✅ |
 | 04 | [파티션과 data skipping](notes/04-partition-skipping.md) | `partition_by`, `partitionValues`, 파티션 필터, `add.stats` 로 파일 건너뛰기, 파티션 과다 함정 | 필터가 있으면 parquet 을 몇 개 여나? | ✅ |
-| 05 | 스키마 진화와 제약 | `schema_mode="merge"/"overwrite"`, 타입 승격, `alter.add_columns`, `alter.add_constraint`, 열 이름 바꾸기(column mapping) | 열을 추가하면 옛 파일은? | ⬜ |
+| 05 | [스키마 진화와 제약](notes/05-schema-evolution.md) | `schema_mode="merge"/"overwrite"`, 타입 승격, `alter.add_columns`, `alter.add_constraint`, 열 이름 바꾸기(column mapping) | 열을 추가하면 옛 파일은? | ✅ |
 | 06 | UPDATE / DELETE / MERGE | `update`, `delete(predicate)`, `merge` upsert·SCD2, copy-on-write 가 다시 쓰는 파일 수 | 한 행을 지우면 몇 바이트를 다시 쓰나? | ⬜ |
 | 07 | Deletion Vector | `delta.enableDeletionVectors`, 삭제 시 파일 재작성 대신 DV 파일, 읽기 비용, protocol feature | DV 가 켜지면 06 의 답이 어떻게 바뀌나? | ⬜ |
 | 08 | 조건부 overwrite 와 멱등 쓰기 | `predicate`(replaceWhere) overwrite, `commit_properties`/app transaction 으로 재실행 안전, 파티션 단위 재적재 | 같은 배치를 두 번 돌리면? | ⬜ |
@@ -34,3 +34,4 @@ Delta Lake 테이블 포맷을 Spark 없이 Python `deltalake`(delta-rs) 로 배
 | 02 | [체크포인트와 로그 정리](notes/02-checkpoint.md) | [test_02_checkpoint.py](tests/test_02_checkpoint.py) |
 | 03 | [동시 쓰기와 낙관적 동시성 제어](notes/03-concurrency.md) | [test_03_concurrency.py](tests/test_03_concurrency.py) |
 | 04 | [파티션과 data skipping](notes/04-partition-skipping.md) | [test_04_partition_skipping.py](tests/test_04_partition_skipping.py) |
+| 05 | [스키마 진화와 제약](notes/05-schema-evolution.md) | [test_05_schema_evolution.py](tests/test_05_schema_evolution.py) |
