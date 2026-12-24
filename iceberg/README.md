@@ -22,7 +22,7 @@
 | 03 | [스키마 진화와 열 ID](notes/03-schema-evolution.md) | `update_schema` add/rename/drop/update/move, 열 ID 로 옛 parquet 읽기(이름 바꿔도 그대로), 타입 승격 허용/거부, `union_by_name` | 열 이름을 바꾸면 parquet 을 다시 쓰나? | ✅ |
 | 04 | [파티셔닝과 hidden partitioning](notes/04-partitioning.md) | `PartitionSpec` transform(identity/bucket/truncate/day/month/year/hour), 파티션 열을 데이터에 두지 않음, 쓰기 시 파일 분배, 필터 → `plan_files` 수 | `ts >= '2026-01-02'` 필터가 day 파티션을 자동으로 쓰나? | ✅ |
 | 05 | [파티션 진화](notes/05-partition-evolution.md) | `update_spec` add/remove field, 옛 파일은 옛 spec 그대로, 두 spec 혼재 스캔, `partitions` 메타데이터 테이블 | 파티션을 바꾸면 기존 데이터를 다시 쓰나? | ✅ |
-| 06 | [통계, data skipping, 정렬](notes/06-stats-skipping.md) | manifest 의 열 lower/upper bound·null count, `plan_files` 로 파일 건너뛰기, `write.metadata.metrics.*`, sort order | 파티션이 없어도 파일을 건너뛰나? | ⬜ |
+| 06 | [통계, data skipping, 정렬](notes/06-stats-skipping.md) | manifest 의 열 lower/upper bound·null count, `plan_files` 로 파일 건너뛰기, `write.metadata.metrics.*`, sort order | 파티션이 없어도 파일을 건너뛰나? | ✅ |
 | 07 | [쓰기: append / overwrite / delete / upsert](notes/07-writes.md) | copy-on-write, `overwrite(filter)`, `dynamic_partition_overwrite`, `delete(filter)` 파일 단위 vs 행 단위 비용, `upsert` 결과 | 한 행을 지우면 몇 바이트를 다시 쓰나? | ⬜ |
 | 08 | [트랜잭션과 낙관적 동시성](notes/08-concurrency.md) | `transaction()` 으로 여러 작업을 한 스냅샷에, 두 `Table` 객체의 동시 커밋 → `CommitFailedException`, `refresh` 후 재시도, 오래된 객체의 읽기 | 두 프로세스가 같은 테이블에 동시에 append 하면? | ⬜ |
 | 09 | [스냅샷 관리: expire, tag/branch, rollback](notes/09-snapshot-management.md) | `maintenance.expire_snapshots`, 만료 뒤 데이터 파일/manifest 삭제 여부, `manage_snapshots` tag/branch, `use_ref`, `rollback_to_snapshot`, `write.metadata.*` 정리 속성 | expire 하면 데이터 파일도 지워지나? | ⬜ |
@@ -41,3 +41,4 @@
 | 03 | [스키마 진화와 열 ID](notes/03-schema-evolution.md) | [test_03_schema_evolution.py](tests/test_03_schema_evolution.py) |
 | 04 | [파티셔닝과 hidden partitioning](notes/04-partitioning.md) | [test_04_partitioning.py](tests/test_04_partitioning.py) |
 | 05 | [파티션 진화](notes/05-partition-evolution.md) | [test_05_partition_evolution.py](tests/test_05_partition_evolution.py) |
+| 06 | [통계, data skipping, 정렬](notes/06-stats-skipping.md) | [test_06_stats_skipping.py](tests/test_06_stats_skipping.py) |
