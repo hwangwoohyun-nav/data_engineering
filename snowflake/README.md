@@ -22,7 +22,7 @@
 | 04 | [스테이지와 COPY INTO](notes/04-stages-copy.md) | 내부 스테이지 세 종류(named `@st`, table `@%t`, user `@~`), `PUT` 과 `auto_compress`, `LIST`, 파일 포맷(CSV/JSON/PARQUET, 명명된 `FILE FORMAT`), `COPY INTO` 의 로드 이력(같은 파일은 다시 안 읽음, `FORCE`), `write_pandas` = PUT+COPY | 같은 파일을 두 번 COPY 하면 몇 행 늘어나나? | ✅ |
 | 05 | [반정형 데이터](notes/05-semi-structured.md) | `VARIANT`/`OBJECT`/`ARRAY`, `PARSE_JSON`, `col:a.b[0]` 경로와 `::` 캐스트, `LATERAL FLATTEN`, `OBJECT_CONSTRUCT`/`ARRAY_AGG`/`TO_JSON`, JSON 파일 COPY, `TYPEOF` | 경로 결과는 왜 문자열이 아니라 VARIANT 인가? | ✅ |
 | 06 | [Snowflake SQL 방언](notes/06-sql-dialect.md) | `QUALIFY`, `SELECT * EXCLUDE/RENAME`, `IFF`/`NVL`/`DECODE`, `DATEADD`/`DATEDIFF`/`DATE_TRUNC`/`LAST_DAY`, `LISTAGG`, `ILIKE`, `SAMPLE`, `PIVOT`, `GROUP BY ALL`, window 함수, `TOP` | 표준 SQL 과 어디가 다른가? | ✅ |
-| 07 | 테이블 종류와 메타데이터 | permanent/transient/temporary 와 `table_type`, CTAS, `CREATE OR REPLACE`/`IF NOT EXISTS`, `CLONE`(복제 뒤 독립), `ALTER TABLE` add/drop/rename, `COMMENT`, `DESCRIBE`/`SHOW`/`information_schema`, VIEW, SQL UDF | temporary 테이블은 다른 연결에서 보이나? | 예정 |
+| 07 | [테이블 종류와 메타데이터](notes/07-tables-metadata.md) | permanent/transient/temporary 와 `table_type`, CTAS, `CREATE OR REPLACE`/`IF NOT EXISTS`, `CLONE`(복제 뒤 독립), `ALTER TABLE` add/drop/rename, `COMMENT`, `DESCRIBE`/`SHOW`/`information_schema`, VIEW, SQL UDF | temporary 테이블은 다른 연결에서 보이나? | ✅ |
 | 08 | DML 과 트랜잭션 | `INSERT`/`UPDATE`/`DELETE`/`MERGE`(matched/not matched/delete), `TRUNCATE`, autocommit 기본 on, `BEGIN`/`COMMIT`/`ROLLBACK`, `conn.autocommit(False)` + `commit()`/`rollback()`, 다른 연결에서 보이는 시점 | MERGE 는 몇 행을 바꿨다고 알려주나? | 예정 |
 | 09 | Snowpark DataFrame API | `Session.builder`, 지연 평가와 `.queries`(DataFrame → SQL), `table`/`select`/`filter`/`join`/`group_by`, `collect`/`to_pandas`/`count`, `write.save_as_table`, `session.sql`, 로컬 테스트 프레임워크(`local_testing=True`) 와 fakesnow 서버의 차이 | DataFrame 메서드는 언제 쿼리를 보내나? | 예정 |
 | 10 | Snowflake CLI 와 REST API | fakesnow HTTP 서버에 `snow` 연결(`config.toml`, `protocol=http`), `snow sql -q/-f`, `--format json`, `snow object list`, `snow connection test`, SQL REST API v2 (`POST /api/v2/statements`) 를 `requests` 로 | CLI 와 커넥터는 같은 프로토콜을 쓰나? | 예정 |
@@ -46,3 +46,4 @@
 | 04 | [스테이지와 COPY INTO](notes/04-stages-copy.md) | [test_04_stages_copy.py](tests/test_04_stages_copy.py) (fakesnow 서버) |
 | 05 | [반정형 데이터](notes/05-semi-structured.md) | [test_05_semi_structured.py](tests/test_05_semi_structured.py) (fakesnow 서버) |
 | 06 | [Snowflake SQL 방언](notes/06-sql-dialect.md) | [test_06_sql_dialect.py](tests/test_06_sql_dialect.py) (fakesnow 서버) |
+| 07 | [테이블 종류와 메타데이터](notes/07-tables-metadata.md) | [test_07_tables_metadata.py](tests/test_07_tables_metadata.py) (fakesnow 서버) |
