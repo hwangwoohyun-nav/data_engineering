@@ -18,7 +18,7 @@
 | 02 | [쓰기 연산과 레코드 병합](notes/02-write-operations.md) | upsert/insert/bulk_insert/delete/insert_overwrite/insert_overwrite_table, 같은 키 두 번 쓰면, precombine(ordering field) 과 merge mode(EVENT_TIME_ORDERING vs COMMIT_TIME_ORDERING), SaveMode overwrite/append | 늦게 도착한 옛 레코드가 새 값을 덮나? | ✅ |
 | 03 | [COW vs MOR](notes/03-cow-vs-mor.md) | copy-on-write 가 다시 쓰는 parquet, merge-on-read 의 `.log` 파일과 deltacommit, snapshot/read_optimized 쿼리 차이, inline compaction 뒤 레이아웃 | 한 행을 고치면 각 타입은 몇 바이트를 쓰나? | ✅ |
 | 04 | [인덱스](notes/04-index.md) | 인덱스가 하는 일(키 → 파일 그룹), BLOOM/SIMPLE/GLOBAL_*/RECORD_INDEX/BUCKET, 글로벌 인덱스에서 파티션이 바뀐 레코드의 처리, 인덱스 타입별 파일 수 | 같은 키를 다른 파티션에 upsert 하면? | ✅ |
-| 05 | [메타데이터 테이블과 data skipping](notes/05-metadata-table.md) | `.hoodie/metadata`(files/column_stats/partition_stats 파티션), 파일 목록 조회 vs 파일시스템 listing, `hoodie.enable.data.skipping` 으로 읽는 파일 수, secondary/expression index | 필터가 있으면 parquet 을 몇 개 여나? | |
+| 05 | [메타데이터 테이블과 data skipping](notes/05-metadata-table.md) | `.hoodie/metadata`(files/column_stats/partition_stats 파티션), 파일 목록 조회 vs 파일시스템 listing, `hoodie.enable.data.skipping` 으로 읽는 파일 수, secondary/expression index | 필터가 있으면 parquet 을 몇 개 여나? | ✅ |
 | 06 | [파티셔닝과 키 생성기](notes/06-partition-keygen.md) | Simple/Complex/Timestamp/NonPartitioned 키 생성기, 복합 레코드 키, hive style 과 url encode, 파티션 컬럼 drop, `.hoodie_partition_metadata` | 파티션 경로의 값은 어디서 오나? | |
 | 07 | [Spark SQL: DDL/DML 과 카탈로그](notes/07-spark-sql.md) | CREATE TABLE USING hudi(tblproperties primaryKey/preCombineField/type), CTAS, INSERT/UPDATE/DELETE/MERGE INTO, HoodieCatalog managed/external, `CALL show_commits` 프로시저 | SQL 로 만든 테이블과 DataFrame 으로 만든 테이블은 같은가? | |
 | 08 | [스키마 진화](notes/08-schema-evolution.md) | 컬럼 추가/타입 승격의 자동 처리, 옛 파일을 읽을 때의 값, `hoodie.schema.on.read.enable` + ALTER TABLE 로 이름 변경/삭제, 호환 안 되는 변경의 예외 | 열을 지우면 옛 parquet 은 어떻게 되나? | |
@@ -34,3 +34,4 @@
 | 02 | [쓰기 연산과 레코드 병합](notes/02-write-operations.md) | [test_02_write_operations.py](tests/test_02_write_operations.py) |
 | 03 | [COW vs MOR](notes/03-cow-vs-mor.md) | [test_03_cow_vs_mor.py](tests/test_03_cow_vs_mor.py) |
 | 04 | [인덱스](notes/04-index.md) | [test_04_index.py](tests/test_04_index.py) |
+| 05 | [메타데이터 테이블과 data skipping](notes/05-metadata-table.md) | [test_05_metadata_table.py](tests/test_05_metadata_table.py) |
