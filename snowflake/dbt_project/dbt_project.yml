@@ -1,0 +1,10 @@
+name: learn_snowflake
+version: "1.0"
+profile: learn_snowflake
+model-paths: ["models"]
+models:
+  learn_snowflake:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
