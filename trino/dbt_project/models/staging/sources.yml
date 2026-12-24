@@ -1,0 +1,13 @@
+version: 2
+sources:
+  - name: tpch
+    database: tpch                  # Trino 의 catalog 가 dbt 의 database
+    schema: tiny
+    tables:
+      - name: region
+      - name: nation
+  - name: raw
+    database: "{{ target.database }}"
+    schema: "{{ target.schema }}"
+    tables:
+      - name: raw_orders            # 테스트가 만들고 행을 더하는 원본 (incremental 모델 입력)

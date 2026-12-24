@@ -1,0 +1,14 @@
+version: 2
+models:
+  - name: fct_nation
+    columns:
+      - name: nationkey
+        data_tests: [unique, not_null]
+      - name: region
+        data_tests:
+          - accepted_values:
+              values: ['AFRICA', 'AMERICA', 'ASIA', 'EUROPE', 'MIDDLE EAST']
+  - name: inc_orders
+    columns:
+      - name: id
+        data_tests: [unique, not_null]

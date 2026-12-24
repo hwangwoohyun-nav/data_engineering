@@ -27,7 +27,7 @@
 | 10 | [메모리와 리소스 그룹](notes/10-memory-resource-groups.md) | `query.max-memory` 초과 오류, `query_max_memory` 세션 속성, 리소스 그룹(hardConcurrencyLimit=1 → QUEUED), `query_max_execution_time`, `system.runtime.queries` 의 큐 상태 | 큐에 걸린 쿼리는 어떤 상태인가? |✅ |
 | 11 | [보안: 인증과 접근 제어](notes/11-security.md) | 비밀번호 파일 인증, file 기반 system access control(catalog/schema/table 권한), 컬럼 마스크, 행 필터, 세션 속성 제한 (별도 single-node `learn-trino-secure`) | bob 이 `SELECT *` 하면 마스킹된 값이 오나 에러가 나나? |✅ |
 | 12 | [운영: 장애 허용 실행과 모니터링](notes/12-fte-monitoring.md) | `retry_policy=TASK`(S3 exchange manager) 로 worker 를 죽여도 완료, REST `/v1/query`, `kill_query`, JMX 카탈로그, worker graceful shutdown | worker 가 죽으면 실행 중인 쿼리는? |✅ |
-| 13 | dbt-trino 연계 | dbt 주제의 모델을 trino 어댑터 + Iceberg 로, materialization 별로 dbt 가 내는 SQL(view/table/incremental merge), `dbt build` | dbt 모델이 Iceberg 테이블로 만들어지나? | ⬜ |
+| 13 | [dbt-trino 연계](notes/13-dbt.md) | dbt 주제의 모델을 trino 어댑터 + Iceberg 로, materialization 별로 dbt 가 내는 SQL(view/table/incremental merge), `dbt build` | dbt 모델이 Iceberg 테이블로 만들어지나? |✅ |
 | 14 | Airflow 연계 | `apache-airflow-providers-trino`: `TrinoHook`, `SQLExecuteQueryOperator`, 결과를 XCom 으로, `dag.test()` (airflow 주제에 둔다) | Airflow 는 Trino 를 어떻게 호출하나? | ⬜ |
 
 ## 노트
@@ -47,3 +47,4 @@
 | 10 | [메모리와 리소스 그룹](notes/10-memory-resource-groups.md) | [test_10_memory_resource_groups.py](tests/test_10_memory_resource_groups.py) |
 | 11 | [보안: 인증과 접근 제어](notes/11-security.md) | [test_11_security.py](tests/test_11_security.py) |
 | 12 | [운영: 장애 허용 실행과 모니터링](notes/12-fte-monitoring.md) | [test_12_fte_monitoring.py](tests/test_12_fte_monitoring.py) |
+| 13 | [dbt-trino 연계](notes/13-dbt.md) | [test_13_dbt.py](tests/test_13_dbt.py) |

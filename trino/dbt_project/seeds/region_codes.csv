@@ -1,0 +1,6 @@
+region,code,is_emea
+AFRICA,AF,true
+AMERICA,AM,false
+ASIA,AS,false
+EUROPE,EU,true
+MIDDLE EAST,ME,true

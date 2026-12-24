@@ -1,0 +1,13 @@
+# 13장: dbt-trino. 프로필(profiles.yml) 은 테스트가 tmp 에 만든다 (catalog iceberg, 모듈마다 새 schema).
+name: learn_trino
+version: "1.0.0"
+profile: learn_trino
+model-paths: ["models"]
+seed-paths: ["seeds"]
+models:
+  learn_trino:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+      +on_table_exists: rename      # 기본값. 새 테이블을 __dbt_tmp 로 만들고 이름을 바꿔 끼운다
