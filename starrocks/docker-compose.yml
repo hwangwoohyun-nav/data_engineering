@@ -1,0 +1,50 @@
+# 학습용 StarRocks (allin1: FE 1 + BE 1 + feproxy 가 한 컨테이너) + RustFS(S3 호환).
+#   cp .env.example .env            # RustFS 자격 증명 (04/12/14 장)
+#   docker compose up -d --wait     # 띄우기 (healthcheck 통과까지 기다림, 첫 기동 1~2분)
+#   docker compose down -v && rm -rf .starrocks   # 내리기 + 데이터 삭제 (StarRocks 데이터는 .starrocks/ 바인드 마운트)
+# 호스트 포트는 이 머신의 다른 서비스와 겹치지 않게 1xxxx 로 옮겼다 (kafka 주제와 같은 규칙).
+#   MySQL 프로토콜  127.0.0.1:19030 → FE 9030   (root, 비밀번호 없음)
+#   HTTP(feproxy)  127.0.0.1:18030 → nginx 8080 (Stream Load 등. FE 가 BE 내부 주소로 redirect 하는 문제를 nginx 가 흡수한다)
+#   RustFS S3 API  127.0.0.1:19000 → 9000, 콘솔 127.0.0.1:19001 → 9001
+services:
+  starrocks:
+    image: starrocks/allin1-ubuntu:4.1.9
+    container_name: learn-starrocks
+    ports:
+      - "127.0.0.1:19030:9030"
+      - "127.0.0.1:18030:8080"
+    volumes:
+      # FE 는 meta 디렉터리의 남은 용량이 5GB 미만이면 기동을 거부한다(MetaHelper.checkMetaDir). docker 볼륨(루트 디스크)이 아니라
+      # 여유 있는 디스크의 디렉터리를 바인드한다 (.starrocks/ 는 gitignore). 내릴 때 데이터까지 지우려면 `rm -rf .starrocks`.
+      - ./.starrocks/fe-meta:/data/deploy/starrocks/fe/meta
+      - ./.starrocks/be-storage:/data/deploy/starrocks/be/storage
+    networks:
+      - default
+      - kafka      # 11장 Routine Load: kafka 주제의 브로커(kafka:9092)에 컨테이너 안에서 붙는다
+    healthcheck:
+      # 이미지 자체 healthcheck(health_check.sh)는 FE 만 본다. BE 가 등록돼 Alive=true 가 될 때까지 기다리도록 바꿨다.
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -P9030 -uroot -N -e 'SHOW BACKENDS' | grep -q 'true' "]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 30s
+
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    container_name: learn-starrocks-rustfs
+    ports:
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY:?.env 에 LEARN_S3_ACCESS_KEY 가 필요하다 (.env.example 참고)}
+      RUSTFS_SECRET_KEY: ${LEARN_S3_SECRET_KEY:?.env 에 LEARN_S3_SECRET_KEY 가 필요하다}
+    volumes:
+      - rustfs-data:/data
+
+networks:
+  kafka:
+    name: kafka_default   # kafka/docker-compose.yml 이 만든 네트워크. 없으면 `docker network create kafka_default`
+    external: true
+
+volumes:
+  rustfs-data:
