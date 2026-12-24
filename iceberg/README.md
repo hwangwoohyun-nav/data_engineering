@@ -37,3 +37,4 @@
 |---|------|--------|
 | 00 | [환경과 카탈로그](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [테이블 포맷 해부](notes/01-metadata-tree.md) | [test_01_metadata_tree.py](tests/test_01_metadata_tree.py) |
+| 02 | [스냅샷, 타임 트래블, 메타데이터 테이블](notes/02-snapshots.md) | [test_02_snapshots.py](tests/test_02_snapshots.py) |
