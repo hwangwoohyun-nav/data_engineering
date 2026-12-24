@@ -17,7 +17,7 @@
   <property><name>hive.metastore.uris</name><value>thrift://127.0.0.1:9083</value></property>
   <property><name>metastore.thrift.bind.host</name><value>127.0.0.1</value></property>
   <property><name>javax.jdo.option.ConnectionDriverName</name><value>org.postgresql.Driver</value></property>
-  <property><name>javax.jdo.option.ConnectionURL</name><value>jdbc:postgresql://127.0.0.1:15433/metastore</value></property>
+  <property><name>javax.jdo.option.ConnectionURL</name><value>jdbc:postgresql://127.0.0.1:15434/metastore</value></property>
   <property><name>javax.jdo.option.ConnectionUserName</name><value>hive</value></property>
   <property><name>javax.jdo.option.ConnectionPassword</name><value>@PG_PASSWORD@</value></property>
   <property><name>hive.metastore.event.db.notification.api.auth</name><value>false</value></property>
@@ -27,5 +27,10 @@
   <property><name>hive.server2.webui.host</name><value>127.0.0.1</value></property>
   <property><name>hive.server2.webui.port</name><value>10002</value></property>
   <property><name>hive.server2.enable.doAs</name><value>false</value></property>
+  <!-- ACID(06장): 트랜잭션 매니저는 세션 SET 으로 못 바꾼다(01장). Hive 기본은 DummyTxnManager 라 여기서 켠다. compactor 는 metastore 쪽 설정 -->
+  <property><name>hive.support.concurrency</name><value>true</value></property>
+  <property><name>hive.txn.manager</name><value>org.apache.hadoop.hive.ql.lockmgr.DbTxnManager</value></property>
   <property><name>hive.compactor.worker.threads</name><value>1</value></property>
+  <property><name>hive.compactor.initiator.on</name><value>true</value></property>
+  <property><name>hive.compactor.cleaner.on</name><value>true</value></property>
 </configuration>

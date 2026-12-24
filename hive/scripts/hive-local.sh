@@ -80,11 +80,12 @@ down() {
   done
   pkill -f 'org.apache.hive.service.server.HiveServer2' 2>/dev/null || true
   pkill -f 'org.apache.hadoop.hive.metastore.HiveMetaStore' 2>/dev/null || true
+  for p in 10000 9083; do for _ in $(seq 30); do (exec 3<>/dev/tcp/127.0.0.1/"$p") 2>/dev/null || break; sleep 1; done; done   # 포트가 닫힐 때까지 (바로 up 해도 되게)
   echo "stopped (postgres 는 그대로. 내리려면: docker compose stop postgres)"
 }
 
 status() {
-  for p in 15433:postgres 9083:metastore 10000:hiveserver2 10002:hs2-webui; do
+  for p in 15434:postgres 9083:metastore 10000:hiveserver2 10002:hs2-webui; do
     if (exec 3<>/dev/tcp/127.0.0.1/"${p%%:*}") 2>/dev/null; then echo "${p#*:} 127.0.0.1:${p%%:*} up"; else echo "${p#*:} 127.0.0.1:${p%%:*} DOWN"; fi
   done
 }

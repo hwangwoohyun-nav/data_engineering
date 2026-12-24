@@ -20,7 +20,7 @@ HOST = os.environ.get("LEARN_HIVE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LEARN_HIVE_PORT", "10000"))
 HMS_PORT = int(os.environ.get("LEARN_HMS_PORT", "9083"))
 WEBUI_PORT = int(os.environ.get("LEARN_HIVE_WEBUI_PORT", "10002"))
-PG_DSN_TEMPLATE = "host=127.0.0.1 port=15433 dbname=metastore user=hive password={password}"
+PG_DSN_TEMPLATE = "host=127.0.0.1 port=15434 dbname=metastore user=hive password={password}"
 HOST_DATA = HERE / ".hive" / "data"                 # 호스트에서 본 /opt/hive/data (compose bind mount)
 CONTAINER_DATA = "/opt/hive/data"                   # docker 모드에서 HS2 가 보는 경로
 STAGING = HOST_DATA / "staging"

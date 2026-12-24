@@ -101,7 +101,7 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 
 
 ## presto
-- PrestoDB 다 (Trino 아님). 서버는 `presto/docker-compose.yml`(Java coordinator `127.0.0.1:18090` + Java worker, HMS, PostgreSQL `:15433`, RustFS `:19002`) 로 띄우고 `.env`(`.env.example` 참고) 가 필요하다. 없으면 전체 skip. 다른 클러스터는 `LEARN_PRESTO_HOST/PORT` 로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다). trino 주제와 포트가 겹치지 않게 했으므로 둘을 동시에 띄울 수 있다.
+- PrestoDB 다 (Trino 아님). 서버는 `presto/docker-compose.yml`(Java coordinator `127.0.0.1:18090` + Java worker, HMS, PostgreSQL `:15434`, RustFS `:19002`) 로 띄우고 `.env`(`.env.example` 참고) 가 필요하다. 없으면 전체 skip. 다른 클러스터는 `LEARN_PRESTO_HOST/PORT` 로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다). trino 주제와 포트가 겹치지 않게 했으므로 둘을 동시에 띄울 수 있다.
 - 클라이언트는 `presto-python-client`(모듈 `prestodb`, 2023 년 0.8.4 가 마지막) 다. `execute()` 가 결과를 끝까지 폴링해 버퍼링하므로 큰 결과는 `LIMIT` 을 건다. 파라미터는 서버 `PREPARE/EXECUTE` 로 바뀌어 3 왕복한다.
 - 설정 파일은 `etc/`(coordinator/worker 의 config.properties, 공용 jvm.config/node.properties, catalog/). Hive 커넥터 이름은 `hive-hadoop2`, S3 설정은 `hive.s3.*`, coordinator 엔 `discovery-server.enabled=true` 가 필요하다 (Trino 와 다른 점). 카탈로그를 바꾸면 `docker compose restart presto presto-worker`.
 - 11장(Presto C++ 워커)은 `--profile native`, 12장(비밀번호 인증)은 `--profile secure`, 14장(Trino 비교)은 `--profile compare` 로 추가 컨테이너를 띄운다. 해당 서비스가 없으면 그 장만 skip.
@@ -114,6 +114,7 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 데이터노드 사망 판정은 20 초로 줄여 두었다 (`dfs.heartbeat.interval=1`, recheck 5000ms). `.hadoop/` 은 uid 1001 소유라 호스트에서 못 지운다 (README 의 docker 명령으로 지운다).
 
 ## hive
-- 서버는 `hive/docker-compose.yml`(HiveServer2 `127.0.0.1:10000`/Web UI `:10002`, HMS `:9083`, PostgreSQL `:15433`, `.env` 필요) 로 띄운다. docker 이미지(1.6GB)를 못 받으면 `scripts/hive-local.sh fetch && scripts/hive-local.sh up` 이 같은 구성을 `.hive/`(gitignore) 에서 로컬 프로세스로 띄운다 (Temurin 21 JRE 포함, Hive 4.2.1 은 Java 21 필요; PostgreSQL 만 compose). 테스트는 HS2 가 없으면 skip. 다른 서버는 `LEARN_HIVE_HOST/PORT` (실제 운영 클러스터에 절대 돌리지 않는다).
+- 서버는 `hive/docker-compose.yml`(HiveServer2 `127.0.0.1:10000`/Web UI `:10002`, HMS `:9083`, PostgreSQL `:15434`, `.env` 필요) 로 띄운다. docker 이미지(1.6GB)를 못 받으면 `scripts/hive-local.sh fetch && scripts/hive-local.sh up` 이 같은 구성을 `.hive/`(gitignore) 에서 로컬 프로세스로 띄운다 (Temurin 21 JRE 포함, Hive 4.2.1 은 Java 21 필요; PostgreSQL 만 compose). 테스트는 HS2 가 없으면 skip. 다른 서버는 `LEARN_HIVE_HOST/PORT` (실제 운영 클러스터에 절대 돌리지 않는다).
+- ACID 트랜잭션 매니저는 세션 `SET` 으로 못 바꾼다. compose `SERVICE_OPTS` 와 `etc/hive-site.local.xml` 에서 `DbTxnManager`/`hive.support.concurrency=true`/compactor 를 켜 두었다 (공식 이미지 기본은 꺼짐). 설정을 바꾸면 `scripts/hive-local.sh down && up`.
 - 클라이언트는 impyla(`auth_mechanism="PLAIN"`, 비밀번호는 빈 문자열이면 거부되므로 아무 문자열). 모듈마다 `learn_NN_<uuid>` DB 를 만들고 CASCADE 로 지운다 (`db` 픽스처). `conn` 은 테스트마다 새 HS2 세션(SET 이 새지 않게).
 - 웨어하우스는 로컬 파일시스템 `.hive/data/warehouse`. Location 문자열은 `conftest.host_path()` 로 호스트 경로로 바꿔 파일을 본다. `LOAD DATA LOCAL` 용 파일은 `.hive/data/staging` 에 두고 HS2 가 보는 경로는 `hs2_path()` (docker 모드 `/opt/hive/data/staging`).
