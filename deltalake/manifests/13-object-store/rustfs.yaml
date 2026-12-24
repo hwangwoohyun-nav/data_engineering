@@ -1,0 +1,39 @@
+# S3 호환 객체 저장소 (RustFS 1.1.0, MinIO 호환 API). 자격 증명은 Secret `s3-creds` 에서 읽는다:
+#   kubectl -n <ns> create secret generic s3-creds --from-env-file=.env
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rustfs
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: rustfs}
+  template:
+    metadata:
+      labels: {app: rustfs}
+    spec:
+      containers:
+        - name: rustfs
+          image: docker.io/rustfs/rustfs:1.1.0
+          env:
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: s3-creds, key: LEARN_S3_ACCESS_KEY}}
+            - name: RUSTFS_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: s3-creds, key: LEARN_S3_SECRET_KEY}}
+          ports:
+            - {containerPort: 9000, name: s3}
+          readinessProbe:
+            tcpSocket: {port: 9000}
+            periodSeconds: 2
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rustfs
+spec:
+  selector: {app: rustfs}
+  ports:
+    - {name: s3, port: 9000, targetPort: 9000}
