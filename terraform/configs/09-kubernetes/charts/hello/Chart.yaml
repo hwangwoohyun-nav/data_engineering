@@ -1,0 +1,4 @@
+apiVersion: v2
+name: hello
+version: 0.1.0
+description: 학습용 최소 차트 (ConfigMap 하나)
