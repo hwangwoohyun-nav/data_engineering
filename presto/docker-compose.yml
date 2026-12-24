@@ -1,5 +1,6 @@
 # 학습용 Presto(PrestoDB) 클러스터. Java coordinator 1 + Java worker 1 (쿼리가 노드 사이에 어떻게 나뉘는지 보려고 둘을 분리했다).
 #   cp .env.example .env            # 자격 증명 (처음 한 번)
+#   scripts/fetch-hms-jars.sh       # HMS 용 AWS SDK 번들 jar (처음 한 번, 560MB)
 #   docker compose up -d --wait     # 띄우기 (healthcheck 통과까지 기다림, 첫 실행은 HMS 스키마 초기화로 1분쯤)
 #   docker compose down -v          # 내리기 + 데이터 삭제
 # 호스트 포트: Presto 127.0.0.1:18090 (Web UI 도 같은 포트), PostgreSQL 127.0.0.1:15433, RustFS(S3) 127.0.0.1:19002
@@ -67,6 +68,7 @@ services:
       AWS_REGION: us-east-1
     volumes:
       - ./etc/hive-metastore:/custom-conf:ro
+      - ./.presto/jars/bundle-2.24.6.jar:/opt/hadoop/share/hadoop/tools/lib/bundle-2.24.6.jar:ro   # scripts/fetch-hms-jars.sh 로 먼저 받는다
     mem_limit: 2g
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9083'"]

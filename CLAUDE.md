@@ -86,6 +86,8 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - terraform 1.17.3 바이너리(`~/.local/bin/terraform`, README 설치 방법) 를 subprocess 로 돌린다. 없으면 전체 skip. 실습 HCL 은 `configs/NN-제목/`, 테스트는 그 폴더를 `tmp_path` 로 복사해(`workdir` 픽스처, 모듈 스코프) init/plan/apply 하고 결과는 `show -json`/`output -json` 으로 assert 한다. state/`.terraform/` 은 레포에 남기지 않는다.
 - 프로바이더 플러그인은 `terraform/.terraform.d/plugin-cache`(gitignore, `TF_PLUGIN_CACHE_DIR`) 에 캐시한다. 캐시가 먹으려면 `configs/*/.terraform.lock.hcl` 이 있어야 하므로 새 config 를 만들면 그 폴더에서 `terraform init -backend=false` 로 lock 파일을 만들어 커밋한다.
 - 08장 Docker 프로바이더는 로컬 docker, 09장은 kind `kind-learn`(네임스페이스 `learn-tf-09`) 이 없으면 skip. 07/11/13장의 AWS 는 `moto[server]`(pyproject 의존성) 를 `moto` 세션 픽스처가 빈 포트에 띄워 쓴다 (LocalStack `latest` 는 2026.12 부터 라이선스 필요). 프로바이더/백엔드/boto3 모두 `aws_env(moto)` 의 `AWS_ENDPOINT_URL` + 더미 키로 moto 를 본다. 실제 클라우드 자격 증명은 절대 쓰지 않는다.
+- AWS 엔드포인트는 `127.0.0.1` 로 둔다(Go 리졸버는 `<계정ID>.localhost` 를 못 푼다). 11장은 aws 프로바이더를 `~> 6.22.0` 으로 고정한다 — 6.23+ 는 S3 버킷 태그를 S3 Control(`<계정ID>.<호스트>`) 로 읽어 mock 에서 DNS 오류가 난다. 13장(S3 없음)은 최신 6.75. moto 는 세션 공용이라 07장의 `tfstate` 버킷이 남아 있으니 "비어 있음" 대신 자기 리소스만 확인한다. SQS 생성/삭제는 프로바이더 전파 대기로 각 25초쯤 걸린다 (11장 1분 40초, 13장 2분 30초).
+- lock 파일 없이 `init` 하면 캐시의 프로바이더 바이너리를 덮어쓰므로 실행 중인 프로바이더가 있으면 `text file busy` 가 난다. 그런 테스트는 캐시 복사본(`TF_PLUGIN_CACHE_DIR` 을 tmp 로) 에서 돌린다.
 
 ## snowflake
 - 실 계정 없이 진행한다. 클라이언트(커넥터 4.8.1/Snowpark/CLI/dbt-snowflake)는 진짜, 서버는 fakesnow(DuckDB). `tests/conftest.py` 의 `fake`(모듈 스코프 `fakesnow.patch()`) → `conn`/`cur`(모듈 전용 DB `LEARN_NN.PUBLIC`, 모듈 안 테스트는 상태 공유). patch 는 모듈 스코프다: 커넥터 자체 동작(02장 커서/바인딩/pandas)과 09~11장(Snowpark/CLI/dbt)은 진짜 커넥터로 `fakesnow_server` 픽스처(HTTP 서버)에 붙는 `server_conn`/`server_cur` 를 쓰므로 세션 스코프로 올리지 않는다. 서버는 세션 동안 DuckDB 하나를 공유하니 DB 이름 `LEARN_NN` 으로 나눈다.
