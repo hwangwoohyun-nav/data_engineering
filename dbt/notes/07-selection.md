@@ -11,7 +11,8 @@
 - **--defer**: 선택되지 않은 상류 ref 를 현재 target 대신 state manifest 에 적힌 relation 으로 바꾼다. `--target ci` 로 `ci` 스키마에 바뀐 모델만 만들면서 안 바뀐 `orders` 는 `"learn"."main"."orders"` 를 읽는다. `--favor-state` 는 현재 target 에 같은 이름이 있어도 state 쪽을 우선.
 - **--empty**: ref/source 를 `(select * from x where false limit 0)` 로 감싸 스키마만 만든다. CI 에서 0 행으로 전체 DAG 를 돌려 SQL 오류만 잡거나, 05장 unit test 의 "상류 relation 이 있어야 한다" 를 싸게 만족시킬 때.
 - **실행 순서와 threads**: 선택 결과를 위상 정렬해 `threads` 개까지 동시에 돌리되 부모가 끝나야 자식이 시작한다. `run_results.json` 의 timing 으로 확인된다.
-- **--warn-error**: 모든 경고를 에러로. 빈 선택("does not match any enabled nodes") 뿐 아니라 **deprecation 경고도** 에러가 된다.
+- **--warn-error**: 모든 경고를 에러로. 빈 선택("does not match any enabled nodes") 뿐 아니라 **deprecation 경고도** 에러가 된다. 실제로 11장에서 deprecated 버전 모델이 생기자 이 테스트가 그 경고에 먼저 걸렸다. 원하는 경고만 올리려면 `--warn-error-options '{"error": ["NoNodesForSelectionCriteria"]}'`.
+- **테스트 기대값의 수명**: `orders+` 같은 하류 집합은 뒤 장에서 모델이 늘 때마다 바뀐다. 정확한 목록 대신 부분집합으로 단정하거나 `--exclude path:models/11_contracts path:models/12_docs` 처럼 경로로 뒤 장을 뺀다.
 
 ## 실습 순서
 ```bash

@@ -1,0 +1,5 @@
+version: 2
+
+models:
+  - name: spark_orders_merge
+    description: "incremental merge. Spark 에서는 file_format 이 delta/iceberg/hudi 일 때만 merge 가 된다."

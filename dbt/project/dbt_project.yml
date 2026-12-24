@@ -25,6 +25,10 @@ on-run-end:
 vars:
   since: "2024-03-02"     # 모델의 var('since') 기본값. --vars 가 우선한다
 
+seeds:
+  learn_dbt:
+    +file_format: delta     # 14장: Spark 에서 seed 를 Delta 로 (UPDATE/MERGE 가 되게). DuckDB 는 무시
+
 models:
   learn_dbt:
     +materialized: view
@@ -34,3 +38,5 @@ models:
       +materialized: table  # 09장: 폴더 단위 기본값. yml/모델 파일이 덮어쓴다
       +meta:
         owner: data-eng
+    14_spark:
+      +file_format: delta   # 14장: dbt-spark 전용 설정. DuckDB 어댑터는 모르는 키라 무시한다

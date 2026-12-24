@@ -8,6 +8,11 @@ dependencies = [
     "dbt-core==1.12.8",
     "dbt-duckdb==1.12.0",
     "duckdb==2.0.1",
+    "dbt-spark==1.11.1",       # 14장: Spark 어댑터 (session 방식)
+    "pyspark==4.3.0",
+    "delta-spark==4.5.0",      # 14장: file_format delta (pyspark 4.1~4.3 요구)
+    "deltalake==1.7.0",        # 14장: dbt-spark 가 쓴 Delta 테이블을 delta-rs 로 읽기
+    "pyarrow==27.0.0",
     "pytest==9.0.2",
 ]
 

@@ -2,8 +2,8 @@
 
 한 줄 요약: SQL `SELECT` 하나를 "모델"로 두고 모델 간 `ref()` 로 DAG 를 만들어, 웨어하우스 **안에서** 변환(T)을 실행·테스트·문서화하는 도구. 데이터를 옮기지 않고(EL 은 다른 도구 몫) 컴파일한 SQL 을 어댑터를 통해 웨어하우스에 보낸다.
 
-- 버전: dbt-core 1.12.8, dbt-duckdb 1.12.0, duckdb 2.0.1 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
-- 어댑터: DuckDB (로컬 파일). 외부 웨어하우스 없이 전 과정을 돌린다. 14장에서 dbt-spark 로 Delta 와 연결한다.
+- 버전: dbt-core 1.12.8, dbt-duckdb 1.12.0, duckdb 2.0.1; 14장용 dbt-spark 1.11.1, pyspark 4.3.0, delta-spark 4.5.0, deltalake 1.7.0 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12, Java 17 (14장만)
+- 어댑터: DuckDB (로컬 파일). 외부 웨어하우스 없이 전 과정을 돌린다. 14장만 dbt-spark(session) 로 같은 프로젝트를 Spark + Delta 에서 돌린다.
 - 실행: `uv sync && uv run pytest`. 테스트는 `project/` 의 dbt 프로젝트를 `dbtRunner` 로 호출하고, 모듈마다 임시 DuckDB 파일 하나에 결과를 만든다 (`tests/conftest.py` 의 `dbt` 픽스처).
 - 수동 실습: `cd project && uv run dbt deps && uv run dbt run` → `project/learn.duckdb` (gitignore). `uv run dbt show --inline "select * from hello"` 로 결과 확인.
 - 공식 문서: https://docs.getdbt.com/ (Rust 기반 dbt Fusion 엔진 설명이 섞여 있다. 이 주제는 Python dbt-core 기준이고, dbt-core 에 없는 기능은 테스트로 걸러낸다.)
@@ -40,7 +40,7 @@ dbt/
 | 11 | [model contracts 와 versions](notes/11-contracts.md) | `contract: enforced`, `data_type`/constraints, model `versions`/`latest_version`, `deprecation_date`, `access`/`groups` | 열 타입이 바뀌면 누가 언제 막나? | ✅ |
 | 12 | [문서와 메타데이터](notes/12-docs.md) | `description`/doc 블록, `dbt docs generate`, `catalog.json`, exposures, `meta`, `persist_docs` | 문서가 코드와 어긋나지 않게 하려면? | ✅ |
 | 13 | [오케스트레이션: Airflow 에서 dbt 실행](notes/13-airflow.md) | `dbtRunner` vs CLI, 실패/재시도, 한 태스크 = `dbt build` vs 모델마다 태스크 (astronomer-cosmos), 이 레포 airflow 재사용 | DAG 하나가 dbt build 하나인가, 모델마다 태스크인가? | ✅ |
-| 14 | (선택) dbt-spark 로 Delta 테이블 | 같은 프로젝트를 Spark 어댑터 (local session) 로, `file_format: delta`, incremental merge, 이 레포 spark/deltalake 와 연결 | 어댑터를 바꾸면 모델 SQL 은 그대로인가? | ⬜ |
+| 14 | [(선택) dbt-spark 로 Delta 테이블](notes/14-spark.md) | 같은 프로젝트를 Spark 어댑터 (local session) 로, `file_format: delta`, incremental merge, 이 레포 spark/deltalake 와 연결 | 어댑터를 바꾸면 모델 SQL 은 그대로인가? | ✅ |
 
 진행 순서는 바뀔 수 있다. 노트가 완성되면 ✅ 로 바꾸고 아래 표에 링크를 건다.
 
@@ -61,3 +61,4 @@ dbt/
 | 11 | [model contracts 와 versions](notes/11-contracts.md) | [test_11_contracts.py](tests/test_11_contracts.py) |
 | 12 | [문서와 메타데이터](notes/12-docs.md) | [test_12_docs.py](tests/test_12_docs.py) |
 | 13 | [오케스트레이션: Airflow 에서 dbt 실행](notes/13-airflow.md) | [airflow/tests/test_14_dbt_pipeline.py](../airflow/tests/test_14_dbt_pipeline.py) (airflow 주제에서 실행) |
+| 14 | [(선택) dbt-spark 로 Delta 테이블](notes/14-spark.md) | [test_14_spark.py](tests/test_14_spark.py) (Java 17 필요, 없으면 skip) |
