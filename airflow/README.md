@@ -1,0 +1,15 @@
+# Apache Airflow
+
+한 줄 요약: 워크플로(DAG)를 파이썬 코드로 정의하고 스케줄·실행·재시도·모니터링하는 오케스트레이터. 데이터 파이프라인의 표준 도구.
+
+- 버전: apache-airflow 3.4.1 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
+- 설치/실행: `uv sync && uv run pytest`
+- 테스트는 `.airflow/`(gitignore) 에 SQLite 메타데이터 DB 를 만들어 격리 실행한다. `~/airflow` 를 건드리지 않는다.
+- UI 로 보고 싶을 때: `AIRFLOW_HOME=$PWD/.airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/dags uv run airflow standalone` → http://localhost:8080
+- 공식 문서: https://airflow.apache.org/docs/apache-airflow/stable/
+
+## 노트
+
+| 번호 | 노트 | DAG | 테스트 |
+|---|---|---|---|
+| 01 | [DAG 기본과 TaskFlow](notes/01-dag-basics.md) | [dags/01_hello.py](dags/01_hello.py) | [test_01_dag_basics.py](tests/test_01_dag_basics.py) |
