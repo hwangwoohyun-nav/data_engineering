@@ -23,8 +23,8 @@
 | 06 | [Hive 커넥터와 객체 저장소](notes/06-hive-s3.md) | HMS + S3(RustFS), `CREATE SCHEMA WITH (location)`, CTAS parquet, 파티션 테이블, pyarrow 가 쓴 파일을 `external_location` 으로 읽기, `sync_partition_metadata`, `$path` 숨은 컬럼 | 메타스토어엔 뭐가 있고 S3 엔 뭐가 있나? | ✅ |
 | 07 | [Iceberg 커넥터](notes/07-iceberg.md) | CTAS, `UPDATE/DELETE/MERGE`, `$snapshots/$history/$files`, `FOR VERSION AS OF`, 스키마 진화, 숨은 파티션(변환), `optimize`/`expire_snapshots`, pyiceberg 로 같은 테이블 읽기 | `DELETE` 하면 parquet 을 다시 쓰나? | ✅ |
 | 08 | [Delta Lake 커넥터 (deltalake 주제 연결)](notes/08-delta.md) | `register_table` 로 delta-rs 가 쓴 테이블 읽기, Trino DML 뒤 delta-rs 로 읽기, `$history`, 프로토콜/deletion vector, 타임 트래블 | 한 테이블을 두 엔진이 번갈아 써도 되나? | ✅ |
-| 09 | [통계와 비용 기반 최적화](notes/09-cbo.md) | `ANALYZE`/`SHOW STATS`, 조인 분배(REPLICATED vs PARTITIONED)와 `join_distribution_type`, 조인 순서, 동적 필터링, 통계가 없을 때 | 통계가 없으면 조인 계획이 어떻게 바뀌나? |✅ |
-| 10 | 메모리와 리소스 그룹 | `query.max-memory` 초과 오류, `query_max_memory` 세션 속성, 리소스 그룹(hardConcurrencyLimit=1 → QUEUED), `query_max_execution_time`, `system.runtime.queries` 의 큐 상태 | 큐에 걸린 쿼리는 어떤 상태인가? | ⬜ |
+| 09 | [통계와 비용 기반 최적화](notes/09-cbo.md) | `ANALYZE`/`SHOW STATS`, 조인 분배(REPLICATED vs PARTITIONED)와 `join_distribution_type`, 조인 순서, 동적 필터링, 통계가 없을 때 | 통계가 없으면 조인 계획이 어떻게 바뀌나? | ✅ |
+| 10 | [메모리와 리소스 그룹](notes/10-memory-resource-groups.md) | `query.max-memory` 초과 오류, `query_max_memory` 세션 속성, 리소스 그룹(hardConcurrencyLimit=1 → QUEUED), `query_max_execution_time`, `system.runtime.queries` 의 큐 상태 | 큐에 걸린 쿼리는 어떤 상태인가? |✅ |
 | 11 | 보안: 인증과 접근 제어 | 비밀번호 파일 인증, file 기반 system access control(catalog/schema/table 권한), 컬럼 마스크, 행 필터, 세션 속성 제한 (별도 single-node `learn-trino-secure`) | bob 이 `SELECT *` 하면 마스킹된 값이 오나 에러가 나나? | ⬜ |
 | 12 | 운영: 장애 허용 실행과 모니터링 | `retry_policy=TASK`(S3 exchange manager) 로 worker 를 죽여도 완료, REST `/v1/query`, `kill_query`, JMX 카탈로그, worker graceful shutdown | worker 가 죽으면 실행 중인 쿼리는? | ⬜ |
 | 13 | dbt-trino 연계 | dbt 주제의 모델을 trino 어댑터 + Iceberg 로, materialization 별로 dbt 가 내는 SQL(view/table/incremental merge), `dbt build` | dbt 모델이 Iceberg 테이블로 만들어지나? | ⬜ |
@@ -44,3 +44,4 @@
 | 07 | [Iceberg 커넥터](notes/07-iceberg.md) | [test_07_iceberg.py](tests/test_07_iceberg.py) |
 | 08 | [Delta Lake 커넥터 (deltalake 주제 연결)](notes/08-delta.md) | [test_08_delta.py](tests/test_08_delta.py) |
 | 09 | [통계와 비용 기반 최적화](notes/09-cbo.md) | [test_09_cbo.py](tests/test_09_cbo.py) |
+| 10 | [메모리와 리소스 그룹](notes/10-memory-resource-groups.md) | [test_10_memory_resource_groups.py](tests/test_10_memory_resource_groups.py) |
