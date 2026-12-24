@@ -1,0 +1,19 @@
+# 팀 하나에 줄 프로젝트: 허용 저장소/목적지를 좁히고, 클러스터 리소스는 금지, Secret 은 금지, 고아 리소스 경고
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: learn-06
+  namespace: argocd
+spec:
+  description: 06장 실습 프로젝트
+  sourceRepos:
+    - REPO_URL                       # 이 저장소만 (글롭 가능: https://gitea.../learn/*)
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: DEST_NS             # 이 네임스페이스만
+  clusterResourceWhitelist: []       # 비어 있음 = 클러스터 스코프 리소스 금지 (default 프로젝트는 */*)
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: Secret                   # 네임스페이스 리소스 중 Secret 은 금지
+  orphanedResources:
+    warn: true                       # 네임스페이스에 Argo CD 가 모르는 리소스가 있으면 경고 조건

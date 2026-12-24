@@ -74,7 +74,8 @@ def argocd(*args, check=True, timeout=300, input=None, config=None) -> str:
            "--port-forward", "--port-forward-namespace", ARGOCD_NS] + [str(a) for a in args]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, input=input)
     if check and r.returncode != 0:
-        err = "\n".join(l for l in r.stderr.splitlines() if not l.startswith("{"))   # port-forward 의 JSON 로그 제거
+        err = "\n".join(l for l in r.stderr.splitlines()
+                        if "Error copying from remote stream" not in l)   # port-forward 의 broken pipe 잡음 제거
         raise RuntimeError(f"$ {' '.join(cmd)}\n{err.strip()}")
     return r.stdout.strip()
 
