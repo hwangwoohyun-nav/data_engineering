@@ -7,7 +7,7 @@
 - **SQL source**: `WITH ('connector'='kafka', 'topic', 'properties.bootstrap.servers', 'properties.group.id', 'scan.startup.mode'='earliest-offset', 'format'='json')`. 테스트에서는 `'scan.bounded.mode'='latest-offset'` 으로 유한하게 만든다. `offset BIGINT METADATA FROM 'offset'`, `timestamp` 등 메타데이터 컬럼을 꺼낼 수 있다.
 - **SQL sink**: `INSERT INTO kafka_table SELECT …`. `sink.delivery-guarantee` = `none | at-least-once(기본) | exactly-once`. exactly-once 는 `sink.transactional-id-prefix` 필수 + 체크포인트 필요 + `properties.transaction.timeout.ms` 가 브로커 `transaction.max.timeout.ms`(기본 15분) 이하.
 - **DataStream**: `KafkaSource.builder().set_bootstrap_servers().set_topics().set_group_id().set_starting_offsets(KafkaOffsetsInitializer.earliest()).set_bounded(latest()).set_value_only_deserializer(SimpleStringSchema())`, `env.from_source(src, WatermarkStrategy, name)`. 싱크는 `KafkaSink.builder()…set_record_serializer(KafkaRecordSerializationSchema.builder().set_topic().set_value_serialization_schema()).set_delivery_guarantee(DeliveryGuarantee.AT_LEAST_ONCE)` 와 `ds.sink_to(sink)`.
-- **장애 시 at-least-once**: 40개를 보내다 20번째에서 예외 → 복구 → 토픽에 41~42 개(중복 1~2개). 소비자가 멱등 처리(키 기준 upsert 등)를 해야 한다.
+- **장애 시 at-least-once**: 40개를 보내다 20번째에서 예외 → 복구 → 마지막 체크포인트 이후 보낸 레코드가 다시 간다. 테스트는 체크포인트 간격을 10분으로 둬 장애 전에 체크포인트가 없게 했고, 1~19 가 두 번 가서 토픽에 59개 안팎이 남는다(간격 200ms 로 돌리면 중복 0~2개로 타이밍에 따라 달라진다). 소비자가 멱등 처리(키 기준 upsert 등)를 해야 한다.
 - **장애 시 exactly-once**: 같은 시나리오에서 `read_committed` 소비자는 정확히 1..40 을 한 번씩 본다. 장애 전 열려 있던 트랜잭션은 복구 시 abort 되고(`Aborting lingering transactions with prefixes [...]`), 체크포인트 때 커밋된 것만 보인다. 기본 소비자 격리 수준은 `read_uncommitted` 라 **소비자도 `isolation.level=read_committed` 로 맞춰야** exactly-once 가 완성된다.
 - **testcontainers**: `testcontainers.community.kafka.KafkaContainer`(기본 이미지 `confluentinc/cp-kafka:7.6.0`) 가 ~8초에 뜬다. `get_bootstrap_server()` 로 주소. docker 가 없으면 모듈을 skip.
 
@@ -20,7 +20,7 @@
 
 ## 오해 → 실제
 - **오해**: Kafka 싱크의 기본 전달 보장은 exactly-once 다.
-  **실제**: at-least-once. 장애 복구 뒤 토픽에 중복(41~42개)이 남는다. (`test_at_least_once_duplicates_on_failure_but_exactly_once_does_not`)
+  **실제**: at-least-once. 장애 복구 뒤 마지막 체크포인트 이후의 레코드가 중복으로 남는다(체크포인트가 없었으면 장애 전 레코드 전부). (`test_at_least_once_duplicates_on_failure_but_exactly_once_does_not`)
 - **오해**: exactly-once 싱크를 쓰면 어떤 소비자든 중복을 못 본다.
   **실제**: `read_committed` 소비자만 그렇다. 테스트는 `isolation_level="read_committed"` 로 읽어 1..40 이 정확히 한 번임을 확인했다. (같은 테스트)
 - **오해**: 테스트용 단일 브로커 Kafka 에서도 트랜잭션은 그냥 된다.

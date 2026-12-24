@@ -140,8 +140,8 @@ class FailOnce(MapFunction):
         return v
 
 
-def run_with_failure(kafka, jar, tmp_path, topic, sink_with):
-    env = kafka_env(jar, tmp_path, {"execution.checkpointing.interval": "200 ms"})
+def run_with_failure(kafka, jar, tmp_path, topic, sink_with, interval):
+    env = kafka_env(jar, tmp_path, {"execution.checkpointing.interval": interval})
     st = StreamTableEnvironment.create(env)
     nums = env.from_source(NumberSequenceSource(1, 40), WatermarkStrategy.no_watermarks(), "seq") \
               .map(FailOnce(str(tmp_path / f"marker_{topic}"), 20), output_type=Types.LONG())
@@ -152,11 +152,12 @@ def run_with_failure(kafka, jar, tmp_path, topic, sink_with):
 
 
 def test_at_least_once_duplicates_on_failure_but_exactly_once_does_not(kafka, jar, tmp_path):
-    run_with_failure(kafka, jar, tmp_path, "alo_fail", "'sink.delivery-guarantee' = 'at-least-once'")
+    run_with_failure(kafka, jar, tmp_path, "alo_fail", "'sink.delivery-guarantee' = 'at-least-once'", "10 min")   # 장애 전 체크포인트 없음
     alo = read_ids(kafka, "alo_fail", "read_uncommitted")
-    assert sorted(set(alo)) == list(range(1, 41)) and len(alo) > 40          # 체크포인트 이후 보낸 레코드가 재시작 뒤 한 번 더 간다
+    assert sorted(set(alo)) == list(range(1, 41)) and len(alo) > 50          # 마지막 체크포인트(여기선 없음) 이후 보낸 1~19 가 한 번 더 간다
 
     run_with_failure(kafka, jar, tmp_path, "eo_fail",
-                     "'sink.delivery-guarantee' = 'exactly-once', 'sink.transactional-id-prefix' = 'eo', 'properties.transaction.timeout.ms' = '60000'")
+                     "'sink.delivery-guarantee' = 'exactly-once', 'sink.transactional-id-prefix' = 'eo', 'properties.transaction.timeout.ms' = '60000'",
+                     "200 ms")
     eo = read_ids(kafka, "eo_fail", "read_committed")
     assert sorted(eo) == list(range(1, 41)) and len(eo) == 40                # 커밋된 것만 보는 소비자에게는 정확히 한 번
