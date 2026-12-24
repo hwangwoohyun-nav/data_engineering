@@ -20,7 +20,7 @@
 | 02 | [커서와 결과](notes/02-cursor.md) | `execute`/`fetchone`/`fetchmany`/`fetchall`, `description`(type_code/precision/scale), `rowcount`/`sfqid`, 바인딩은 `pyformat`(`%s`) 기본·`qmark` 전환, `executemany`, `execute_string`, `fetch_pandas_all`/`get_result_batches` | `?` 바인딩이 왜 안 먹나? | ✅ |
 | 03 | [데이터 타입](notes/03-types.md) | `NUMBER(38,0)` 이 기본 정수·`INT` 는 별칭, scale 이 있으면 Python `Decimal`, `FLOAT`, `VARCHAR` 길이와 기본 16MB, `TIMESTAMP_NTZ/LTZ/TZ`, `DATE`/`TIME`, `BOOLEAN`, `BINARY`, `::` 와 `TRY_CAST`, `DESCRIBE` vs `information_schema` 의 타입명 | `INT` 열에서 정수가 `Decimal` 로 오는 때는? | ✅ |
 | 04 | [스테이지와 COPY INTO](notes/04-stages-copy.md) | 내부 스테이지 세 종류(named `@st`, table `@%t`, user `@~`), `PUT` 과 `auto_compress`, `LIST`, 파일 포맷(CSV/JSON/PARQUET, 명명된 `FILE FORMAT`), `COPY INTO` 의 로드 이력(같은 파일은 다시 안 읽음, `FORCE`), `write_pandas` = PUT+COPY | 같은 파일을 두 번 COPY 하면 몇 행 늘어나나? | ✅ |
-| 05 | 반정형 데이터 | `VARIANT`/`OBJECT`/`ARRAY`, `PARSE_JSON`, `col:a.b[0]` 경로와 `::` 캐스트, `LATERAL FLATTEN`, `OBJECT_CONSTRUCT`/`ARRAY_AGG`/`TO_JSON`, JSON 파일 COPY, `TYPEOF` | 경로 결과는 왜 문자열이 아니라 VARIANT 인가? | 예정 |
+| 05 | [반정형 데이터](notes/05-semi-structured.md) | `VARIANT`/`OBJECT`/`ARRAY`, `PARSE_JSON`, `col:a.b[0]` 경로와 `::` 캐스트, `LATERAL FLATTEN`, `OBJECT_CONSTRUCT`/`ARRAY_AGG`/`TO_JSON`, JSON 파일 COPY, `TYPEOF` | 경로 결과는 왜 문자열이 아니라 VARIANT 인가? | ✅ |
 | 06 | Snowflake SQL 방언 | `QUALIFY`, `SELECT * EXCLUDE/RENAME`, `IFF`/`NVL`/`DECODE`, `DATEADD`/`DATEDIFF`/`DATE_TRUNC`/`LAST_DAY`, `LISTAGG`, `ILIKE`, `SAMPLE`, `PIVOT`, `GROUP BY ALL`, window 함수, `TOP` | 표준 SQL 과 어디가 다른가? | 예정 |
 | 07 | 테이블 종류와 메타데이터 | permanent/transient/temporary 와 `table_type`, CTAS, `CREATE OR REPLACE`/`IF NOT EXISTS`, `CLONE`(복제 뒤 독립), `ALTER TABLE` add/drop/rename, `COMMENT`, `DESCRIBE`/`SHOW`/`information_schema`, VIEW, SQL UDF | temporary 테이블은 다른 연결에서 보이나? | 예정 |
 | 08 | DML 과 트랜잭션 | `INSERT`/`UPDATE`/`DELETE`/`MERGE`(matched/not matched/delete), `TRUNCATE`, autocommit 기본 on, `BEGIN`/`COMMIT`/`ROLLBACK`, `conn.autocommit(False)` + `commit()`/`rollback()`, 다른 연결에서 보이는 시점 | MERGE 는 몇 행을 바꿨다고 알려주나? | 예정 |
@@ -44,3 +44,4 @@
 | 02 | [커서와 결과](notes/02-cursor.md) | [test_02_cursor.py](tests/test_02_cursor.py) (fakesnow 서버 + 진짜 커넥터) |
 | 03 | [데이터 타입](notes/03-types.md) | [test_03_types.py](tests/test_03_types.py) (fakesnow 서버) |
 | 04 | [스테이지와 COPY INTO](notes/04-stages-copy.md) | [test_04_stages_copy.py](tests/test_04_stages_copy.py) (fakesnow 서버) |
+| 05 | [반정형 데이터](notes/05-semi-structured.md) | [test_05_semi_structured.py](tests/test_05_semi_structured.py) (fakesnow 서버) |
