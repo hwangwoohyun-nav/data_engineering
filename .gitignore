@@ -52,3 +52,6 @@ mlartifacts/
 hadoop/.hadoop/
 hadoop/jars/*.jar
 hadoop/jars/*.part
+
+# Argo CD 주제: argocd CLI 로그인 정보 (argocd/.argocd/config)
+.argocd/

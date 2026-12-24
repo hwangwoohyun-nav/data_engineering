@@ -1,0 +1,14 @@
+[project]
+name = "learn-argocd"
+version = "0.0.0"
+description = "Argo CD 학습 노트 검증 테스트 (kind 클러스터 + 클러스터 안 Gitea 대상)"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest==9.0.2",
+    "pyyaml==6.0.3",
+    "requests==2.32.5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -p no:cacheprovider"
