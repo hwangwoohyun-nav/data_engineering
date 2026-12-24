@@ -32,6 +32,14 @@ def wait_for(pred, timeout=30, interval=0.5, what="condition"):
     raise AssertionError(f"{timeout}s 안에 '{what}' 이 되지 않음. 마지막 값: {last!r}")
 
 
+def wait_value(fn, pred, timeout=30, interval=0.5, what="condition"):
+    """fn() 의 값이 pred(값) 을 만족할 때까지 기다렸다가 그 값을 돌려준다. (조건식 안의 := 는 평가 순서 때문에 쓰지 않는다)"""
+    def check():
+        v = fn()
+        return (True, v) if pred(v) else None
+    return wait_for(check, timeout=timeout, interval=interval, what=what)[1]
+
+
 def _admin_or_skip(bootstrap, hint):
     # 메타데이터 갱신 주기(기본 5분)를 줄인다: 브로커를 죽이는 05장에서 죽은 노드를 컨트롤러로 계속 기억하면 요청이 전부 타임아웃 난다
     client = AdminClient({"bootstrap.servers": bootstrap, "topic.metadata.refresh.interval.ms": 2000, "socket.timeout.ms": 10000})

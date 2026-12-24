@@ -23,7 +23,7 @@
 | 06 | [Producer 신뢰성: acks, 멱등, min.insync.replicas](notes/06-producer-reliability.md) | `acks=0/1/all` 의 의미, `enable.idempotence`, `retries`/`delivery.timeout.ms`, `min.insync.replicas=2` 에서 브로커 2개 죽으면 `NOT_ENOUGH_REPLICAS` | acks=all 인데 유실되는 경우는? | ✅ |
 | 07 | [트랜잭션과 exactly-once](notes/07-transactions.md) | `transactional.id`, `init/begin/commit/abort_transaction`, `isolation.level=read_committed` 가 abort 된 메시지를 숨김, `send_offsets_to_transaction` 으로 consume-transform-produce | abort 한 메시지는 디스크에 있나? consumer 에 보이나? | ✅ |
 | 08 | [리밸런스 심화](notes/08-rebalance.md) | eager(range/roundrobin) vs `cooperative-sticky`, `on_assign`/`on_revoke` 콜백, static membership(`group.instance.id`), `max.poll.interval.ms` 초과 시 쫓겨남 | poll 을 오래 안 하면 무슨 일이 생기나? | ✅ |
-| 09 | 보존과 compaction | `retention.ms`/`segment.ms` 로 삭제 관측, `cleanup.policy=compact`, tombstone(null value), `min.cleanable.dirty.ratio`, compact 토픽 = 최신 상태 테이블 | compact 토픽에 같은 key 를 세 번 쓰면 몇 개가 남나? | ⬜ |
+| 09 | [보존과 compaction](notes/09-retention-compaction.md) | `retention.ms`/`segment.ms` 로 삭제 관측, `cleanup.policy=compact`, tombstone(null value), `min.cleanable.dirty.ratio`, compact 토픽 = 최신 상태 테이블 | compact 토픽에 같은 key 를 세 번 쓰면 몇 개가 남나? | ✅ |
 | 10 | 직렬화와 Schema Registry | JSON vs Avro, compose 에 Schema Registry 추가, `AvroSerializer`/`AvroDeserializer`, wire format(magic byte + schema id), 호환성(BACKWARD) 위반 등록 실패 | 필드를 지우면 옛 consumer 는 어떻게 되나? | ⬜ |
 | 11 | Consumer lag 과 운영 | `get_watermark_offsets`, `list_consumer_group_offsets` 로 lag 계산, `alter_consumer_group_offsets` 로 오프셋 리셋(그룹이 비활성일 때만), `seek`, `offsets_for_times`, DLQ 패턴 | lag 은 어떻게 재고 어떻게 되돌리나? | ⬜ |
 | 12 | 성능: 배치, 압축, 파티션 수 | `compression.type`, 배치가 요청 수를 줄이는 것(`statistics.interval.ms` 통계), 파티션 수와 consumer 병렬도, `fetch.min.bytes`/`fetch.wait.max.ms` | 파티션을 늘리면 항상 빨라지나? | ⬜ |
@@ -41,3 +41,4 @@
 | 06 | [Producer 신뢰성: acks, 멱등, min.insync.replicas](notes/06-producer-reliability.md) | [test_06_producer_reliability.py](tests/test_06_producer_reliability.py) (3 브로커 클러스터 필요) |
 | 07 | [트랜잭션과 exactly-once](notes/07-transactions.md) | [test_07_transactions.py](tests/test_07_transactions.py) |
 | 08 | [리밸런스 심화](notes/08-rebalance.md) | [test_08_rebalance.py](tests/test_08_rebalance.py) |
+| 09 | [보존과 compaction](notes/09-retention-compaction.md) | [test_09_retention_compaction.py](tests/test_09_retention_compaction.py) |
