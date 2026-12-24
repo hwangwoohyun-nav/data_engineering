@@ -39,7 +39,7 @@ dbt/
 | 10 | [hooks, operations, 아티팩트](notes/10-hooks.md) | pre/post-hook, on-run-start/end, `run-operation`, `manifest.json`/`run_results.json` 구조, `dbt retry` | 실행 결과를 프로그램이 어떻게 읽나? | ✅ |
 | 11 | [model contracts 와 versions](notes/11-contracts.md) | `contract: enforced`, `data_type`/constraints, model `versions`/`latest_version`, `deprecation_date`, `access`/`groups` | 열 타입이 바뀌면 누가 언제 막나? | ✅ |
 | 12 | [문서와 메타데이터](notes/12-docs.md) | `description`/doc 블록, `dbt docs generate`, `catalog.json`, exposures, `meta`, `persist_docs` | 문서가 코드와 어긋나지 않게 하려면? | ✅ |
-| 13 | 오케스트레이션: Airflow 에서 dbt 실행 | `dbtRunner` vs CLI, 실패/재시도, 한 태스크 = `dbt build` vs 모델마다 태스크 (astronomer-cosmos), 이 레포 airflow 재사용 | DAG 하나가 dbt build 하나인가, 모델마다 태스크인가? | ⬜ |
+| 13 | [오케스트레이션: Airflow 에서 dbt 실행](notes/13-airflow.md) | `dbtRunner` vs CLI, 실패/재시도, 한 태스크 = `dbt build` vs 모델마다 태스크 (astronomer-cosmos), 이 레포 airflow 재사용 | DAG 하나가 dbt build 하나인가, 모델마다 태스크인가? | ✅ |
 | 14 | (선택) dbt-spark 로 Delta 테이블 | 같은 프로젝트를 Spark 어댑터 (local session) 로, `file_format: delta`, incremental merge, 이 레포 spark/deltalake 와 연결 | 어댑터를 바꾸면 모델 SQL 은 그대로인가? | ⬜ |
 
 진행 순서는 바뀔 수 있다. 노트가 완성되면 ✅ 로 바꾸고 아래 표에 링크를 건다.
@@ -60,3 +60,4 @@ dbt/
 | 10 | [hooks, operations, 아티팩트](notes/10-hooks.md) | [test_10_hooks.py](tests/test_10_hooks.py) |
 | 11 | [model contracts 와 versions](notes/11-contracts.md) | [test_11_contracts.py](tests/test_11_contracts.py) |
 | 12 | [문서와 메타데이터](notes/12-docs.md) | [test_12_docs.py](tests/test_12_docs.py) |
+| 13 | [오케스트레이션: Airflow 에서 dbt 실행](notes/13-airflow.md) | [airflow/tests/test_14_dbt_pipeline.py](../airflow/tests/test_14_dbt_pipeline.py) (airflow 주제에서 실행) |
