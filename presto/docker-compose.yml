@@ -19,6 +19,8 @@ services:
       LEARN_PG_PASSWORD: ${LEARN_PG_PASSWORD}
     volumes:
       - ./etc/coordinator/config.properties:/opt/presto-server/etc/config.properties:ro
+      - ./etc/resource-groups.properties:/opt/presto-server/etc/resource-groups.properties:ro   # 10장: 리소스 그룹 (coordinator 만)
+      - ./etc/resource-groups.json:/opt/presto-server/etc/resource-groups.json:ro
       - ./etc/jvm.config:/opt/presto-server/etc/jvm.config:ro
       - ./etc/node.properties:/opt/presto-server/etc/node.properties:ro
       - ./etc/catalog:/opt/presto-server/etc/catalog:ro

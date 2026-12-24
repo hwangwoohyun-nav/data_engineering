@@ -24,7 +24,7 @@
 | 07 | [Iceberg 커넥터](notes/07-iceberg.md) | data/metadata 레이아웃, `$snapshots/$files/$history/$partitions`, merge-on-read DELETE/UPDATE 는 delete 파일 추가(`$files` 엔 안 보임), `FOR VERSION AS OF`/`BEFORE`/`TIMESTAMP`, `rollback_to_snapshot` 은 새 스냅샷·스키마는 유지, `expire_snapshots`, 숨은 파티셔닝 프루닝은 `rawInputPositions` 로 확인, `$changelog` 한계, v1 한계, pyiceberg `StaticTable` | `DELETE` 하면 parquet 을 다시 쓰나? | ✅ |
 | 08 | [Delta Lake 커넥터](notes/08-delta.md) | 읽기 전용, delta-rs 가 쓴 테이블을 `"$path$"` 로 바로 읽기 또는 `external_location` 등록(열 정의 무시, 스키마는 Hive 커넥터로), `@vN`/`@t`(초 단위, 첫~마지막 커밋 사이만), 파티션 프루닝, INSERT/DELETE/CTAS 전부 NOT_SUPPORTED, DROP 은 파일 유지 | Presto 는 Delta 에 쓸 수 있나? | ✅ |
 | 09 | [통계와 CBO](notes/09-statistics-cbo.md) | `SHOW STATS` 의 출처(tpch 내장, Hive 는 ANALYZE/쓰기 시 수집, Iceberg 는 매니페스트 + ANALYZE 로 NDV), `EXPLAIN` Estimates 의 `?` 와 NDV 기반 필터 추정, `join_distribution_type`/`join_max_broadcast_table_size` 로 REPLICATED↔PARTITIONED, `join_reordering_strategy=NONE` 의 CrossJoin, `SHOW STATS FOR (SELECT …)` 제약 | 통계가 없으면 옵티마이저는 뭘 근거로 조인을 고르나? | ✅ |
-| 10 | 메모리, spill, 리소스 그룹 | `query.max-memory` 초과 오류, `query_max_memory` 세션 속성, spill-to-disk(`spill_enabled`), 리소스 그룹(hardConcurrencyLimit=1 → QUEUED), `query_max_execution_time` | 큐에 걸린 쿼리는 어떤 상태인가? | ⬜ |
+| 10 | [메모리, spill, 리소스 그룹](notes/10-memory-spill-resource-groups.md) | general pool 과 JMX, `query_max_memory_per_node` 초과 오류의 Top Consumers, 시간/CPU 한도, spill 은 경로 config + 풀 임계(0.3 으로 낮춤) 가 전제이고 211MB spill 해도 PagesIndex 때문에 죽음, 리소스 그룹 `global.queue`(1 실행 + 2 큐, 4번째 `QUERY_QUEUE_FULL`), 큐는 `/v1/queryState` 로만 보임 | 큐에 걸린 쿼리는 어떤 상태인가? | ✅ |
 | 11 | Presto C++ (Prestissimo) 네이티브 워커 | `prestodb/presto-native` worker + Java coordinator(`native-execution-enabled` 등 4개 속성), tpch(`tpch.naming=standard`)·Hive 읽기, Java 워커와 결과 비교, 지원 안 되는 기능 확인 | 네이티브 워커는 JVM 없이 어떻게 coordinator 와 말하나? | ⬜ |
 | 12 | 보안: 인증과 접근 제어 | 비밀번호 파일 인증(HTTPS + 키스토어), file 기반 system access control(catalog/schema/table 권한), 세션 속성 제한 (별도 single-node `learn-presto-secure`) | bob 이 남의 테이블을 `SELECT` 하면 에러가 나나 빈 결과가 오나? | ⬜ |
 | 13 | 운영: 모니터링, 종료, 장애 | REST `/v1/query`·`/v1/info`·`/v1/node`, `kill_query`, JMX 카탈로그, worker graceful shutdown(`/v1/info/state`), worker 를 죽이면 실행 중인 쿼리는 실패(Presto 엔 장애 허용 실행이 없다) | worker 가 죽으면 실행 중인 쿼리는? | ⬜ |
@@ -44,3 +44,4 @@
 | 07 | [Iceberg 커넥터](notes/07-iceberg.md) | [test_07_iceberg.py](tests/test_07_iceberg.py) |
 | 08 | [Delta Lake 커넥터](notes/08-delta.md) | [test_08_delta.py](tests/test_08_delta.py) |
 | 09 | [통계와 CBO](notes/09-statistics-cbo.md) | [test_09_statistics_cbo.py](tests/test_09_statistics_cbo.py) |
+| 10 | [메모리, spill, 리소스 그룹](notes/10-memory-spill-resource-groups.md) | [test_10_memory_spill_resource_groups.py](tests/test_10_memory_spill_resource_groups.py) |

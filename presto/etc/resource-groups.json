@@ -1,0 +1,29 @@
+{
+  "rootGroups": [
+    {
+      "name": "global",
+      "softMemoryLimit": "80%",
+      "hardConcurrencyLimit": 100,
+      "maxQueued": 1000,
+      "schedulingPolicy": "fair",
+      "subGroups": [
+        {
+          "name": "queue",
+          "softMemoryLimit": "50%",
+          "hardConcurrencyLimit": 1,
+          "maxQueued": 2
+        },
+        {
+          "name": "adhoc",
+          "softMemoryLimit": "80%",
+          "hardConcurrencyLimit": 50,
+          "maxQueued": 100
+        }
+      ]
+    }
+  ],
+  "selectors": [
+    { "source": "learn-queue", "group": "global.queue" },
+    { "group": "global.adhoc" }
+  ]
+}
