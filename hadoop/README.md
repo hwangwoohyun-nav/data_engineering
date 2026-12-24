@@ -18,7 +18,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경: 의사분산 클러스터](notes/00-setup.md) | 데몬 5 종의 역할, 환경변수→XML 설정, WebHDFS 2 단계(NN→DN 리다이렉트), CLI/REST/fsspec 이 같은 네임스페이스, 첫 MapReduce 잡과 JobHistory | 잡은 어느 노드가 실행하나? | ✅ |
 | 01 | [블록과 복제: 파일은 어떻게 저장되나](notes/01-blocks-and-replication.md) | 블록 크기(`dfs.blocksize`, 클라이언트 설정), 한 파일이 여러 블록으로, 마지막 블록은 짧게, `hdfs fsck -files -blocks -locations`, 블록 ID 와 데이터노드 디스크의 `blk_*`/`.meta`, 작은 파일 1 개 = 블록 1 개(= NN 메모리 항목), `setrep` | 300MB 파일은 디스크에 몇 조각으로 남나? | ✅ |
-| 02 | HDFS CLI 와 WebHDFS 로 파일 다루기 | `hdfs dfs` put/get/ls/mkdir/mv/cp/rm/cat/du/stat/chmod, 와일드카드, WebHDFS op 매핑(LISTSTATUS/GETFILESTATUS/RENAME/DELETE/GETCONTENTSUMMARY/APPEND), `user.name` 과 `dr.who`, fsspec/pyarrow 로 읽고 쓰기 | 디렉터리 하나 옮기는 데 데이터가 움직이나? | ⬜ |
+| 02 | [HDFS CLI 와 WebHDFS 로 파일 다루기](notes/02-cli-and-webhdfs.md) | `hdfs dfs` put/get/ls/mkdir/mv/cp/rm/cat/du/stat/chmod, 와일드카드, WebHDFS op 매핑(LISTSTATUS/GETFILESTATUS/RENAME/DELETE/GETCONTENTSUMMARY/APPEND), `user.name` 과 `dr.who`, fsspec/pyarrow 로 읽고 쓰기 | 디렉터리 하나 옮기는 데 데이터가 움직이나? | ✅ |
 | 03 | 쓰기 의미론: append-only, lease, rename 원자성, 휴지통 | 랜덤 쓰기 없음(`APPEND` 만), 쓰는 중인 파일을 다른 리더가 보는 범위(hflush), 한 파일에 두 writer → `AlreadyBeingCreatedException`(lease), `overwrite=false` 면 `FileAlreadyExistsException`, rename 은 원자적이라 "임시 경로에 쓰고 rename" 패턴, `-rm` 은 `.Trash` 로(`fs.trash.interval`), `-skipTrash` | 두 클라이언트가 같은 파일을 동시에 쓰면? | ⬜ |
 | 04 | 복제와 장애: 데이터노드가 죽으면 | heartbeat/dead 판정(20 초), `docker kill` 로 DN 하나 죽여도 읽기 성공(복제 2), under-replicated 블록이 다른 DN 으로 재복제, DN 복귀 후 over-replicated 정리, 2 대 죽이면 missing blocks 와 읽기 실패, `fsck` 의 상태, `dfs.replication.min` | DN 하나가 죽으면 파일은 읽을 수 있나? 언제부터 재복제하나? | ⬜ |
 | 05 | 권한, ACL, 쿼터, 스냅샷 | POSIX 권한과 umask, superuser = 데몬 유저, `HADOOP_USER_NAME` 을 그대로 믿는 simple 인증, 다른 유저로 쓰기 → `AccessControlException`, ACL(`setfacl`), 네임스페이스 쿼터(파일 수)/공간 쿼터(복제 포함 바이트) 와 `QuotaExceededException`, 스냅샷(`.snapshot/`)과 삭제해도 안 돌아오는 공간 | 공간 쿼터는 파일 크기 기준인가 복제 포함인가? | ⬜ |
@@ -38,3 +38,4 @@
 |---|---|---|
 | 00 | [환경: 의사분산 클러스터](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [블록과 복제](notes/01-blocks-and-replication.md) | [test_01_blocks_and_replication.py](tests/test_01_blocks_and_replication.py) |
+| 02 | [HDFS CLI 와 WebHDFS](notes/02-cli-and-webhdfs.md) | [test_02_cli_and_webhdfs.py](tests/test_02_cli_and_webhdfs.py) |
