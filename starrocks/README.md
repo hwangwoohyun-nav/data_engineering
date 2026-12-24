@@ -6,7 +6,7 @@
 - 서버 띄우기: `cp .env.example .env && docker compose up -d --wait` (MySQL `127.0.0.1:19030` root/비밀번호 없음, HTTP(feproxy) `http://127.0.0.1:18030`, RustFS S3 `http://127.0.0.1:19000`, Iceberg REST 카탈로그 `http://127.0.0.1:18182`, Arrow Flight SQL `grpc://127.0.0.1:19408`). FE/BE 설정은 `conf/` 를 바인드 마운트한다. 내리기: `docker compose down -v && rm -rf .starrocks`
   - FE 는 meta 디렉터리 여유 공간이 5GB 미만이면 기동을 거부한다. 그래서 FE meta/BE storage 는 docker 볼륨이 아니라 `./.starrocks/`(gitignore) 바인드 마운트다.
   - 11장(Routine Load)은 kafka 주제의 브로커(`kafka/docker-compose.yml`, 네트워크 `kafka_default`)를 같이 띄워야 한다. 없으면 그 장만 skip.
-  - 14장(shared-data)은 `docker compose -f docker-compose.shared-data.yml up -d --wait` 로 두 번째 컨테이너(MySQL `127.0.0.1:19031`)를 띄운다. 없으면 skip.
+  - 14장(shared-data)은 `scripts/shared-data-up.sh`(= `docker compose -f docker-compose.shared-data.yml up -d --wait` + 마운트 디렉터리/je.properties 준비) 로 두 번째 컨테이너(MySQL `127.0.0.1:19031`)를 띄운다. 없으면 skip. 내리기: `docker compose -f docker-compose.shared-data.yml down` 뒤 `.starrocks/sd-*` 는 컨테이너 안에서 지운다(root 소유).
 - 테스트: `uv sync && uv run pytest` (서버가 없으면 skip). 모듈마다 `learn_<장>_<uuid>` 데이터베이스를 만들고 끝나면 DROP 한다.
 - 공식 문서: https://docs.starrocks.io/docs/introduction/StarRocks_intro/ , SQL 레퍼런스: https://docs.starrocks.io/docs/sql-reference/ , allin1 이미지: https://github.com/StarRocks/starrocks/blob/main/docker/dockerfiles/allin1/allin1-HOWTO.md
 
@@ -30,7 +30,7 @@
 | 11 | [Routine Load: Kafka 연속 적재](notes/11-routine-load.md) | `CREATE ROUTINE LOAD` 로 Kafka 토픽을 계속 읽기, `SHOW ROUTINE LOAD` 상태/진행 오프셋, 잘못된 행과 `max_error_number`, PAUSE/RESUME/STOP, 오프셋이 어디에 저장되나(consumer group 커밋 안 씀) | 브로커를 잠깐 내렸다 올리면 중복 없이 이어 읽나? | ✅ |
 | 12 | [외부 카탈로그: Iceberg 와 데이터 레이크](notes/12-external-catalog.md) | `CREATE EXTERNAL CATALOG`(Iceberg REST + RustFS), 외부 테이블 조회/`INSERT`, 내부 테이블과 조인, `SHOW CATALOGS`/`SET CATALOG`, 통계/캐시, pyiceberg 로 쓴 테이블을 StarRocks 가 읽기 | 외부 테이블은 데이터를 복사하나? | ✅ |
 | 13 | [Python 연계: SQLAlchemy, pandas, Arrow Flight SQL](notes/13-python.md) | `starrocks` SQLAlchemy dialect(URL, 타입 반영), pandas `read_sql`/대량 적재는 Stream Load 로, Arrow Flight SQL(`arrow_flight_port`) 로 열 지향 결과 받기와 MySQL 프로토콜 비교 | Arrow Flight 로 받으면 무엇이 달라지나? | ✅ |
-| 14 | [shared-data 모드](notes/14-shared-data.md) | `RUN_MODE=shared_data` 두 번째 컨테이너, `CREATE STORAGE VOLUME`(RustFS), 데이터가 S3 에 어떤 파일로 놓이나, 로컬 디스크는 캐시(`datacache`), shared-nothing 과 DDL/적재 차이, CN 노드 | 데이터 파일은 어디에 있고 BE 디스크엔 뭐가 남나? | ⬜ |
+| 14 | [shared-data 모드](notes/14-shared-data.md) | `RUN_MODE=shared_data` 두 번째 컨테이너, `CREATE STORAGE VOLUME`(RustFS), 데이터가 S3 에 어떤 파일로 놓이나, 로컬 디스크는 캐시(`datacache`), shared-nothing 과 DDL/적재 차이, CN 노드 | 데이터 파일은 어디에 있고 BE 디스크엔 뭐가 남나? | ✅ |
 | 15 | [운영: RBAC, 리소스 그룹, 시스템 뷰](notes/15-operations.md) | 사용자/역할/`GRANT`(권한 없는 조회 거부), 리소스 그룹과 분류자(`SHOW RESOURCE GROUPS`), 세션/전역 변수(`query_timeout`, `query_mem_limit`), `SHOW PROC`/`information_schema` 로 tablet·compaction·백엔드 상태, 백업 개념 | 역할을 받으면 바로 권한이 생기나? | ⬜ |
 
 ## 노트
@@ -50,3 +50,4 @@
 | 11 | [Routine Load: Kafka 를 상주 잡으로 소비](notes/11-routine-load.md) | [test_11_routine_load.py](tests/test_11_routine_load.py) |
 | 12 | [외부 카탈로그: Iceberg 와 데이터 레이크](notes/12-external-catalog.md) | [test_12_external_catalog.py](tests/test_12_external_catalog.py) |
 | 13 | [Python 연계: SQLAlchemy, pandas, Arrow Flight SQL](notes/13-python.md) | [test_13_python.py](tests/test_13_python.py) |
+| 14 | [shared-data 모드: 저장과 계산의 분리](notes/14-shared-data.md) | [test_14_shared_data.py](tests/test_14_shared_data.py) |

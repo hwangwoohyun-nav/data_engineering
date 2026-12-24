@@ -1,0 +1,27 @@
+# 14장: shared-data(저장·계산 분리) 모드의 두 번째 allin1 컨테이너. docker-compose.yml 의 RustFS 를 공용 저장소로 쓴다.
+#   docker compose up -d --wait                                   # 먼저 기본 스택(RustFS 포함)
+#   scripts/shared-data-up.sh                                      # = docker compose -f docker-compose.shared-data.yml up -d --wait (+ 마운트 디렉터리/je.properties 준비)
+#                                                                 # 같은 프로젝트(디렉터리) 이름이라 기본 네트워크(starrocks_default)를 공유한다
+#   docker compose -f docker-compose.shared-data.yml down && rm -rf .starrocks/sd-*
+#   MySQL 127.0.0.1:19031, HTTP(feproxy) 127.0.0.1:18031
+# RUN_MODE=shared_data 면 entrypoint 가 fe.conf 에 run_mode=shared_data / enable_load_volume_from_conf=false 를 덧붙인다.
+# 스토리지 볼륨은 테스트가 CREATE STORAGE VOLUME 으로 만든다 (RustFS 버킷 starrocks-sd). 한 번 shared_data 로 만든 meta 는 shared_nothing 으로 못 바꾼다.
+services:
+  starrocks-sd:
+    image: starrocks/allin1-ubuntu:4.1.9
+    container_name: learn-starrocks-sd
+    environment:
+      RUN_MODE: shared_data
+    ports:
+      - "127.0.0.1:19031:9030"
+      - "127.0.0.1:18031:8080"
+    volumes:
+      - ./.starrocks/sd-fe-meta:/data/deploy/starrocks/fe/meta
+      - ./.starrocks/sd-be-storage:/data/deploy/starrocks/be/storage   # shared-data 에선 데이터 캐시(datacache) 자리
+    healthcheck:
+      # allin1 의 director 는 shared_data 에서도 ALTER SYSTEM ADD BACKEND 로 노드를 붙인다
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -P9030 -uroot -N -e 'SHOW BACKENDS' | grep -q 'true' "]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 30s
