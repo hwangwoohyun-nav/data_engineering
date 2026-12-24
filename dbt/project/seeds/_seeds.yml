@@ -1,0 +1,12 @@
+version: 2
+
+seeds:
+  - name: raw_customers
+    description: "고객 마스터 (작은 정적 데이터의 예). 우편번호는 문자열로 고정."
+    config:
+      column_types:
+        postal_code: varchar
+  - name: raw_zip_inferred
+    description: "column_types 없이 두면 우편번호가 어떻게 되는지 보기 위한 seed."
+  - name: raw_orders
+    description: "주문. 03장 incremental, 04장 테스트, 08장 snapshot 에서 재사용."

@@ -33,6 +33,14 @@ class Dbt:
             assert res.success, f"dbt {' '.join(args)} failed: {res.result}"
         return res
 
+    def exec(self, sql: str) -> None:
+        """dbt 바깥에서 DB 를 바꾼다 (EL 도구가 적재한 원본 테이블 흉내)."""
+        con = duckdb.connect(str(self.db))
+        try:
+            con.execute(sql)
+        finally:
+            con.close()
+
     def query(self, sql: str) -> list[tuple]:
         """dbt 가 만든 DuckDB 파일을 열어 결과를 돌려준다.
         dbt-duckdb 는 프로세스 안에 연결을 계속 들고 있어서 read_only 같은 다른 설정으로는 못 연다 (01장 함정)."""
