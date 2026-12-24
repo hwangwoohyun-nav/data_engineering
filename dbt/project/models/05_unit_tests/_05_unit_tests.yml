@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: customer_tier
+    description: "paid 주문 합계로 등급을 매긴다. 경계값(300, 100)과 refunded 제외가 unit test 대상."
+
+unit_tests:
+  - name: tier_boundaries_and_refunds_are_excluded
+    model: customer_tier
+    given:
+      - input: ref('orders')
+        rows:
+          - {order_id: 1, customer_id: 1, amount: 300, status: paid}
+          - {order_id: 2, customer_id: 2, amount: 100, status: paid}
+          - {order_id: 3, customer_id: 3, amount: 99.99, status: paid}
+          - {order_id: 4, customer_id: 3, amount: 500, status: refunded}
+          - {order_id: 5, customer_id: 4, amount: 500, status: refunded}
+    expect:
+      rows:
+        - {customer_id: 1, total_paid: 300, tier: gold}
+        - {customer_id: 2, total_paid: 100, tier: silver}
+        - {customer_id: 3, total_paid: 99.99, tier: bronze}
+
+  - name: incremental_run_only_takes_rows_newer_than_this
+    model: events_inc_merge
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: source('raw', 'events')
+        format: csv
+        rows: |
+          event_id,user_id,event_type,loaded_at
+          1,1,login,2024-01-01 00:00:00
+          2,1,click,2024-01-02 00:00:00
+          3,2,click,2024-01-03 00:00:00
+      - input: this
+        rows:
+          - {event_id: 1, user_id: 1, event_type: login, loaded_at: '2024-01-01 00:00:00'}
+          - {event_id: 2, user_id: 1, event_type: click, loaded_at: '2024-01-02 00:00:00'}
+    expect:
+      rows:
+        - {event_id: 3, user_id: 2, event_type: click, loaded_at: '2024-01-03 00:00:00'}
+
+  - name: deliberately_wrong_expectation
+    model: customer_tier
+    config:
+      enabled: "{{ var('enable_failing_unit_test', false) }}"
+    given:
+      - input: ref('orders')
+        rows:
+          - {order_id: 1, customer_id: 1, amount: 300, status: paid}
+    expect:
+      rows:
+        - {customer_id: 1, total_paid: 300, tier: silver}
