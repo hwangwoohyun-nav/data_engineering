@@ -1,0 +1,13 @@
+# helm test: 프론트 -> 백엔드 -> DB 경로가 끝까지 통하는지
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-test
+  annotations:
+    "helm.sh/hook": test
+spec:
+  restartPolicy: Never
+  containers:
+    - name: wget
+      image: busybox:1.36
+      command: ["sh", "-c", "wget -qO- http://{{ .Release.Name }}-frontend/api/todos | grep -q task"]

@@ -1,0 +1,13 @@
+frontend:
+  replicas: 2
+  image: nginx:1.27-alpine
+backend:
+  replicas: 2
+  image: postgrest/postgrest:v12.2.3     # DB 테이블을 REST API 로 자동 노출. 코드 없이 "백엔드" 역할
+db:
+  image: postgres:16-alpine
+  storage: 200Mi
+  password: "learn-only-password"        # 실무에서는 values 에 적지 말고 외부 Secret(Sealed/External Secrets)을 쓴다
+ingress:
+  enabled: true
+  host: todo.local

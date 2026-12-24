@@ -1,0 +1,4 @@
+{{ .Release.Name }} 설치됨.
+  브라우저: curl -H 'Host: {{ .Values.ingress.host }}' localhost:18080/
+  API:      curl -H 'Host: {{ .Values.ingress.host }}' localhost:18080/api/todos
+  DB:       kubectl -n {{ .Release.Namespace }} exec {{ .Release.Name }}-db-0 -- psql -U postgres -c 'select * from todos'

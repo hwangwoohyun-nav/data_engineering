@@ -1,0 +1,86 @@
+# DB 계층: Secret(비밀번호) + 초기화 SQL ConfigMap + StatefulSet(PVC) + Service
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-db
+  labels: {{- include "todo.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  POSTGRES_PASSWORD: {{ .Values.db.password | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-db-init
+  labels: {{- include "todo.labels" . | nindent 4 }}
+data:
+  # postgres 이미지는 첫 기동(데이터 디렉터리가 비어 있을 때)에만 /docker-entrypoint-initdb.d/*.sql 을 실행한다
+  init.sql: |
+    create role web_anon nologin;
+    grant usage on schema public to web_anon;
+    create table todos (id serial primary key, task text not null, done boolean not null default false);
+    grant select, insert, update, delete on todos to web_anon;
+    grant usage, select on sequence todos_id_seq to web_anon;
+    insert into todos (task) values ('learn kubernetes'), ('ship it');
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-db
+  labels: {{- include "todo.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ .Release.Name }}-db
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-db
+  labels: {{- include "todo.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ .Release.Name }}-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-db
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-db
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.db.image }}
+          ports:
+            - containerPort: 5432
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata     # 볼륨 루트의 lost+found 때문에 하위 디렉터리를 쓴다
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-db
+                  key: POSTGRES_PASSWORD
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            periodSeconds: 3
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: init
+          configMap:
+            name: {{ .Release.Name }}-db-init
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.db.storage }}

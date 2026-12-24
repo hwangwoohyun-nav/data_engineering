@@ -1,0 +1,6 @@
+apiVersion: v2
+name: todo
+description: 종합 실습. frontend(nginx) -> backend(PostgREST) -> db(PostgreSQL) 3-tier 앱
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -7,7 +7,7 @@
 
 | 주제 | 내용 | 상태 |
 |---|---|---|
-| [k8s](k8s/README.md) | Kubernetes 기초 (kind 로컬 클러스터): Pod/Deployment/Service, ConfigMap/Secret, Ingress, Volume/PVC, Namespace/RBAC/Quota, Probes/Resources/HPA, StatefulSet/DaemonSet/Job/CronJob, Helm | 08까지 노트+테스트 완료, 09 예정 |
+| [k8s](k8s/README.md) | Kubernetes 기초 (kind 로컬 클러스터): Pod/Deployment/Service, ConfigMap/Secret, Ingress, Volume/PVC, Namespace/RBAC/Quota, Probes/Resources/HPA, StatefulSet/DaemonSet/Job/CronJob, Helm, 종합 3-tier 앱 | 00~09 노트+테스트 완료 |
 
 ## 새 주제 시작
 

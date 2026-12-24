@@ -40,7 +40,7 @@ kubectl exec -it <pod> -- sh            # 컨테이너 접속
 | 06 | [Probes / Resources / HPA](notes/06-probes-resources-hpa.md) | [manifests/06-probes-resources-hpa](manifests/06-probes-resources-hpa) | [test_06_probes_resources_hpa.py](tests/test_06_probes_resources_hpa.py) |
 | 07 | [StatefulSet / DaemonSet / Job / CronJob](notes/07-statefulset-daemonset-job-cronjob.md) | [manifests/07-statefulset-daemonset-job-cronjob](manifests/07-statefulset-daemonset-job-cronjob) | [test_07_statefulset_daemonset_job_cronjob.py](tests/test_07_statefulset_daemonset_job_cronjob.py) |
 | 08 | [Helm](notes/08-helm.md) | [manifests/08-helm](manifests/08-helm) | [test_08_helm.py](tests/test_08_helm.py) |
-| 09 | 종합 (프론트+백엔드+DB 배포) | 예정 | |
+| 09 | [종합: 프론트+백엔드+DB](notes/09-app.md) | [manifests/09-app](manifests/09-app) | [test_09_app.py](tests/test_09_app.py) |
 
 ## 테스트 동작 방식
 - 모듈마다 전용 네임스페이스 `learn-test-NN`을 만들어 `manifests/NN-*/`의 YAML을 apply 하고, 끝나면 네임스페이스를 지운다.
