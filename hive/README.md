@@ -21,7 +21,7 @@
 | 00 | [환경: HiveServer2 + Metastore + PostgreSQL](notes/00-setup.md) | 세 프로세스의 역할과 포트(Thrift 10000/9083, Web UI 10002), docker compose 와 로컬 스크립트, impyla 로 `SELECT version()`, `SET` 으로 실행 엔진이 Tez local mode 인 것, 웨어하우스 디렉터리, `.env` | HiveServer2 와 Metastore 는 각각 무엇을 하나? | ✅ |
 | 01 | [데이터베이스, 테이블, 웨어하우스 레이아웃](notes/01-tables-layout.md) | `CREATE DATABASE [LOCATION]` 과 `.db` 디렉터리, managed vs external, `DESCRIBE FORMATTED`(Location/Table Type/InputFormat/SerDe/파라미터), `DROP TABLE` 이 데이터를 지우는 경우와 `PURGE`, `SHOW CREATE TABLE`, Hive 4 에서 managed 테이블 기본이 ACID 인지 | 테이블 하나는 어디에 무엇으로 저장되나? | ✅ |
 | 02 | [파일 포맷과 SerDe](notes/02-file-formats.md) | TEXTFILE 기본(`\001` 구분자, `ROW FORMAT DELIMITED`), `STORED AS ORC/PARQUET/AVRO`, OpenCSVSerde 와 JsonSerDe, 같은 데이터의 파일 크기, pyarrow 로 ORC/Parquet 파일을 Hive 없이 읽기, 압축 설정 | OpenCSVSerde 테이블의 INT 열은 정말 INT 인가? | ✅ |
-| 03 | 타입과 복합 타입 | 원시 타입(INT/BIGINT/DECIMAL/STRING/VARCHAR/CHAR/TIMESTAMP/DATE/BINARY), 암묵 변환과 `CAST`, `CHAR` 패딩, ARRAY/MAP/STRUCT 생성·접근, `LATERAL VIEW explode/posexplode`, `named_struct`, 복합 타입이 클라이언트에 오는 모양(JSON 문자열), impyla vs PyHive 의 차이 | STRUCT 열은 Python 에 어떻게 오나? | ⬜ |
+| 03 | [타입과 복합 타입](notes/03-types.md) | 원시 타입(INT/BIGINT/DECIMAL/STRING/VARCHAR/CHAR/TIMESTAMP/DATE/BINARY), 암묵 변환과 `CAST`, `CHAR` 패딩, ARRAY/MAP/STRUCT 생성·접근, `LATERAL VIEW explode/posexplode`, `named_struct`, 복합 타입이 클라이언트에 오는 모양(JSON 문자열), impyla vs PyHive 의 차이 | STRUCT 열은 Python 에 어떻게 오나? | ✅ |
 | 04 | 데이터 적재: LOAD, INSERT, CTAS | `LOAD DATA [LOCAL] INPATH`(이동 vs 복사, OVERWRITE), `INSERT INTO/OVERWRITE ... SELECT`, `INSERT ... VALUES` 가 만드는 파일, multi-insert(`FROM ... INSERT ... INSERT ...`), CTAS, 외부 테이블 디렉터리에 파일만 두기 | LOAD DATA 는 파일을 옮기나 복사하나? | ⬜ |
 | 05 | 파티셔닝과 버킷팅 | static/dynamic partition, `hive.exec.dynamic.partition.mode`, `k=v` 디렉터리, `SHOW PARTITIONS`, `ALTER TABLE ADD/DROP PARTITION`, `MSCK REPAIR TABLE`, 파티션 프루닝을 `EXPLAIN` 으로, `CLUSTERED BY ... INTO n BUCKETS` 가 만드는 파일 수, `TABLESAMPLE(BUCKET ...)` | 파티션 열 값은 데이터 파일 안에 있나? | ⬜ |
 | 06 | ACID 트랜잭션 테이블 | `transactional=true`(ORC 필수), `delta_*/base_*` 디렉터리와 `_orc_acid_version`, UPDATE/DELETE/MERGE, insert-only 테이블, `SHOW TRANSACTIONS/LOCKS`, major/minor compaction(`ALTER TABLE ... COMPACT`, `SHOW COMPACTIONS`), 외부 테이블은 불가, 행 ID(`ROW__ID`) | UPDATE 하면 ORC 파일을 고쳐 쓰나? | ⬜ |
@@ -41,3 +41,4 @@
 | 00 | [환경: HiveServer2 + Metastore + PostgreSQL](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [데이터베이스, 테이블, 웨어하우스 레이아웃](notes/01-tables-layout.md) | [test_01_tables_layout.py](tests/test_01_tables_layout.py) |
 | 02 | [파일 포맷과 SerDe](notes/02-file-formats.md) | [test_02_file_formats.py](tests/test_02_file_formats.py) |
+| 03 | [타입과 복합 타입](notes/03-types.md) | [test_03_types.py](tests/test_03_types.py) |
