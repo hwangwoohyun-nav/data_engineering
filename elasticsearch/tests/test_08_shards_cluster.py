@@ -70,13 +70,16 @@ def test_routing_decides_shard(cluster_es, idx):
 
 def test_node_failure_promotes_replica_and_recovers(cluster_es, idx):
     cluster_es.delete_by_query(index=idx, query={"match_all": {}}, refresh=True)
-    r = cluster_es.index(index=idx, id="x", document={"v": 1}, refresh=True)
-    assert r["_shards"] == {"total": 2, "successful": 2, "failed": 0} and r["_primary_term"] == 1
-    shard_x = cluster_es.search_shards(index=idx, routing="x")["shards"][0][0]["shard"]
+    # 마스터가 아닌 노드에 primary 가 있는 샤드를 고른다 (마스터를 죽이면 재선출까지 섞여 관찰이 복잡해진다)
     master = next(n["name"] for n in cluster_es.cat.nodes(format="json", h="name,master") if n["master"] == "*")
-    victim = next(s["node"] for s in shards(cluster_es, idx) if s["shard"] == str(shard_x) and s["prirep"] == "p")
-    if victim == master:
-        pytest.skip(f"x 의 primary 가 마스터({master})에 있어 이 실행에서는 건너뜀 (마스터 재선출까지 섞이면 관찰이 복잡해진다)")
+    primary_node = {s["shard"]: s["node"] for s in shards(cluster_es, idx) if s["prirep"] == "p"}
+    target_shards = {int(k) for k, v in primary_node.items() if v != master}
+    assert target_shards, "primary 가 전부 마스터에 있음"
+    doc = next(d for d in (f"x{i}" for i in range(100)) if cluster_es.search_shards(index=idx, routing=d)["shards"][0][0]["shard"] in target_shards)
+    r = cluster_es.index(index=idx, id=doc, document={"v": 1}, refresh=True)
+    assert r["_shards"] == {"total": 2, "successful": 2, "failed": 0} and r["_primary_term"] == 1
+    shard_x = cluster_es.search_shards(index=idx, routing=doc)["shards"][0][0]["shard"]
+    victim = primary_node[str(shard_x)]
 
     node(victim, "stop")
     try:
@@ -92,19 +95,19 @@ def test_node_failure_promotes_replica_and_recovers(cluster_es, idx):
         assert ex["allocate_explanation"].startswith("The node containing this shard copy recently left the cluster. Elasticsearch is waiting for it to return.")   # index.unassigned.node_left.delayed_timeout 1m
 
         # 읽기/쓰기는 계속 된다. primary 가 바뀌었으니 _primary_term 이 오른다
-        assert cluster_es.get(index=idx, id="x")["_source"] == {"v": 1}
-        r = cluster_es.index(index=idx, id="x", document={"v": 2}, refresh=True)
+        assert cluster_es.get(index=idx, id=doc)["_source"] == {"v": 1}
+        r = cluster_es.index(index=idx, id=doc, document={"v": 2}, refresh=True)
         assert r["_primary_term"] == 2
         assert r["_shards"]["total"] == 2 and r["_shards"]["successful"] == 1   # 복제본 하나가 없으니 1/2
         # 활성 복제본 2개를 요구하면 timeout 까지 기다리다 503. 클라이언트는 기본으로 503 을 다른 노드에 재시도(retry_on_status)하므로
         # 죽은 노드를 만나 ConnectionError 로 끝날 수 있다 → 재시도를 끄고 서버 응답을 그대로 본다
         with pytest.raises(ApiError) as e:
-            cluster_es.options(max_retries=0).index(index=idx, id="x", document={"v": 3}, wait_for_active_shards=2, timeout="2s")
+            cluster_es.options(max_retries=0).index(index=idx, id=doc, document={"v": 3}, wait_for_active_shards=2, timeout="2s")
         assert e.value.meta.status == 503 and e.value.body["error"]["type"] == "unavailable_shards_exception"
         assert "Not enough active copies to meet shard count of [2] (have 1, needed 2)" in e.value.body["error"]["reason"]
     finally:
         node(victim, "start")
     h = cluster_es.cluster.health(index=idx, wait_for_status="green", timeout="120s")
     assert h["status"] == "green" and h["number_of_nodes"] == 3
-    assert cluster_es.get(index=idx, id="x")["_source"] == {"v": 2}            # 돌아온 노드의 옛 복제본은 새 primary 를 따라잡는다
-    assert cluster_es.get(index=idx, id="x")["_primary_term"] == 2
+    assert cluster_es.get(index=idx, id=doc)["_source"] == {"v": 2}            # 돌아온 노드의 옛 복제본은 새 primary 를 따라잡는다
+    assert cluster_es.get(index=idx, id=doc)["_primary_term"] == 2

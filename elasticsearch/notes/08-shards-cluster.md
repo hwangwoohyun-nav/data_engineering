@@ -20,13 +20,13 @@
 1. `cluster.health`, `_cat/nodes`, `_cat/shards` 로 3 노드 6 샤드 배치 확인.
 2. `number_of_shards` 변경 실패, `number_of_replicas` 2 → green / 3 → yellow + `allocation_explain`.
 3. `search_shards(routing=)` 로 샤드 찾기, routing 으로 넣은 문서를 routing 없이 get → 404, 같은 id 두 번.
-4. x 의 primary 를 가진 (마스터가 아닌) 노드를 멈춤 → 2 노드, yellow, 승격, `_primary_term` 2, `successful: 1`, `wait_for_active_shards=2` 503 → 노드 재시작 → green, 문서 최신.
+4. 마스터가 아닌 노드에 primary 가 있는 샤드의 문서를 넣고 그 노드를 멈춤 → 2 노드, yellow, 승격, `_primary_term` 2, `successful: 1`, `wait_for_active_shards=2` 503 → 노드 재시작 → green, 문서 최신.
 
 ## 헷갈렸던 점 / 함정
 
 - **클라이언트의 503 재시도**: `elasticsearch-py` 는 기본 `retry_on_status=(429, 502, 503, 504)`, `max_retries=3` 이라 `unavailable_shards_exception`(503) 을 다른 노드에 다시 보낸다. 그 재시도가 죽은 노드를 만나면 마지막 예외가 `ConnectionError` 가 되어 원인이 가려진다. 관찰할 땐 `es.options(max_retries=0)`. (운영에서도 "503 이 왜 ConnectionError 로 보이지?" 의 답.)
 - tar 로 띄운 로컬 노드의 pid 파일은 `-p` 에 **절대 경로** 를 줘야 한다. 상대 경로는 ES_HOME 기준으로 풀려 스크립트가 "실행 중 아님" 으로 오판했고, 재시작이 포트 충돌로 죽었다 (`scripts/es-local.sh` 수정).
-- 마스터 노드를 죽이면 재선출까지 겹쳐 관찰이 복잡하다. 테스트는 primary 가 마스터에 있으면 skip 한다.
+- 마스터 노드를 죽이면 재선출까지 겹쳐 관찰이 복잡하다. 테스트는 마스터가 아닌 노드에 primary 가 있는 샤드의 문서를 골라 그 노드를 죽인다.
 - `delayed_timeout` 1분 안에 노드를 되살리면 복제본 재생성 없이 복구되지만, 넘기면 다른 노드에 복제본을 새로 만들고 돌아온 노드의 데이터는 버린다 (대량 I/O). 롤링 재시작 때는 allocation 을 잠시 끄는 이유.
 
 ## 오해 → 실제
