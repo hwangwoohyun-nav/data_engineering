@@ -19,7 +19,7 @@
 | 00 | [환경과 카탈로그](notes/00-setup.md) | pyiceberg 설치, `SqlCatalog`(sqlite) + 로컬 warehouse, 네임스페이스/테이블 생성, 카탈로그가 저장하는 것은 `metadata_location` 하나 | 카탈로그 없이 디렉터리만으로 테이블을 열 수 있나? | ✅ |
 | 01 | [테이블 포맷 해부](notes/01-metadata-tree.md) | metadata.json → snapshot → manifest list(avro) → manifest(avro) → parquet 의 4층, append 한 번에 생기는 파일, 파일 이름 규칙, `metadata-log`/`snapshot-log` | append 두 번이면 manifest 는 몇 개가 되나? | ✅ |
 | 02 | [스냅샷, 타임 트래블, 메타데이터 테이블](notes/02-snapshots.md) | `snapshots`/`history`/`refs`, `scan(snapshot_id=)`, `snapshot_as_of_timestamp`, snapshot `summary`(added-records 등), `inspect.*` 메타데이터 테이블 | 스냅샷마다 전체 파일 목록을 다시 쓰나? | ⬜ |
-| 03 | [스키마 진화와 열 ID](notes/03-schema-evolution.md) | `update_schema` add/rename/drop/update/move, 열 ID 로 옛 parquet 읽기(이름 바꿔도 그대로), 타입 승격 허용/거부, `union_by_name` | 열 이름을 바꾸면 parquet 을 다시 쓰나? | ⬜ |
+| 03 | [스키마 진화와 열 ID](notes/03-schema-evolution.md) | `update_schema` add/rename/drop/update/move, 열 ID 로 옛 parquet 읽기(이름 바꿔도 그대로), 타입 승격 허용/거부, `union_by_name` | 열 이름을 바꾸면 parquet 을 다시 쓰나? | ✅ |
 | 04 | [파티셔닝과 hidden partitioning](notes/04-partitioning.md) | `PartitionSpec` transform(identity/bucket/truncate/day/month/year/hour), 파티션 열을 데이터에 두지 않음, 쓰기 시 파일 분배, 필터 → `plan_files` 수 | `ts >= '2026-01-02'` 필터가 day 파티션을 자동으로 쓰나? | ⬜ |
 | 05 | [파티션 진화](notes/05-partition-evolution.md) | `update_spec` add/remove field, 옛 파일은 옛 spec 그대로, 두 spec 혼재 스캔, `partitions` 메타데이터 테이블 | 파티션을 바꾸면 기존 데이터를 다시 쓰나? | ⬜ |
 | 06 | [통계, data skipping, 정렬](notes/06-stats-skipping.md) | manifest 의 열 lower/upper bound·null count, `plan_files` 로 파일 건너뛰기, `write.metadata.metrics.*`, sort order | 파티션이 없어도 파일을 건너뛰나? | ⬜ |
@@ -38,3 +38,4 @@
 | 00 | [환경과 카탈로그](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [테이블 포맷 해부](notes/01-metadata-tree.md) | [test_01_metadata_tree.py](tests/test_01_metadata_tree.py) |
 | 02 | [스냅샷, 타임 트래블, 메타데이터 테이블](notes/02-snapshots.md) | [test_02_snapshots.py](tests/test_02_snapshots.py) |
+| 03 | [스키마 진화와 열 ID](notes/03-schema-evolution.md) | [test_03_schema_evolution.py](tests/test_03_schema_evolution.py) |
