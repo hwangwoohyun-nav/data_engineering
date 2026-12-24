@@ -14,7 +14,7 @@
 | 번호 | 노트 | 테스트 | 상태 |
 |---|---|---|---|
 | 00 | [환경 설정: PyFlink 설치, Java, 로컬 MiniCluster, 실행 모드](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) | |
-| 01 | 실행 모델: 그래프는 lazy, execute vs execute_and_collect, BATCH vs STREAMING, 병렬도/operator chaining, JobGraph | test_01_execution.py | 예정 |
+| 01 | [실행 모델: lazy 그래프, execute vs execute_and_collect, BATCH vs STREAMING, 병렬도/체이닝](notes/01-execution.md) | [test_01_execution.py](tests/test_01_execution.py) | |
 | 02 | DataStream 기본 연산: map/flat_map/filter, key_by/reduce, Types 와 직렬화, union, ProcessFunction | test_02_datastream.py | 예정 |
 | 03 | Table API & SQL: TableEnvironment, DDL/커넥터(datagen/filesystem/print), DataStream ↔ Table 변환, 동적 테이블과 changelog | test_03_table_sql.py | 예정 |
 | 04 | 시간과 워터마크: event time vs processing time, WatermarkStrategy, 지연 이벤트, idle source | test_04_time_watermark.py | 예정 |
