@@ -22,6 +22,8 @@ PORT = int(os.environ.get("LEARN_TRINO_PORT", "18180"))
 SECURE_HTTP_PORT = int(os.environ.get("LEARN_TRINO_SECURE_PORT", "18181"))     # 11장 보안 노드 (HTTP, 인증 없이 통과되는 함정용)
 SECURE_HTTPS_PORT = int(os.environ.get("LEARN_TRINO_SECURE_HTTPS_PORT", "18444"))
 SECURE_CERT = HERE / ".trino" / "secure" / "cert.pem"                           # etc/secure/setup.sh 가 만든다
+FTE_PORT = int(os.environ.get("LEARN_TRINO_FTE_PORT", "18183"))              # 12장 장애 허용 실행 클러스터 (--profile fte)
+EVENT_PORT = 18555                                                              # etc/fte/event-listener.properties 가 보내는 곳
 S3_ENDPOINT = os.environ.get("LEARN_S3_ENDPOINT", "http://127.0.0.1:19010")
 PG_DSN_TEMPLATE = "host=127.0.0.1 port=15432 dbname=learn user=learn password={password}"
 
@@ -140,3 +142,25 @@ def secure_connect(user, password, auth_user=None, **kwargs):
     """HTTPS + Basic 인증. auth_user 를 주면 그 계정으로 인증하고 user 로 행세한다(impersonation)."""
     return trino.dbapi.connect(host=HOST, port=SECURE_HTTPS_PORT, http_scheme="https", verify=str(SECURE_CERT), user=user,
                                auth=trino.auth.BasicAuthentication(auth_user or user, password), **kwargs)
+
+
+@pytest.fixture(scope="session")
+def fte(env):
+    """12장 FTE 클러스터(coordinator + worker). `docker compose --profile fte up -d --wait` 로 띄운다. 없으면 skip."""
+    try:
+        r = requests.get(f"http://{HOST}:{FTE_PORT}/v1/info", timeout=5)
+        if r.status_code != 200 or r.json().get("starting"):
+            pytest.skip("FTE 클러스터가 아직 준비되지 않음")
+    except requests.RequestException as e:
+        pytest.skip(f"FTE 클러스터({FTE_PORT})에 연결 불가: {e}")
+    conn = trino.dbapi.connect(host=HOST, port=FTE_PORT, user="learn")
+    wait_for(lambda: active_nodes(conn) == 2, timeout=120, what="FTE 노드 2개")
+    return conn
+
+
+def active_nodes(conn):
+    """워커가 재시작 중이면 쿼리 자체가 실패하므로 0 으로 센다."""
+    try:
+        return run(conn, "SELECT count(*) FROM system.runtime.nodes WHERE state = 'active'")[0][0]
+    except trino.exceptions.TrinoQueryError:
+        return 0

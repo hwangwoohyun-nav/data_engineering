@@ -4,7 +4,7 @@
 #   jars/download.sh                # HMS 용 AWS SDK 번들 jar (처음 한 번, 약 600MB)
 #   docker compose up -d --wait     # 띄우기 (healthcheck 통과까지 기다림, 첫 실행은 HMS 스키마 초기화로 1분쯤)
 #   docker compose down -v          # 내리기 + 데이터 삭제
-# 호스트 포트: Trino 127.0.0.1:18180 (Web UI 도 같은 포트), 보안 노드(11장) 127.0.0.1:18181(HTTP)/18444(HTTPS), PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19010, HMS 127.0.0.1:19083
+# 호스트 포트: Trino 127.0.0.1:18180 (Web UI 도 같은 포트), 보안 노드(11장) 127.0.0.1:18181(HTTP)/18444(HTTPS), FTE 클러스터(12장, --profile fte) 127.0.0.1:18183, PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19010, HMS 127.0.0.1:19083
 # 메타스토어(HMS) 와 S3 는 Hive/Iceberg/Delta 커넥터(06~08장) 와 장애 허용 실행(12장) 이 쓴다.
 services:
   trino:
@@ -68,6 +68,44 @@ services:
       - ./.trino/secure/keystore.pem:/etc/trino/keystore.pem:ro
       - ./etc/secure/catalog:/etc/trino/catalog:ro
     mem_limit: 2g
+
+  # 12장: 장애 허용 실행 클러스터 (retry-policy=TASK 는 서버 설정이라 따로 띄운다). `docker compose --profile fte up -d --wait`
+  trino-fte:
+    image: trinodb/trino:484
+    container_name: learn-trino-fte
+    profiles: [fte]
+    ports:
+      - "127.0.0.1:18183:8080"
+    environment:
+      LEARN_S3_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
+      LEARN_S3_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # event listener 가 호스트의 테스트 서버로 보낸다
+    volumes:
+      - ./etc/fte/coordinator.properties:/etc/trino/config.properties:ro
+      - ./etc/fte/event-listener.properties:/etc/trino/event-listener.properties:ro
+      - ./etc/exchange-manager.properties:/etc/trino/exchange-manager.properties:ro
+      - ./etc/fte/catalog:/etc/trino/catalog:ro
+    mem_limit: 2g
+    depends_on:
+      rustfs:
+        condition: service_healthy
+
+  trino-fte-worker:
+    image: trinodb/trino:484
+    container_name: learn-trino-fte-worker
+    profiles: [fte]
+    environment:
+      LEARN_S3_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
+      LEARN_S3_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
+    volumes:
+      - ./etc/fte/worker.properties:/etc/trino/config.properties:ro
+      - ./etc/exchange-manager.properties:/etc/trino/exchange-manager.properties:ro
+      - ./etc/fte/catalog:/etc/trino/catalog:ro
+    mem_limit: 2g
+    depends_on:
+      trino-fte:
+        condition: service_healthy
 
   hive-metastore:
     image: apache/hive:standalone-metastore-4.2.1

@@ -3,7 +3,7 @@
 한 줄 요약: 데이터를 옮기지 않고 **여러 저장소(S3 의 Iceberg/Delta/Hive, PostgreSQL, …)를 한 SQL 로 조회하는 분산 MPP 쿼리 엔진**. 레이크하우스의 "읽는 쪽 입구" 라서 배운다 (dbt/airflow/deltalake 주제와 이어진다).
 
 - 버전: 서버 `trinodb/trino:484` (`docker-compose.yml` 로 고정), 클라이언트 `trino 0.341.0` (`pyproject.toml`/uv.lock 으로 고정), Hive Metastore `apache/hive:standalone-metastore-4.2.1`, PostgreSQL 16, RustFS 1.1.0 (S3 호환), Python 3.12
-- 띄우기: `cp .env.example .env && jars/download.sh && etc/secure/setup.sh && docker compose up -d --wait` (jar 는 HMS 용 AWS SDK 번들, 처음 한 번) (coordinator `127.0.0.1:18180` = Web UI, worker 1대, HMS, PostgreSQL `127.0.0.1:15432`, S3 `127.0.0.1:19010`, 11장 보안 노드 `127.0.0.1:18444` HTTPS). 내리기: `docker compose down -v`
+- 띄우기: `cp .env.example .env && jars/download.sh && etc/secure/setup.sh && docker compose up -d --wait` (jar 는 HMS 용 AWS SDK 번들, 처음 한 번) (coordinator `127.0.0.1:18180` = Web UI, worker 1대, HMS, PostgreSQL `127.0.0.1:15432`, S3 `127.0.0.1:19010`, 11장 보안 노드 `127.0.0.1:18444` HTTPS). 12장 FTE 클러스터는 `docker compose --profile fte up -d --wait` 로 따로 (`127.0.0.1:18183`). 내리기: `docker compose down -v`
 - 테스트: `uv sync && uv run pytest` (Trino 가 없으면 skip). 테스트는 `learn_` 접두어 + uuid 로 스키마/테이블을 만들고 끝나면 지운다.
 - 13장은 `uv sync --group dbt`, 14장은 airflow 주제에서 실행한다.
 - 공식 문서: https://trino.io/docs/current/ , Python 클라이언트: https://github.com/trinodb/trino-python-client
@@ -26,7 +26,7 @@
 | 09 | [통계와 비용 기반 최적화](notes/09-cbo.md) | `ANALYZE`/`SHOW STATS`, 조인 분배(REPLICATED vs PARTITIONED)와 `join_distribution_type`, 조인 순서, 동적 필터링, 통계가 없을 때 | 통계가 없으면 조인 계획이 어떻게 바뀌나? | ✅ |
 | 10 | [메모리와 리소스 그룹](notes/10-memory-resource-groups.md) | `query.max-memory` 초과 오류, `query_max_memory` 세션 속성, 리소스 그룹(hardConcurrencyLimit=1 → QUEUED), `query_max_execution_time`, `system.runtime.queries` 의 큐 상태 | 큐에 걸린 쿼리는 어떤 상태인가? |✅ |
 | 11 | [보안: 인증과 접근 제어](notes/11-security.md) | 비밀번호 파일 인증, file 기반 system access control(catalog/schema/table 권한), 컬럼 마스크, 행 필터, 세션 속성 제한 (별도 single-node `learn-trino-secure`) | bob 이 `SELECT *` 하면 마스킹된 값이 오나 에러가 나나? |✅ |
-| 12 | 운영: 장애 허용 실행과 모니터링 | `retry_policy=TASK`(S3 exchange manager) 로 worker 를 죽여도 완료, REST `/v1/query`, `kill_query`, JMX 카탈로그, worker graceful shutdown | worker 가 죽으면 실행 중인 쿼리는? | ⬜ |
+| 12 | [운영: 장애 허용 실행과 모니터링](notes/12-fte-monitoring.md) | `retry_policy=TASK`(S3 exchange manager) 로 worker 를 죽여도 완료, REST `/v1/query`, `kill_query`, JMX 카탈로그, worker graceful shutdown | worker 가 죽으면 실행 중인 쿼리는? |✅ |
 | 13 | dbt-trino 연계 | dbt 주제의 모델을 trino 어댑터 + Iceberg 로, materialization 별로 dbt 가 내는 SQL(view/table/incremental merge), `dbt build` | dbt 모델이 Iceberg 테이블로 만들어지나? | ⬜ |
 | 14 | Airflow 연계 | `apache-airflow-providers-trino`: `TrinoHook`, `SQLExecuteQueryOperator`, 결과를 XCom 으로, `dag.test()` (airflow 주제에 둔다) | Airflow 는 Trino 를 어떻게 호출하나? | ⬜ |
 
@@ -46,3 +46,4 @@
 | 09 | [통계와 비용 기반 최적화](notes/09-cbo.md) | [test_09_cbo.py](tests/test_09_cbo.py) |
 | 10 | [메모리와 리소스 그룹](notes/10-memory-resource-groups.md) | [test_10_memory_resource_groups.py](tests/test_10_memory_resource_groups.py) |
 | 11 | [보안: 인증과 접근 제어](notes/11-security.md) | [test_11_security.py](tests/test_11_security.py) |
+| 12 | [운영: 장애 허용 실행과 모니터링](notes/12-fte-monitoring.md) | [test_12_fte_monitoring.py](tests/test_12_fte_monitoring.py) |
