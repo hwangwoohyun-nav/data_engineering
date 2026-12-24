@@ -28,6 +28,8 @@ jobs:
         run: |
           docker compose -f kafka/docker-compose.yml up -d --wait
           docker compose -f kafka/docker-compose.cluster.yml up -d --wait
+      - name: start elasticsearch single node (elasticsearch 주제; 08장 3 노드는 skip)
+        run: docker compose -f elasticsearch/docker-compose.yml up -d --wait --build
       - name: start trino cluster (trino 주제)
         run: |
           cp trino/.env.example trino/.env
