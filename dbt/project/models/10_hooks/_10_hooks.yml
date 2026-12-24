@@ -1,0 +1,9 @@
+version: 2
+
+models:
+  - name: audited
+    description: "pre/post hook 이 model_audit 에 기록을 남긴다."
+  - name: flaky
+    description: "raw.flag 가 없으면 실패. retry 실험용."
+  - name: after_flaky
+    description: "flaky 의 하류. flaky 가 실패하면 skipped."

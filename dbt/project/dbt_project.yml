@@ -16,6 +16,12 @@ clean-targets: ["target", "dbt_packages"]
 flags:
   send_anonymous_usage_stats: false
 
+# 10장. 모든 명령의 앞뒤에서 돈다 (run/build/seed/snapshot/test...). results 는 on-run-end 에서만 있다.
+on-run-start:
+  - "{{ ensure_audit_tables() }}"
+on-run-end:
+  - "{{ log_run_results(results) }}"
+
 vars:
   since: "2024-03-02"     # 모델의 var('since') 기본값. --vars 가 우선한다
 
