@@ -72,7 +72,7 @@ def real_conn():
     c.close()
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def cli():
     path = snow_cli()
     if path is None:

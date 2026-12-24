@@ -25,7 +25,7 @@
 | 07 | [테이블 종류와 메타데이터](notes/07-tables-metadata.md) | permanent/transient/temporary 와 `table_type`, CTAS, `CREATE OR REPLACE`/`IF NOT EXISTS`, `CLONE`(복제 뒤 독립), `ALTER TABLE` add/drop/rename, `COMMENT`, `DESCRIBE`/`SHOW`/`information_schema`, VIEW, SQL UDF | temporary 테이블은 다른 연결에서 보이나? | ✅ |
 | 08 | [DML 과 트랜잭션](notes/08-dml-transactions.md) | `INSERT`/`UPDATE`/`DELETE`/`MERGE`(matched/not matched/delete), `TRUNCATE`, autocommit 기본 on, `BEGIN`/`COMMIT`/`ROLLBACK`, `conn.autocommit(False)` + `commit()`/`rollback()`, 다른 연결에서 보이는 시점 | MERGE 는 몇 행을 바꿨다고 알려주나? | ✅ |
 | 09 | [Snowpark DataFrame API](notes/09-snowpark.md) | `Session.builder`, 지연 평가와 `.queries`(DataFrame → SQL), `table`/`select`/`filter`/`join`/`group_by`, `collect`/`to_pandas`/`count`, `write.save_as_table`, `session.sql`, 로컬 테스트 프레임워크(`local_testing=True`) 와 fakesnow 서버의 차이 | DataFrame 메서드는 언제 쿼리를 보내나? | ✅ |
-| 10 | Snowflake CLI 와 REST API | fakesnow HTTP 서버에 `snow` 연결(`config.toml`, `protocol=http`), `snow sql -q/-f`, `--format json`, `snow object list`, `snow connection test`, SQL REST API v2 (`POST /api/v2/statements`) 를 `requests` 로 | CLI 와 커넥터는 같은 프로토콜을 쓰나? | 예정 |
+| 10 | [Snowflake CLI 와 REST API](notes/10-cli-rest.md) | fakesnow HTTP 서버에 `snow` 연결(`config.toml`, `protocol=http`), `snow sql -q/-f`, `--format json`, `snow object list`, `snow connection test`, SQL REST API v2 (`POST /api/v2/statements`) 를 `requests` 로 | CLI 와 커넥터는 같은 프로토콜을 쓰나? | ✅ |
 | 11 | dbt-snowflake 연계 | `profiles.yml`(host/port/protocol 로 에뮬레이터 지정), `dbt run` 이 만드는 `transient` 테이블, Snowflake 전용 모델 설정(`transient`, `cluster_by`, `query_tag`), incremental `merge` 전략 (dbt 주제와 연결) | dbt 가 Snowflake 에 보내는 SQL 은 무엇인가? | 예정 |
 | 12 | 실 계정 전용 기능 (계정 필요) | 가상 웨어하우스(크기/`AUTO_SUSPEND`/`RESUME`, `SHOW WAREHOUSES`), Time Travel(`AT(OFFSET)`/`BEFORE(STATEMENT)`, `UNDROP`), zero-copy clone, Stream/Task, Dynamic Table, RBAC(`CREATE ROLE`/`GRANT`/`USE ROLE`), `QUERY_HISTORY`/결과 캐시 — `.env` 없으면 skip | 에뮬레이터가 못 하는 것은 실 서비스에서 어떻게 동작하나? | 예정 |
 
@@ -49,3 +49,4 @@
 | 07 | [테이블 종류와 메타데이터](notes/07-tables-metadata.md) | [test_07_tables_metadata.py](tests/test_07_tables_metadata.py) (fakesnow 서버) |
 | 08 | [DML 과 트랜잭션](notes/08-dml-transactions.md) | [test_08_dml_transactions.py](tests/test_08_dml_transactions.py) (fakesnow 서버, 연결 2개) |
 | 09 | [Snowpark DataFrame API](notes/09-snowpark.md) | [test_09_snowpark.py](tests/test_09_snowpark.py) (fakesnow 서버 + 로컬 테스트 모드) |
+| 10 | [Snowflake CLI 와 REST API](notes/10-cli-rest.md) | [test_10_cli_rest.py](tests/test_10_cli_rest.py) (fakesnow 서버, `snow` 없으면 CLI 부분 skip) |
