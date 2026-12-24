@@ -18,7 +18,7 @@
 | 02 | [SDK 와 REST API 동작](notes/02-sdk-rest.md) | mock HTTP 서버로 페이지네이션(토큰/오프셋), 429/5xx 재시도, 에러 → 예외 매핑, `*_and_wait` 롱러닝 대기 | `clusters.list()` 는 몇 번 호출되나? | ✅ |
 | 03 | [Unity Catalog 모델](notes/03-unity-catalog.md) | UC OSS 서버(docker): 카탈로그/스키마/테이블/볼륨/함수 3단계 이름공간, REST API, SDK `w.catalogs` 로 접근 | SDK 가 OSS 서버와도 말이 통하나? | ✅ (docker) |
 | 04 | [Unity Catalog 와 엔진 연결](notes/04-uc-engines.md) | Spark(unitycatalog-spark) 로 UC 테이블 생성/읽기, Delta 외부 테이블 등록, DuckDB/delta-rs 로 같은 테이블 읽기, 자격 증명 vending | 어떤 엔진이든 한 카탈로그를 보나? | ✅ (docker, Maven) |
-| 05 | Asset Bundles | `databricks.yml` 구조, targets/variables/includes, `bundle validate -o json`, mock 워크스페이스로 dev 타깃 해석 | dev 와 prod 는 어디가 다르게 풀리나? | 예정 |
+| 05 | [Asset Bundles](notes/05-bundles.md) | `databricks.yml` 구조, targets/variables/includes, `bundle validate -o json`, mock 워크스페이스로 dev 타깃 해석 | dev 와 prod 는 어디가 다르게 풀리나? | ✅ (CLI) |
 | 06 | Jobs 와 워크플로 정의 | SDK `jobs` 모델(Task 종류, 의존성, 스케줄, 재시도), bundle 의 job 리소스가 API JSON 으로 바뀌는 모습 | 노트북/파이썬/SQL 태스크는 무엇이 다른가? | 예정 |
 | 07 | Lakeflow Declarative Pipelines | Spark 4 OSS Declarative Pipelines(`spark-pipelines`): `@dp.materialized_view`/`@dp.table`, `pipeline.yml`, 의존성 그래프, dry-run | 선언형 파이프라인은 실행 순서를 어떻게 정하나? | 예정 |
 | 08 | MLflow | Databricks 관리형 MLflow 의 OSS 코어: tracking(experiment/run/metric), 모델 로깅/로드, Model Registry 별칭, 로컬 tracking 서버 | Databricks 에서 바뀌는 것은 URI 뿐인가? | 예정 |
@@ -33,3 +33,4 @@
 | 02 | [SDK 와 REST API 동작](notes/02-sdk-rest.md) | [test_02_sdk_rest.py](tests/test_02_sdk_rest.py) |
 | 03 | [Unity Catalog 모델](notes/03-unity-catalog.md) | [test_03_unity_catalog.py](tests/test_03_unity_catalog.py) |
 | 04 | [Unity Catalog 와 엔진 연결](notes/04-uc-engines.md) | [test_04_uc_engines.py](tests/test_04_uc_engines.py) |
+| 05 | [Asset Bundles](notes/05-bundles.md) | [test_05_bundles.py](tests/test_05_bundles.py) |

@@ -67,6 +67,7 @@ class MockWorkspace:
 
     def __init__(self):
         self.routes = {}
+        self.prefix_routes = []          # (method, path_prefix, handler): 경로에 파라미터가 들어가는 API 용
         self.requests = []
         mock = self
 
@@ -79,9 +80,11 @@ class MockWorkspace:
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b""
                 req = {"method": self.command, "path": url.path, "query": parse_qs(url.query), "headers": dict(self.headers),
-                       "body": raw.decode() if raw else ""}
+                       "body": raw.decode(errors="replace") if raw else "", "raw": raw}
                 mock.requests.append(req)
                 handler = mock.routes.get((self.command, url.path))
+                if handler is None:
+                    handler = next((h for m_, prefix, h in mock.prefix_routes if m_ == self.command and url.path.startswith(prefix)), None)
                 if handler is None:
                     status, body = 404, {"error_code": "NOT_FOUND", "message": f"no route {self.command} {url.path}"}
                 elif callable(handler):
@@ -90,7 +93,8 @@ class MockWorkspace:
                     status, body = 200, handler
                 payload = json.dumps(body).encode() if not isinstance(body, (bytes, str)) else (body if isinstance(body, bytes) else body.encode())
                 self.send_response(status)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", "application/octet-stream" if isinstance(body, bytes) else "application/json")
+                self.send_header("X-Databricks-Org-Id", "1234567890")          # 실제 워크스페이스가 모든 응답에 붙이는 workspace id
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 self.wfile.write(payload)
@@ -104,6 +108,9 @@ class MockWorkspace:
 
     def route(self, method, path, body):
         self.routes[(method, path)] = body
+
+    def route_prefix(self, method, prefix, handler):
+        self.prefix_routes.append((method, prefix, handler))
 
     def calls(self, path_prefix=""):
         return [r for r in self.requests if r["path"].startswith(path_prefix)]
