@@ -132,3 +132,69 @@ def workdir(request, tmp_path_factory) -> Path:
     name = request.module.CONFIG
     dst = tmp_path_factory.mktemp(name.replace("/", "_"))
     return copy_config(name, dst)
+
+
+# ---------- AWS 대체물: moto server (07/11/13장) ----------
+# 실제 AWS 자격 증명은 절대 쓰지 않는다. 더미 키 + 엔드포인트 환경변수로 모든 SDK 호출을 moto 로 보낸다.
+
+AWS_DUMMY = {
+    "AWS_ACCESS_KEY_ID": "test",
+    "AWS_SECRET_ACCESS_KEY": "test",
+    "AWS_REGION": "us-east-1",
+    "AWS_DEFAULT_REGION": "us-east-1",
+}
+
+
+def _free_port() -> int:
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture(scope="session")
+def moto():
+    """moto_server 를 띄우고 엔드포인트 URL 을 돌려준다. 세션 끝에 내린다."""
+    import sys
+    import urllib.request
+
+    port = _free_port()
+    log = open(ROOT / ".terraform.d" / f"moto-{port}.log", "w")
+    p = subprocess.Popen([sys.executable, "-m", "moto.server", "-H", "127.0.0.1", "-p", str(port)],
+                         stdout=log, stderr=subprocess.STDOUT)
+    url = f"http://127.0.0.1:{port}"
+    for _ in range(100):
+        try:
+            urllib.request.urlopen(url + "/moto-api/", timeout=1)
+            break
+        except Exception:
+            if p.poll() is not None:
+                raise RuntimeError("moto_server 가 죽음. 로그: " + log.name)
+            import time
+            time.sleep(0.1)
+    else:
+        p.kill()
+        raise RuntimeError("moto_server 가 뜨지 않음")
+    yield url
+    p.terminate()
+    p.wait(timeout=10)
+    log.close()
+
+
+def aws_env(endpoint: str, **extra) -> dict:
+    """terraform(프로바이더/백엔드) 와 boto3 가 moto 를 보도록 하는 환경변수."""
+    env = dict(AWS_DUMMY)
+    env["AWS_ENDPOINT_URL"] = endpoint
+    env.update(extra)
+    return env
+
+
+def boto(endpoint: str, service: str):
+    import boto3
+    return boto3.client(service, endpoint_url=endpoint, aws_access_key_id="test",
+                        aws_secret_access_key="test", region_name="us-east-1")
+
+
+def s3_keys(endpoint: str, bucket: str) -> list[str]:
+    resp = boto(endpoint, "s3").list_objects_v2(Bucket=bucket)
+    return sorted(o["Key"] for o in resp.get("Contents", []))

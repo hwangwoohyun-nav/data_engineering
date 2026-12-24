@@ -1,6 +1,6 @@
 # Terraform
 
-한 줄 요약: Terraform 1.17 로 "원하는 상태를 선언하면 도구가 현재 상태와의 차이(plan)를 계산해 맞춘다(apply)" 는 IaC 모델을 배운다. 클라우드 계정 없이 **로컬 프로바이더(local/random/time) → Docker → Kubernetes(kind) → AWS(LocalStack)** 순으로 진짜 리소스에 가까워진다.
+한 줄 요약: Terraform 1.17 로 "원하는 상태를 선언하면 도구가 현재 상태와의 차이(plan)를 계산해 맞춘다(apply)" 는 IaC 모델을 배운다. 클라우드 계정 없이 **로컬 프로바이더(local/random) → Docker → Kubernetes(kind) → AWS(moto 서버)** 순으로 진짜 리소스에 가까워진다.
 
 - 버전: Terraform **1.17.3** (`~/.local/bin/terraform`), Python 3.12 + pytest (`pyproject.toml`, uv.lock 으로 고정). 프로바이더 버전은 각 `configs/NN-*/.terraform.lock.hcl` 에 고정.
 - 설치: 
@@ -10,7 +10,7 @@
     && grep linux_amd64.zip terraform_${V}_SHA256SUMS | sha256sum -c - \
     && unzip -oq terraform_${V}_linux_amd64.zip && install -m 755 terraform ~/.local/bin/terraform
   ```
-- 테스트: `uv sync && uv run pytest` (terraform 이 없으면 전체 skip, docker/kind/LocalStack 이 없으면 해당 장만 skip)
+- 테스트: `uv sync && uv run pytest` (terraform 이 없으면 전체 skip, docker/kind 가 없으면 해당 장만 skip). AWS 가 필요한 장(07/11/13)은 `moto[server]`(pyproject) 를 테스트가 띄운다 — LocalStack `latest` 는 2026.12 부터 라이선스 토큰이 필요해 쓰지 않는다.
 - 수동 실습: `cd configs/01-workflow && terraform init && terraform plan && terraform apply` (산출물 `.terraform/`, `*.tfstate` 는 gitignore)
 - 공식 문서: https://developer.hashicorp.com/terraform/docs , 언어: https://developer.hashicorp.com/terraform/language , CLI: https://developer.hashicorp.com/terraform/cli , 레지스트리: https://registry.terraform.io/
 
@@ -25,11 +25,11 @@
 | 04 | [표현식 / 함수 / 반복](notes/04-expressions.md) | `count` vs `for_each`, for 표현식, splat, `dynamic` 블록, 조건식, 함수(`templatefile`/`jsonencode`/`merge`/`try`/`convert` 1.15), `terraform console` | `count` 목록에서 가운데 원소를 지우면? | ✅ |
 | 05 | [모듈](notes/05-modules.md) | 로컬 모듈 작성, 입력/출력, `module` 의 `for_each`, 모듈 간 값 전달, `moved` 블록으로 리팩터링, 레지스트리 모듈 소스/버전 | 리소스를 모듈 안으로 옮기면 재생성되나? | ✅ |
 | 06 | [상태 관리](notes/06-state.md) | `state list/show/mv/rm/pull`, `import` 블록(+`-generate-config-out`), `removed` 블록, drift 와 `-refresh-only`, `-refresh=false`/`-minimal-refresh`(1.17), `taint` vs `-replace`, 상태 잠금 | 밖에서 지워진 리소스를 terraform 은 어떻게 알아채나? | ✅ |
-| 07 | 백엔드와 원격 상태 | local vs `s3` 백엔드(LocalStack), `use_lockfile` 잠금, workspace(`list -json`), `terraform_remote_state`, `init -migrate-state`/`-reconfigure`, `-backend-config` | 백엔드를 바꾸면 state 는 따라오나? | 예정 |
+| 07 | [백엔드와 원격 상태](notes/07-backend.md) | local vs `s3` 백엔드(moto), `use_lockfile` 잠금, workspace(`list -json`), `terraform_remote_state`, `init -migrate-state`/`-reconfigure`, `-backend-config` | 백엔드를 바꾸면 state 는 따라오나? | ✅ |
 | 08 | 프로바이더와 Docker | `required_providers` source/version 제약, `.terraform.lock.hcl`(h1/zh 해시, `providers lock`), `alias` 다중 설정, `init -upgrade`, Docker 프로바이더로 이미지/네트워크/컨테이너 | lock 파일은 무엇을 고정하고 무엇을 안 하나? | 예정 |
 | 09 | Kubernetes / Helm 프로바이더 | kind-learn 에 namespace/configmap/deployment/service, `kubernetes_manifest`, `helm_release`, 밖에서 바꾼 값(drift) 되돌리기, destroy | `kubectl apply` 와 무엇이 다른가? | 예정 |
 | 10 | 검증과 테스트 | `fmt -check`/`validate`, `precondition`/`postcondition`, `check` 블록, `terraform test`(`.tftest.hcl` run/assert/`expect_failures`/`command = plan`/`mock_provider`/`override_resource`), JUnit 출력 | 테스트가 실제 리소스를 만드나? | 예정 |
-| 11 | AWS 프로바이더 (LocalStack) | `endpoints`/`skip_*` 설정, S3 버킷·버전관리·정책, `aws_s3_object`, IAM, SQS, data source, 리소스 간 참조로 데이터 파이프라인 인프라 | 실제 AWS 와 LocalStack 은 어디까지 같은가? | 예정 |
+| 11 | AWS 프로바이더 (moto) | `AWS_ENDPOINT_URL`/`skip_*` 설정, S3 버킷·버전관리·정책, `aws_s3_object`, IAM, SQS, data source, 리소스 간 참조로 데이터 파이프라인 인프라 | 실제 AWS 와 mock 은 어디까지 같은가? | 예정 |
 | 12 | 운영 패턴 | 환경 분리(디렉터리 vs workspace vs tfvars), plan 파일(`-out` → `apply tfplan`), `-detailed-exitcode`, `-target`, `-parallelism`, `TF_IN_AUTOMATION`/`-input=false`, `TF_LOG`, 민감값이 state 에 남는 문제 | CI 에서 plan 과 apply 를 분리하려면? | 예정 |
 | 13 | 최신 기능 | `ephemeral` 리소스/변수(1.10), write-only 인자(1.11), `terraform_data` `store`(1.16), list 리소스와 `terraform query`(1.14), `action` 블록(1.14) | state 에 남지 않는 값은 무엇인가? | 예정 |
 
@@ -44,3 +44,4 @@
 | 04 | [표현식 / 함수 / 반복](notes/04-expressions.md) | [configs/04-expressions](configs/04-expressions) | [test_04_expressions.py](tests/test_04_expressions.py) |
 | 05 | [모듈](notes/05-modules.md) | [configs/05-modules](configs/05-modules) | [test_05_modules.py](tests/test_05_modules.py) |
 | 06 | [상태 관리](notes/06-state.md) | [configs/06-state](configs/06-state) | [test_06_state.py](tests/test_06_state.py) |
+| 07 | [백엔드와 원격 상태](notes/07-backend.md) | [configs/07-backend](configs/07-backend) | [test_07_backend.py](tests/test_07_backend.py) |

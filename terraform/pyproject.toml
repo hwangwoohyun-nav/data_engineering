@@ -4,6 +4,7 @@ version = "0.0.0"
 description = "Terraform 학습 노트 검증 테스트 (terraform CLI 를 subprocess 로 실행)"
 requires-python = ">=3.12"
 dependencies = [
+    "moto[server]==5.2.7",
     "pytest==9.0.2",
 ]
 
