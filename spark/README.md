@@ -2,7 +2,7 @@
 
 한 줄 요약: 대용량 데이터를 여러 노드에 나눠 처리하는 분산 연산 엔진. DataFrame/SQL API 로 배치·스트리밍 파이프라인을 쓰는 데이터 엔지니어링의 기본 도구.
 
-- 버전: pyspark 4.3.0 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12, Java 17 (Spark 4.x 는 Java 17/21 필요)
+- 버전: pyspark 4.3.0 + pandas 2.3.3 + pyarrow 27.0.0 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12, Java 17 (Spark 4.x 는 Java 17/21 필요)
 - 설치/실행: `uv sync && uv run pytest`
 - 테스트는 `local[2]` 마스터로 JVM 을 띄워 돌린다. warehouse/임시 파일은 `.spark/`(gitignore) 에 두고 세션 종료 시 지운다 (`tests/conftest.py`).
 - 실습용 소규모 데이터는 `data/` 에 둔다. 큰 파일은 테스트 안에서 생성한다.
@@ -19,7 +19,7 @@
 | 05 | [Spark SQL 과 카탈로그: temp view, 파라미터 SQL, managed/external 테이블](notes/05-sql.md) | [test_05_sql.py](tests/test_05_sql.py) | |
 | 06 | [파티션과 셔플: narrow/wide, stage/task, repartition/coalesce, AQE](notes/06-partition-shuffle.md) | [test_06_partition_shuffle.py](tests/test_06_partition_shuffle.py) | |
 | 07 | [캐시와 persist: storage level, 계획 매칭, stale 캐시, checkpoint](notes/07-cache.md) | [test_07_cache.py](tests/test_07_cache.py) | |
-| 08 | UDF: Python UDF vs pandas UDF(Arrow), 성능과 null 처리 | test_08_udf.py | 예정 |
+| 08 | [UDF: Python/Arrow/pandas UDF, 옵티마이저와의 관계](notes/08-udf.md) | [test_08_udf.py](tests/test_08_udf.py) | |
 | 09 | 옵티마이저: Catalyst, explain 읽기, predicate pushdown, broadcast join, AQE | test_09_optimizer.py | 예정 |
 | 10 | Structured Streaming: source/sink, trigger, output mode, watermark, checkpoint | test_10_streaming.py | 예정 |
 | 11 | Spark 코드 테스트 전략: pyspark.testing, 작은 데이터로 결정적 테스트, 스키마 검증 | test_11_testing.py | 예정 |
