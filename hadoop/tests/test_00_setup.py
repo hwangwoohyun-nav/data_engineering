@@ -13,9 +13,9 @@ def test_cluster_has_one_namenode_three_datanodes_two_nodemanagers(cluster):
     assert cluster["active_nodemanagers"] == 2
     report = hadoop("hdfs", "dfsadmin", "-report").stdout
     assert "Live datanodes (3)" in report
-    # YARN 자원 = 노드매니저 2 × (4096MB, 4 vcores). 데이터노드 수와는 무관하다.
+    # YARN 자원 = 노드매니저 2 × (4096MB, 16 vcores). 데이터노드 수와는 무관하다.
     m = rm_get("/metrics")["clusterMetrics"]
-    assert (m["totalMB"], m["totalVirtualCores"]) == (8192, 8)
+    assert (m["totalMB"], m["totalVirtualCores"]) == (8192, 32)
 
 
 def test_env_vars_become_xml_config_files():

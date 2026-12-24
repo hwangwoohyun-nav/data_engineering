@@ -33,13 +33,13 @@ def test_two_nodemanagers_report_resources_to_the_resourcemanager():
     nodes = rm_get("/nodes")["nodes"]["node"]
     assert sorted(n["nodeHostName"] for n in nodes) == sorted(NODEMANAGERS)
     for n in nodes:
-        assert n["state"] == "RUNNING" and n["availMemoryMB"] + n["usedMemoryMB"] == 4096 and n["availableVirtualCores"] + n["usedVirtualCores"] == 4
+        assert n["state"] == "RUNNING" and n["availMemoryMB"] + n["usedMemoryMB"] == 4096 and n["availableVirtualCores"] + n["usedVirtualCores"] == 16
         assert n["nodeHTTPAddress"] == f"{n['nodeHostName']}:8042"
     out = hadoop("yarn", "node", "-list").stdout
     assert "Total Nodes:2" in out
     # 노드매니저 자신의 REST 도 같은 숫자를 말한다 (컨테이너 IP 로 직접)
     info = requests.get(f"http://{NODEMANAGERS['nodemanager1']}:8042/ws/v1/node/info", timeout=10).json()["nodeInfo"]
-    assert info["totalPmemAllocatedContainersMB"] == 4096 and info["totalVCoresAllocatedContainers"] == 4
+    assert info["totalPmemAllocatedContainersMB"] == 4096 and info["totalVCoresAllocatedContainers"] == 16
 
 
 def test_distributed_shell_runs_command_in_containers_on_nodemanagers():

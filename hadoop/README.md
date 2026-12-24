@@ -3,7 +3,7 @@
 한 줄 요약: **HDFS(분산 파일시스템) + YARN(자원 관리/스케줄링) + MapReduce(분산 배치 실행 모델)** 로 이루어진 빅데이터 플랫폼의 바닥. Spark/Flink/Hive/Trino 가 모두 HDFS 의 블록·복제·네임스페이스 모델과 YARN 의 컨테이너 모델 위에서 돌거나 그 설계를 빌려 왔으므로, "왜 그렇게 생겼는지" 를 여기서 배운다.
 
 - 버전: 서버 `apache/hadoop:3.5.0` (Java 17, Ubuntu 24.04, python3 포함; `docker-compose.yml` 로 고정), 호스트 클라이언트는 `requests`/`fsspec`(webhdfs)/`pyarrow` (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
-- 구성: NameNode 1 + DataNode 3 + ResourceManager 1 + NodeManager 2 + JobHistoryServer 1 (의사분산, 각 데몬이 컨테이너 하나). 복제 수 2, 노드매니저당 4096MB/4 vcores, 큐 default/batch/adhoc.
+- 구성: NameNode 1 + DataNode 3 + ResourceManager 1 + NodeManager 2 + JobHistoryServer 1 (의사분산, 각 데몬이 컨테이너 하나). 복제 수 2, 노드매니저당 4096MB/16 vcores, 큐 default/batch/adhoc.
 - 띄우기: `scripts/up.sh` (바인드 마운트 디렉터리 `.hadoop/<서비스>/` 를 만들고 `docker compose up -d --wait`). 내리기: `docker compose down -v` (데이터는 `.hadoop/` 에 남는다. 완전히 지우려면 `docker run --rm --user root -v $PWD/.hadoop:/x apache/hadoop:3.5.0 rm -rf /x` — uid 1001 소유라 호스트에서 못 지운다).
 - 접속: NameNode UI http://127.0.0.1:19870 , ResourceManager UI http://127.0.0.1:18088 , JobHistory http://127.0.0.1:19888 . 데이터노드/노드매니저는 고정 IP 10.77.0.11~13 / 21~22 로 직접 접근한다 (리눅스 호스트만. WebHDFS 가 데이터노드로 리다이렉트하기 때문).
 - CLI: `docker exec learn-hadoop-namenode hdfs dfs -ls /` 처럼 namenode 컨테이너에서 돌린다 (테스트의 `conftest.hadoop()`).
@@ -23,7 +23,7 @@
 | 04 | [복제와 장애: 데이터노드가 죽으면](notes/04-replication-and-failure.md) | heartbeat/dead 판정(20 초), `docker kill` 로 DN 하나 죽여도 읽기 성공(복제 2), under-replicated 블록이 다른 DN 으로 재복제, DN 복귀 후 over-replicated 정리, 2 대 죽이면 missing blocks 와 읽기 실패, `fsck` 의 상태, `dfs.replication.min` | DN 하나가 죽으면 파일은 읽을 수 있나? 언제부터 재복제하나? | ✅ |
 | 05 | [권한, ACL, 쿼터, 스냅샷](notes/05-permissions-quota-snapshot.md) | POSIX 권한과 umask, superuser = 데몬 유저, `HADOOP_USER_NAME` 을 그대로 믿는 simple 인증, 다른 유저로 쓰기 → `AccessControlException`, ACL(`setfacl`), 네임스페이스 쿼터(파일 수)/공간 쿼터(복제 포함 바이트) 와 `QuotaExceededException`, 스냅샷(`.snapshot/`)과 삭제해도 안 돌아오는 공간 | 공간 쿼터는 파일 크기 기준인가 복제 포함인가? | ✅ |
 | 06 | [YARN 구조: RM, NM, AM, 컨테이너](notes/06-yarn-architecture.md) | 앱 상태 전이(NEW→SUBMITTED→ACCEPTED→RUNNING→FINISHED), 분산 셸(`distributedshell`) 로 컨테이너에서 명령 실행, AM 컨테이너 + 작업 컨테이너 수, `yarn application -list/-status/-kill`, 로그 집계(`yarn logs`, HDFS `/tmp/yarn-logs`), NM REST 의 컨테이너 목록 | 셸 명령 하나 돌리면 컨테이너가 몇 개 뜨나? | ✅ |
-| 07 | Capacity Scheduler: 큐와 용량 | 큐 계층과 capacity/maximum-capacity(default 60/batch 30/adhoc 10, adhoc 은 탄력 없음), 큐 지정 제출, 없는 큐 → 제출 실패, 작은 큐에 큰 요청 → ACCEPTED 로 대기, `yarn rmadmin -refreshQueues` 로 재시작 없이 변경, 스케줄러 REST(`/scheduler`) 의 used/absoluteCapacity | 클러스터가 비어 있어도 adhoc 큐 앱은 10% 만 쓰나? | ⬜ |
+| 07 | [Capacity Scheduler: 큐와 용량](notes/07-capacity-scheduler.md) | 큐 계층과 capacity/maximum-capacity(default 60/batch 30/adhoc 10, adhoc 은 탄력 없음), 큐 지정 제출, 없는 큐 → 제출 실패, 작은 큐에 큰 요청 → ACCEPTED 로 대기, `yarn rmadmin -refreshQueues` 로 재시작 없이 변경, 스케줄러 REST(`/scheduler`) 의 used/absoluteCapacity | 클러스터가 비어 있어도 adhoc 큐 앱은 10% 만 쓰나? | ✅ |
 | 08 | 자원 요청과 컨테이너 크기 | 노드당 자원(`yarn.nodemanager.resource.*`), 최소 할당 단위로 올림(1000MB 요청 → 1024MB), 최대 할당 초과 → `InvalidResourceRequestException`, DominantResourceCalculator 에서 vcore 도 자원, 물리 메모리 초과 컨테이너 kill(`pmem-check`), MapReduce 의 `mapreduce.map.memory.mb` 와 컨테이너 수 | 1000MB 요청하면 몇 MB 를 받나? | ⬜ |
 | 09 | MapReduce 실행 모델 | wordcount 예제, 입력 split 수 = 맵 태스크 수(파일 수·블록 크기), `mapreduce.job.reduces` 로 리듀서 수 = `part-r-NNNNN` 파일 수, `_SUCCESS`, 셔플(같은 키는 같은 리듀서), 카운터(MAP_INPUT_RECORDS 등), JobHistory REST 로 태스크 시도 보기, speculative/retry | 맵 태스크 수는 누가 정하나? | ⬜ |
 | 10 | Hadoop Streaming: Python 으로 맵/리듀스 | `hadoop-streaming.jar -mapper/-reducer` 로 stdin/stdout 프로토콜(탭 구분 key\tvalue), 리듀서는 정렬된 키를 연속으로 받는다(경계 처리), `-files` 로 스크립트 배포, combiner, `-numReduceTasks 0`(map-only), 비정상 종료 태스크 → 재시도 뒤 잡 실패, `-D stream.*` | 리듀서는 같은 키를 한 번에 받나? | ⬜ |
@@ -43,3 +43,4 @@
 | 04 | [복제와 장애](notes/04-replication-and-failure.md) | [test_04_replication_and_failure.py](tests/test_04_replication_and_failure.py) |
 | 05 | [권한, ACL, 쿼터, 스냅샷](notes/05-permissions-quota-snapshot.md) | [test_05_permissions_quota_snapshot.py](tests/test_05_permissions_quota_snapshot.py) |
 | 06 | [YARN 구조](notes/06-yarn-architecture.md) | [test_06_yarn_architecture.py](tests/test_06_yarn_architecture.py) |
+| 07 | [Capacity Scheduler](notes/07-capacity-scheduler.md) | [test_07_capacity_scheduler.py](tests/test_07_capacity_scheduler.py) |
