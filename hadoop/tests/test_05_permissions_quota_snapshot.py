@@ -110,11 +110,12 @@ def test_namespace_quota_counts_items_and_space_quota_counts_replicas_of_whole_b
     hadoop("hdfs", "dfs", "-D", f"dfs.blocksize={MB}", "-put", "-", f"{d}/tiny", input="t")
     cs = webhdfs.get(d, "GETCONTENTSUMMARY").json()["ContentSummary"]
     assert (cs["spaceQuota"], cs["spaceConsumed"], cs["length"]) == (3 * MB, 3 * 2, 1 + 1 + 1)   # 닫힌 뒤엔 실제 바이트(f1, f2, tiny) × 복제 2
-    # 2 개째(또 2MB 예약) 는 2+2 > 3 라서 실패. 쿼터는 '예약' 기준이라 닫힌 파일이 작아도 쓰는 순간엔 블록 전체를 센다
-    p = hadoop("hdfs", "dfs", "-D", f"dfs.blocksize={MB}", "-put", "-", f"{d}/tiny2", input="t", check=False)
-    assert p.returncode != 0 and "The DiskSpace quota of" in p.stderr
-    hadoop("hdfs", "dfsadmin", "-clrSpaceQuota", d)
+    # 오해 → 실제: 예약은 '쓰는 동안만' 이다. 첫 파일이 닫혀 2 바이트로 줄었으니 두 번째 1MB 블록 쓰기(2MB 예약 + 6 바이트 ≤ 3MB) 도 된다
     hadoop("hdfs", "dfs", "-D", f"dfs.blocksize={MB}", "-put", "-", f"{d}/tiny2", input="t")
+    cs = webhdfs.get(d, "GETCONTENTSUMMARY").json()["ContentSummary"]
+    assert cs["spaceConsumed"] == 4 * 2
+    hadoop("hdfs", "dfsadmin", "-clrSpaceQuota", d)
+    assert webhdfs.get(d, "GETCONTENTSUMMARY").json()["ContentSummary"]["spaceQuota"] == -1
 
 
 def test_snapshot_keeps_deleted_data_and_its_space_until_snapshot_is_deleted(webhdfs, workdir):
