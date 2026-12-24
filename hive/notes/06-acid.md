@@ -25,6 +25,8 @@
 - 문장 하나가 여러 디렉터리를 만들 수 있다 (UPDATE = delete_delta + delta). 디렉터리 수로 "몇 번 썼는지" 를 세면 안 된다. writeid 로 센다.
 - compaction 은 비동기다. 테스트는 `SHOW COMPACTIONS` 상태를 폴링한다.
 
+- **경로에 `.` 또는 `_` 로 시작하는 디렉터리가 끼면 ACID 테이블은 0행으로 읽힌다** (비-ACID 는 정상). 로컬 모드 웨어하우스를 `.hive/data` 에 두면 안 되는 이유 (12장에서 발견, `hive/data` 심링크로 우회).
+
 ## 오해 → 실제
 - **오해**: UPDATE 의 새 행은 `delta_0000002_0000002_0000` 에 쓰인다.
   **실제**: `delta_0000002_0000002_0001` — 같은 문장 안에서 delete 가 statement 0, insert 가 statement 1 이다. `test_update_adds_delta_and_delete_delta_without_touching_old_file`.

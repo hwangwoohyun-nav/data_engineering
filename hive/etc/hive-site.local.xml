@@ -10,7 +10,7 @@
   <property><name>hive.tez.exec.print.summary</name><value>true</value></property>
   <property><name>hive.exec.submit.local.task.via.child</name><value>false</value></property>
   <!-- 저장소: HDFS 없이 로컬 파일시스템 -->
-  <property><name>hive.metastore.warehouse.dir</name><value>@HIVE_LOCAL@/data/warehouse</value></property>
+  <property><name>hive.metastore.warehouse.dir</name><value>@TOPIC@/data/warehouse</value></property>
   <property><name>hive.exec.scratchdir</name><value>@HIVE_LOCAL@/scratch</value></property>
   <property><name>hive.user.install.directory</name><value>@HIVE_LOCAL@/install</value></property>
   <!-- 메타스토어: 별도 프로세스(Thrift 9083), 백엔드는 PostgreSQL (docker compose 의 postgres 서비스) -->

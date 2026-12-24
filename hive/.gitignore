@@ -1,4 +1,5 @@
 # 로컬 산출물: 다운로드한 배포판(.hive/dist), 풀어 둔 Hadoop/Hive/Tez, 웨어하우스 데이터, 로그, 생성된 설정
 .hive/
+data
 # 12장 Spark 로컬 warehouse/tmp
 .spark/

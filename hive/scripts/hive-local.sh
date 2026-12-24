@@ -41,7 +41,8 @@ write_conf() {
   [ -f "$TOPIC/.env" ] || { echo ".env 가 필요하다 (cp .env.example .env)"; exit 1; }
   local pw; pw="$(grep -E '^LEARN_PG_PASSWORD=' "$TOPIC/.env" | cut -d= -f2-)"
   mkdir -p "$HIVE_CONF_DIR" "$LOGS" "$HIVE_LOCAL/data/warehouse" "$HIVE_LOCAL/data/staging" "$HIVE_LOCAL/scratch" "$HIVE_LOCAL/install"
-  sed -e "s|@HIVE_LOCAL@|$HIVE_LOCAL|g" -e "s|@PG_PASSWORD@|$pw|g" "$TOPIC/etc/hive-site.local.xml" > "$HIVE_CONF_DIR/hive-site.xml"
+  [ -e "$TOPIC/data" ] || ln -s .hive/data "$TOPIC/data"   # 경로에 숨김 디렉터리(.hive)가 끼면 ACID 테이블이 0행으로 읽힌다
+  sed -e "s|@HIVE_LOCAL@|$HIVE_LOCAL|g" -e "s|@TOPIC@|$TOPIC|g" -e "s|@PG_PASSWORD@|$pw|g" "$TOPIC/etc/hive-site.local.xml" > "$HIVE_CONF_DIR/hive-site.xml"
   cp -f "$HIVE_HOME/conf/hive-log4j2.properties.template" "$HIVE_CONF_DIR/hive-log4j2.properties" 2>/dev/null || true
 }
 

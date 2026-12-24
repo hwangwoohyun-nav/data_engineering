@@ -43,7 +43,7 @@ services:
       - "127.0.0.1:9083:9083"
     volumes:
       - ./.hive/data:/opt/hive/data
-      - ./.hive/data:${PWD}/.hive/data        # 호스트와 같은 경로로도 보이게 (11장: pyiceberg 가 호스트에서 같은 file: 경로를 읽는다)
+      - ./.hive/data:${PWD}/data              # 호스트의 hive/data(→ .hive/data 심링크) 와 같은 경로로도 보이게 (11~12장: pyiceberg/Spark 가 같은 file: 경로를 읽는다)
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9083'"]
       interval: 5s
@@ -77,7 +77,7 @@ services:
       - "127.0.0.1:10002:10002"
     volumes:
       - ./.hive/data:/opt/hive/data
-      - ./.hive/data:${PWD}/.hive/data        # 호스트와 같은 경로로도 보이게 (11장: pyiceberg 가 호스트에서 같은 file: 경로를 읽는다)
+      - ./.hive/data:${PWD}/data              # 호스트의 hive/data(→ .hive/data 심링크) 와 같은 경로로도 보이게 (11~12장: pyiceberg/Spark 가 같은 file: 경로를 읽는다)
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/10000'"]
       interval: 5s

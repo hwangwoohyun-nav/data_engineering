@@ -21,7 +21,9 @@ PORT = int(os.environ.get("LEARN_HIVE_PORT", "10000"))
 HMS_PORT = int(os.environ.get("LEARN_HMS_PORT", "9083"))
 WEBUI_PORT = int(os.environ.get("LEARN_HIVE_WEBUI_PORT", "10002"))
 PG_DSN_TEMPLATE = "host=127.0.0.1 port=15434 dbname=metastore user=hive password={password}"
-HOST_DATA = HERE / ".hive" / "data"                 # 호스트에서 본 /opt/hive/data (compose bind mount)
+HOST_DATA = HERE / "data"                           # 호스트에서 본 /opt/hive/data (compose bind mount). .hive/data 로 가는 심링크: 경로에 .hive 가 끼면 ACID 가 0행
+if not HOST_DATA.exists() and (HERE / ".hive" / "data").is_dir():
+    HOST_DATA.symlink_to(Path(".hive") / "data")
 CONTAINER_DATA = "/opt/hive/data"                   # docker 모드에서 HS2 가 보는 경로
 STAGING = HOST_DATA / "staging"
 
