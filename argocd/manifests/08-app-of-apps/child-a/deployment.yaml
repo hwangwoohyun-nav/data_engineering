@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: child-a
+spec:
+  replicas: 1
+  minReadySeconds: 5              # Healthy 까지 최소 5초: 부모의 wave 대기를 보기 위해
+  selector:
+    matchLabels: {app: child-a}
+  template:
+    metadata:
+      labels: {app: child-a}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          readinessProbe:
+            httpGet: {path: /, port: 80}

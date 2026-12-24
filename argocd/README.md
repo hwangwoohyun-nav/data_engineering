@@ -37,7 +37,7 @@ argocd --config .argocd/config --port-forward --port-forward-namespace argocd ap
 | 05 | [Sync 순서: sync wave, 리소스 훅(PreSync/PostSync/SyncFail)](notes/05-waves-hooks.md) | [manifests/05-waves-hooks](manifests/05-waves-hooks) | [test_05_waves_hooks.py](tests/test_05_waves_hooks.py) |
 | 06 | [AppProject: 소스/목적지/리소스 제한, 역할, sync window](notes/06-project.md) | [manifests/06-project](manifests/06-project) | [test_06_project.py](tests/test_06_project.py) |
 | 07 | [ApplicationSet: 생성기(list/git/matrix) 와 템플릿](notes/07-applicationset.md) | [manifests/07-applicationset](manifests/07-applicationset) | [test_07_applicationset.py](tests/test_07_applicationset.py) |
-| 08 | App of Apps 와 삭제: finalizer, cascade, 소유권 | manifests/08-app-of-apps | test_08_app_of_apps.py |
+| 08 | [App of Apps 와 삭제: finalizer, cascade, 소유권](notes/08-app-of-apps.md) | [manifests/08-app-of-apps](manifests/08-app-of-apps) | [test_08_app_of_apps.py](tests/test_08_app_of_apps.py) |
 | 09 | 리비전/히스토리/롤백: targetRevision, history, rollback, refresh 캐시 | manifests/09-revision-rollback | test_09_revision_rollback.py |
 | 10 | 사용자와 RBAC: 로컬 계정, policy.csv, 토큰 | manifests/10-rbac | test_10_rbac.py |
 | 11 | 저장소/클러스터 자격 증명: repo secret, credential template, cluster secret | manifests/11-credentials | test_11_credentials.py |

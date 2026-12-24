@@ -1,0 +1,15 @@
+# argocd-cm 패치 조각: Application 종류의 health 평가 (1.8 에서 내장이 제거되어 app-of-apps 의 wave 대기에 필요)
+data:
+  resource.customizations.health.argoproj.io_Application: |
+    hs = {}
+    hs.status = "Progressing"
+    hs.message = ""
+    if obj.status ~= nil then
+      if obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+    end
+    return hs

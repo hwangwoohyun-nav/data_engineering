@@ -1,0 +1,22 @@
+# 자식 Application: 부모가 이 파일을 apply 해서 만든다. finalizer 가 있어 자식이 지워질 때 리소스도 지워진다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: learn-08-child-a
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: REPO_URL
+    targetRevision: HEAD
+    path: child-a
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: DEST_NS
+  syncPolicy:
+    automated:
+      prune: true

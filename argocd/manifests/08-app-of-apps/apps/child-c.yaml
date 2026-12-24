@@ -1,0 +1,17 @@
+# finalizer 가 없는 자식: 앱을 지워도 리소스는 남는다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: learn-08-child-c
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: REPO_URL
+    targetRevision: HEAD
+    path: child-c
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: DEST_NS
+  syncPolicy:
+    automated: {}
