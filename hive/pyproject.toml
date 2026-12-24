@@ -1,0 +1,19 @@
+[project]
+name = "learn-hive"
+version = "0.0.0"
+description = "Apache Hive 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 docker-compose.yml 의 이미지 태그로 고정한다 (apache/hive:4.2.1).
+dependencies = [
+    "impyla==0.24.0",          # HiveServer2 클라이언트 (Thrift/SASL, 유지보수 중). 기본 클라이언트로 쓴다
+    "pyhive[hive_pure_sasl]==0.7.0",   # 고전 클라이언트 (Airflow/Superset 이 쓴다). 03장에서 비교
+    "sqlalchemy==2.1.10",
+    "pymetastore==0.4.2",      # Hive Metastore Thrift 클라이언트 (10장)
+    "psycopg[binary]==3.3.11", # 메타스토어 백엔드 PostgreSQL 을 직접 들여다본다 (10장)
+    "pyarrow==27.0.0",         # ORC/Parquet 파일을 Hive 없이 읽어 본다 (02장)
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

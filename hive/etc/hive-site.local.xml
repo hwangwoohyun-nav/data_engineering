@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!-- scripts/hive-local.sh 가 쓰는 설정 템플릿. @HIVE_LOCAL@ 과 @PG_PASSWORD@ 를 채워 .hive/conf/hive-site.xml 로 만든다.
+     공식 docker 이미지의 conf/hive-site.xml 과 같은 값(Tez local mode, 로컬 파일시스템 웨어하우스)에 compose 의 SERVICE_OPTS 가 주는 값을 합친 것이다. -->
+<configuration>
+  <!-- 실행 엔진: Tez 를 별도 YARN 없이 HiveServer2 프로세스 안에서 돌린다 -->
+  <property><name>tez.local.mode</name><value>true</value></property>
+  <property><name>tez.runtime.optimize.local.fetch</name><value>true</value></property>
+  <property><name>mapreduce.framework.name</name><value>local</value></property>
+  <property><name>hive.tez.exec.inplace.progress</name><value>false</value></property>
+  <property><name>hive.tez.exec.print.summary</name><value>true</value></property>
+  <property><name>hive.exec.submit.local.task.via.child</name><value>false</value></property>
+  <!-- 저장소: HDFS 없이 로컬 파일시스템 -->
+  <property><name>hive.metastore.warehouse.dir</name><value>@HIVE_LOCAL@/data/warehouse</value></property>
+  <property><name>hive.exec.scratchdir</name><value>@HIVE_LOCAL@/scratch</value></property>
+  <property><name>hive.user.install.directory</name><value>@HIVE_LOCAL@/install</value></property>
+  <!-- 메타스토어: 별도 프로세스(Thrift 9083), 백엔드는 PostgreSQL (docker compose 의 postgres 서비스) -->
+  <property><name>hive.metastore.uris</name><value>thrift://127.0.0.1:9083</value></property>
+  <property><name>metastore.thrift.bind.host</name><value>127.0.0.1</value></property>
+  <property><name>javax.jdo.option.ConnectionDriverName</name><value>org.postgresql.Driver</value></property>
+  <property><name>javax.jdo.option.ConnectionURL</name><value>jdbc:postgresql://127.0.0.1:15433/metastore</value></property>
+  <property><name>javax.jdo.option.ConnectionUserName</name><value>hive</value></property>
+  <property><name>javax.jdo.option.ConnectionPassword</name><value>@PG_PASSWORD@</value></property>
+  <property><name>hive.metastore.event.db.notification.api.auth</name><value>false</value></property>
+  <!-- HiveServer2 -->
+  <property><name>hive.server2.thrift.bind.host</name><value>127.0.0.1</value></property>
+  <property><name>hive.server2.thrift.port</name><value>10000</value></property>
+  <property><name>hive.server2.webui.host</name><value>127.0.0.1</value></property>
+  <property><name>hive.server2.webui.port</name><value>10002</value></property>
+  <property><name>hive.server2.enable.doAs</name><value>false</value></property>
+  <property><name>hive.compactor.worker.threads</name><value>1</value></property>
+</configuration>
