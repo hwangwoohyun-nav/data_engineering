@@ -129,3 +129,11 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 테스트는 `tests/conftest.py` 의 `conn`(세션) 과 `db`(모듈마다 `learn_NN_<uuid>` DB, 끝나면 `DROP ... FORCE`) 를 쓰고 한 모듈 안의 테스트는 상태를 공유한다. Stream Load 는 `stream_load()` 헬퍼(feproxy 경유), S3 는 `s3_client()`/`s3_props()`. 적재 label 과 Routine Load 토픽은 uuid 를 붙인다 (label 은 DB 를 지워도 FE 가 기억한다).
 - 11장은 kafka 주제의 브로커(컨테이너 안 주소 `kafka:9092`, 네트워크 `kafka_default`) 가 없으면 skip. 14장(shared-data)은 `scripts/shared-data-up.sh` 로 띄운 두 번째 컨테이너(`127.0.0.1:19031`) 가 없으면 skip. 이 스크립트는 호스트 inotify 한도 때문에 FE 가 죽지 않도록 `bdb/je.properties` 를 미리 넣는다. 기동이 실패한 meta 는 컨테이너 안에서 `.starrocks/sd-*` 내용을 지우고(root 소유) 다시 띄운다.
 - 비동기 동작(MV 리프레시, 동적 파티션, Routine Load, 쿼리 프로필, 외부 카탈로그 백그라운드 갱신)은 `wait_for` 로 기다린다. `last_query_id()` 는 직전 문장(SET 포함) 의 id 다. `count(*)` 만 있는 쿼리는 `MetaScan` 이라 프루닝 검사에는 `sum(v)` 을 쓴다. BE 가 끊은 오류(메모리/big query 한도) 는 pymysql 1064 `ProgrammingError`, 권한 거부는 5203 `OperationalError` 다.
+
+## hudi
+- Hudi 1.2.0 을 pyspark 4.1.1 + `hudi-spark4.1-bundle_2.13`(`spark.jars.packages`, `~/.ivy2.5.2` 캐시) 로 배운다. pyspark 4.1.2+ 는 Jackson 2.21 이라 CDC/스트리밍이 깨지므로 올리지 않는다. Spark 4.1 배포본에 없는 `parquet-variant` 를 `conftest.py` 가 같이 받는다 (없으면 upsert 가 `NoClassDefFoundError`). Java 17.
+- 세션 `spark` 픽스처(`local[2]`, Kryo, HoodieSparkSessionExtension + HoodieCatalog, warehouse `.spark/`(gitignore)) 를 공유하고 테이블은 `tmp_dir` 에 만든다. 공용 헬퍼는 `test_01`(`write`/`timeline`/`props`), `test_03`(`MOR`/`data_files`), `test_10`(`actions`/`commits`/`pending`) 에서 import 한다. SQL 테이블/프로시저는 카탈로그 등록이 필요하므로 `CREATE TABLE ... LOCATION` 뒤 반드시 DROP.
+- 타임라인은 v2(`.hoodie/timeline/`, 완료 파일 `<instant>_<완료시각>.commit`, Avro). 완료된 커밋의 requested/inflight 파일도 남으므로 pending 을 셀 때는 완료 파일이 없는 instant 만 고른다. bulk_insert 는 입력 파티션(2)마다 파일을 만든다.
+- 동시 writer 실험은 같은 세션의 파이썬 스레드 2개 + 1만 행 배치로 한다. Spark 4 는 datasource 쓰기 예외를 `DATA_SOURCE_EXTERNAL_ERROR` 로 감싸 원인 문장이 안 오므로 메시지로 assert 하지 말고 결과(타임라인/행) 로 본다. 프로시저의 버전 이름은 enum 그대로(`'SIX'`, `'NINE'`), 틀리면 조용히 실패한다.
+- hudi-rs 는 Python `hudi==0.7.0`. 쿼리 타입은 `HudiQueryType` enum 만 받고 증분 범위 의미는 docstring 과 달리 Spark 와 같다(begin 포함, end 제외).
+

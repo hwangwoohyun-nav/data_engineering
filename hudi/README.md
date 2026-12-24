@@ -9,7 +9,7 @@
 - 함정 2: Hudi 1.2.0 의 spark4.1 번들은 Spark 4.1.1(Jackson 2.20) 기준이다. pyspark 4.1.2+ 는 Jackson 2.21 이라 CDC 읽기/스트리밍 소스가 `Scala module 2.20.0 requires Jackson Databind version >= 2.20.0 and < 2.21.0` 으로 죽는다. 그래서 pyspark 4.1.1 로 고정.
 - 공식 문서: https://hudi.apache.org/docs/overview/ , 설정 전체: https://hudi.apache.org/docs/configurations/
 
-## 목차 (계획)
+## 목차
 
 세 묶음으로 간다. **포맷 이해** (01~04: 타임라인·쓰기 연산·COW/MOR·인덱스) → **데이터 다루기** (05~09: 메타데이터 테이블·파티션·SQL·스키마·증분/CDC) → **운영** (10~12: 테이블 서비스·동시성·복구와 다른 엔진).
 
@@ -26,7 +26,7 @@
 | 09 | [증분 쿼리, CDC, 타임 트래블, 스트리밍](notes/09-incremental-cdc.md) | `query.type=incremental` + begin/end instant, `hoodie.table.cdc.enabled` 와 CDC 쿼리(op/before/after), `as.of.instant`, Structured Streaming 소스/싱크 | 어제 이후 바뀐 행만 읽으려면? | ✅ |
 | 10 | [테이블 서비스: cleaning, compaction, clustering, archival](notes/10-table-services.md) | cleaner 정책(KEEP_LATEST_COMMITS/FILE_VERSIONS)과 타임 트래블 한계, MOR compaction 트리거, clustering 으로 작은 파일 합치기/정렬, timeline 아카이브(history) | 작은 파일 1,000 개는 누가 언제 합치나? | ✅ |
 | 11 | [동시성 제어](notes/11-concurrency.md) | 단일 writer 기본, OCC(`optimistic_concurrency_control` + lock provider), 같은 파일 그룹 충돌 시 예외, 다른 파티션은 둘 다 성공, MOR non-blocking concurrency control | 두 writer 가 동시에 쓰면 누가 이기나? | ✅ |
-| 12 | [복구와 다른 엔진 (hudi-rs)](notes/12-recovery-other-engines.md) | 실패 커밋의 자동 rollback, savepoint/restore 프로시저, 테이블 버전(6/8/9)과 호환, Python `hudi`(hudi-rs) 로 Spark 없이 읽기/쓰기 | 잘못 쓴 커밋을 되돌리려면? | |
+| 12 | [복구와 다른 엔진 (hudi-rs)](notes/12-recovery-other-engines.md) | 실패 커밋의 자동 rollback, savepoint/restore 프로시저, 테이블 버전(6/8/9)과 호환, Python `hudi`(hudi-rs) 로 Spark 없이 읽기/쓰기 | 잘못 쓴 커밋을 되돌리려면? | ✅ |
 
 ## 노트
 | # | 노트 | 테스트 |
@@ -42,3 +42,4 @@
 | 09 | [증분 쿼리, CDC, 타임 트래블, 스트리밍](notes/09-incremental-cdc.md) | [test_09_incremental_cdc.py](tests/test_09_incremental_cdc.py) |
 | 10 | [테이블 서비스: cleaning, compaction, clustering, archival](notes/10-table-services.md) | [test_10_table_services.py](tests/test_10_table_services.py) |
 | 11 | [동시성 제어](notes/11-concurrency.md) | [test_11_concurrency.py](tests/test_11_concurrency.py) |
+| 12 | [복구와 다른 엔진 (hudi-rs)](notes/12-recovery-other-engines.md) | [test_12_recovery_other_engines.py](tests/test_12_recovery_other_engines.py) |
