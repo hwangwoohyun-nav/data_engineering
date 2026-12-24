@@ -7,6 +7,7 @@
   - docker: `cp .env.example .env && docker compose up -d --wait` (HiveServer2 `127.0.0.1:10000`, Web UI `:10002`, HMS `:9083`, PostgreSQL `:15434`). 내리기 `docker compose down -v`.
   - 데이터는 두 모드 모두 `.hive/data`(웨어하우스/스테이징). 호스트의 `hive/data` 는 거기로 가는 심링크(자동 생성)이고 compose 가 컨테이너에도 같은 절대 경로로 마운트해 pyiceberg/Spark(11~12장) 가 같은 `file:` 경로를 읽는다. 경로에 `.`/`_` 로 시작하는 디렉터리가 끼면 ACID 테이블이 0행으로 읽히므로 LOCATION 은 `hive/data/...` 로 준다.
   - 12장(Spark) 은 `uv sync --group spark` 와 `scripts/hive-local.sh fetch`(Hive 4.2.1 jar + Java 21) 가 필요하다.
+  - 14장은 `uv sync --group airflow`(Airflow 3.4.1 + Hive provider) 가 필요하고, dbt-hive 는 impyla 버전 충돌 때문에 `dbt_project/` 의 별도 venv 에서 `uv run --project dbt_project dbt …` 로 돈다 (테스트가 자동 sync).
   - 로컬 프로세스: `scripts/hive-local.sh fetch && scripts/hive-local.sh up` — 공식 이미지(1.6GB)를 받을 수 없을 때. 공식 이미지가 하는 일(Hadoop/Hive/Tez 배포판 + `entrypoint.sh`)을 `.hive/`(gitignore) 에서 그대로 재현한다. PostgreSQL 만 compose 의 `postgres` 서비스를 쓴다. 내리기 `scripts/hive-local.sh down`.
 - 테스트: `uv sync && uv run pytest` (HiveServer2 가 없으면 skip). 모듈마다 `learn_NN_<uuid>` 데이터베이스를 만들고 끝나면 지운다.
 - ACID(`hive.txn.manager=DbTxnManager`, `hive.support.concurrency=true`) 는 공식 이미지 기본이 꺼져 있어 서버 설정(compose `SERVICE_OPTS`, `etc/hive-site.local.xml`)에서 켰다 (01장).
@@ -34,7 +35,7 @@
 | 11 | [Iceberg 테이블 (Hive 4 내장)](notes/11-iceberg.md) | `STORED BY ICEBERG`, 메타데이터 테이블(`db.t.snapshots/files/history`), 타임 트래블(`FOR SYSTEM_VERSION/SYSTEM_TIME AS OF`), 브랜치/태그, UPDATE/DELETE(COW/MOR), `ALTER TABLE ... CONVERT TO ICEBERG`(인플레이스 마이그레이션), 파티션/스키마 진화, pyiceberg 로 같은 테이블 읽기(HMS 4 와 호환 문제) (iceberg 주제 연결) | Hive 테이블을 Iceberg 로 바꾸면 파일이 복사되나? | ✅ |
 | 12 | [다른 엔진과 메타스토어 공유: Spark](notes/12-spark.md) | pyspark `enableHiveSupport()` + `hive.metastore.uris` 로 Hive 가 만든 텍스트/ORC/Parquet/파티션 테이블 읽기, Spark 가 만든 테이블(`spark.sql.sources.provider`) 을 Hive 에서 읽기, 버킷 호환성, ACID 테이블은 Spark 가 못 읽음, 통계 분리, Spark 4 내장 클라이언트는 HMS 4.2 와 비호환 (spark/trino 주제 연결) | Spark 가 만든 테이블을 Hive 가 읽으려면? | ✅ |
 | 13 | [HiveServer2 운영: 세션, 설정, 로그, 인증](notes/13-hs2-ops.md) | 세션별 `SET` 과 `hive.conf.restricted.list`, 동시 세션과 `hive.server2.thrift.max.worker.threads`, 실행 중 쿼리 로그(impyla `get_log()`), Web UI `:10002` 와 `/jmx`, `KILL QUERY`, `hive.server2.authentication`(NONE/NOSASL/CUSTOM/LDAP) 과 클라이언트 설정, SQL 표준 권한(`hive.security.authorization.enabled`), `SHOW CONF` | 오래 걸리는 쿼리의 진행 상황을 어떻게 보나? | ✅ |
-| 14 | dbt-hive 와 Airflow 연계 | `dbt-hive`(impyla 기반) 프로파일, materialization 별로 dbt 가 내는 HiveQL(table/incremental), Airflow `apache-airflow-providers-apache-hive` 의 `HiveServer2Hook` (dbt/airflow 주제 연결) | dbt 가 Hive 에 보내는 SQL 은 무엇인가? | ⬜ |
+| 14 | [dbt-hive 와 Airflow 연계](notes/14-dbt-airflow.md) | `dbt-hive`(impyla 기반) 프로파일, materialization 별로 dbt 가 내는 HiveQL(table/incremental), Airflow `apache-airflow-providers-apache-hive` 의 `HiveServer2Hook`/`HiveMetastoreHook` (dbt/airflow 주제 연결) | dbt 가 Hive 에 보내는 SQL 은 무엇인가? | ✅ |
 
 ## 노트
 
@@ -54,3 +55,4 @@
 | 11 | [Iceberg 테이블 (Hive 4 내장)](notes/11-iceberg.md) | [test_11_iceberg.py](tests/test_11_iceberg.py) |
 | 12 | [다른 엔진과 메타스토어 공유: Spark](notes/12-spark.md) | [test_12_spark.py](tests/test_12_spark.py) |
 | 13 | [HiveServer2 운영: 세션, 설정, 로그, 인증](notes/13-hs2-ops.md) | [test_13_hs2_ops.py](tests/test_13_hs2_ops.py) |
+| 14 | [dbt-hive 와 Airflow 연계](notes/14-dbt-airflow.md) | [test_14_dbt_airflow.py](tests/test_14_dbt_airflow.py) |

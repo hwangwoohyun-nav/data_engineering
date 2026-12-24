@@ -1,0 +1,9 @@
+name: learn_hive
+version: "1.0"
+profile: learn_hive
+model-paths: ["models"]
+seed-paths: ["seeds"]
+target-path: "target"
+models:
+  learn_hive:
+    +materialized: table

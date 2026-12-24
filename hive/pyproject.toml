@@ -20,6 +20,10 @@ testpaths = ["tests"]
 addopts = "-ra"
 
 [dependency-groups]
+airflow = [
+    "apache-airflow==3.4.1",
+    "apache-airflow-providers-apache-hive>=10.0.1",
+]
 # 12장: Spark 가 같은 HMS 를 쓴다. uv sync --group spark, Java 17 필요.
 spark = [
     "pyspark==4.1.4",

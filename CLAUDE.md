@@ -133,6 +133,7 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 클라이언트는 impyla(`auth_mechanism="PLAIN"`, 비밀번호는 빈 문자열이면 거부되므로 아무 문자열). 모듈마다 `learn_NN_<uuid>` DB 를 만들고 CASCADE 로 지운다 (`db` 픽스처). `conn` 은 테스트마다 새 HS2 세션(SET 이 새지 않게).
 - compose 는 `.hive/data` 를 `/opt/hive/data` 와 호스트 절대 경로(`${PWD}/data`) 두 곳에 마운트한다 (11~12장 pyiceberg/Spark 가 같은 `file:` 경로를 읽도록). 그래서 `docker compose` 는 반드시 `hive/` 에서 실행한다. 호스트의 `hive/data` 는 `.hive/data` 로 가는 심링크(gitignore, conftest/스크립트가 만든다): 경로에 `.`/`_` 로 시작하는 디렉터리가 끼면 ACID 테이블이 0행으로 읽히므로 `.hive/...` 를 LOCATION 으로 쓰지 않는다.
 - 12장(Spark)은 `uv sync --group spark` 와 `scripts/hive-local.sh fetch` 가 받은 Hive 4.2.1 jar + Java 21(`.hive/jre`) 이 없으면 skip. Spark 4 내장 Hive 클라이언트는 HMS 4.2 와 비호환이라 그 jar 를 `spark.sql.hive.metastore.jars=path` 로 준다.
+- 14장은 `uv sync --group airflow` 가 없으면 Airflow 부분 skip. dbt-hive 는 impyla 0.22 를 고정해 `hive/dbt_project/`(별도 pyproject/uv.lock) 에서 `uv run --project dbt_project dbt …` 로 subprocess 실행한다. HMS 4.2 는 옛 Thrift `get_table` 을 없애서 pymetastore/pyiceberg/hmsclient(Airflow)/Spark 내장 클라이언트가 테이블 조회에 실패한다 (`get_table_req` 를 쓰거나 Hive 4 jar).
 - 웨어하우스는 로컬 파일시스템 `.hive/data/warehouse`. Location 문자열은 `conftest.host_path()` 로 호스트 경로로 바꿔 파일을 본다. `LOAD DATA LOCAL` 용 파일은 `.hive/data/staging` 에 두고 HS2 가 보는 경로는 `hs2_path()` (docker 모드 `/opt/hive/data/staging`).
 
 ## starrocks

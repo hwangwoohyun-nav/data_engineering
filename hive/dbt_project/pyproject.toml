@@ -1,0 +1,9 @@
+[project]
+name = "learn-hive-dbt"
+version = "0.1.0"
+description = "14장: dbt-hive 실습 프로젝트. dbt-hive 가 impyla 0.22 를 고정해 본 프로젝트의 impyla 0.24 와 충돌하므로 별도 venv 로 둔다 (uv run --project dbt_project dbt ...)"
+requires-python = ">=3.12"
+dependencies = [
+    "dbt-core==1.12.8",
+    "dbt-hive==1.12.0",
+]
