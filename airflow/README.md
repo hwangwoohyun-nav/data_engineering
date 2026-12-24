@@ -23,3 +23,4 @@
 | 09 | [실행 구조: executor / pool / 동시성](notes/09-concurrency.md) | [dags/09_concurrency.py](dags/09_concurrency.py) | [test_09_concurrency.py](tests/test_09_concurrency.py) |
 | 10 | [KubernetesPodOperator](notes/10-kubernetes-pod.md) | [dags/10_kubernetes_pod.py](dags/10_kubernetes_pod.py) | [test_10_kubernetes_pod.py](tests/test_10_kubernetes_pod.py) (kind 필요, 없으면 skip) |
 | 11 | [Deferrable 연산자와 triggerer](notes/11-deferrable.md) | [dags/11_deferrable.py](dags/11_deferrable.py) | [test_11_deferrable.py](tests/test_11_deferrable.py) |
+| 12 | [DAG 테스트와 CI 전략](notes/12-testing.md) | [dags/12_testing.py](dags/12_testing.py) | [test_12_testing.py](tests/test_12_testing.py) |
