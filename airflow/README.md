@@ -2,7 +2,7 @@
 
 한 줄 요약: 워크플로(DAG)를 파이썬 코드로 정의하고 스케줄·실행·재시도·모니터링하는 오케스트레이터. 데이터 파이프라인의 표준 도구.
 
-- 버전: apache-airflow 3.4.1 + providers-sqlite 4.3.4, providers-cncf-kubernetes 12.1.0, astronomer-cosmos 1.16.1 + dbt-core 1.12.8/dbt-duckdb 1.12.0 (14장) (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
+- 버전: apache-airflow 3.4.1 + providers-sqlite 4.3.4, providers-cncf-kubernetes 12.1.0, astronomer-cosmos 1.16.1 + dbt-core 1.12.8/dbt-duckdb 1.12.0 (14장), providers-trino 7.0.1 (15장) (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
 - 설치/실행: `uv sync && uv run pytest`
 - 테스트는 `.airflow/`(gitignore) 에 SQLite 메타데이터 DB 를 만들어 격리 실행한다. `~/airflow` 를 건드리지 않는다. `UNIT_TEST_MODE` 는 쓰지 않는다 (운영 기본값과 다른 설정을 켠다).
 - UI 로 보고 싶을 때: `AIRFLOW_HOME=$PWD/.airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/dags AIRFLOW__API__PORT=18793 AIRFLOW__API__BASE_URL=http://localhost:18793 AIRFLOW__CORE__EXECUTION_API_SERVER_URL=http://localhost:18793/execution/ uv run airflow standalone` → http://localhost:18793
@@ -26,3 +26,4 @@
 | 12 | [DAG 테스트와 CI 전략](notes/12-testing.md) | [dags/12_testing.py](dags/12_testing.py) | [test_12_testing.py](tests/test_12_testing.py) |
 | 13 | [Delta Lake 연결 (deltalake 14장)](../deltalake/notes/14-airflow.md) | [dags/13_delta_pipeline.py](dags/13_delta_pipeline.py) | [test_13_delta_pipeline.py](tests/test_13_delta_pipeline.py) |
 | 14 | [dbt 연결 (dbt 13장)](../dbt/notes/13-airflow.md) | [dags/14_dbt_pipeline.py](dags/14_dbt_pipeline.py) | [test_14_dbt_pipeline.py](tests/test_14_dbt_pipeline.py) |
+| 15 | [Trino 연결 (trino 14장)](../trino/notes/14-airflow.md) | [dags/15_trino_pipeline.py](dags/15_trino_pipeline.py) | [test_15_trino_pipeline.py](tests/test_15_trino_pipeline.py) (trino 주제의 클러스터가 없으면 skip) |

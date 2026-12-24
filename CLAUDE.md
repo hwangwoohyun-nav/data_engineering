@@ -113,6 +113,13 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 10장 리소스 그룹(`etc/resource-groups.json`, source `learn-queue` → `global.queue` 1 실행/2 큐) 과 spill 설정(`experimental.spiller-spill-path`, 풀 임계 0.3) 이 기본 클러스터에 들어 있다. 큐 상태는 `/v1/queryState` 로 본다.
 - 스키마/테이블은 `tests/conftest.py` 의 `unique()` 로 `learn_<prefix>_<uuid>` 이름을 만들고 테스트가 끝나면 지운다. 로컬 산출물은 `presto/.presto/`(gitignore) 에 둔다.
 
+## trino
+- 서버는 `trino/docker-compose.yml`(coordinator `127.0.0.1:18180` + worker, HMS `:19083`, PostgreSQL `:15432`, RustFS `:19010`) 로 띄우고 `.env`(`.env.example` 참고) 와 `jars/download.sh`(HMS 용 AWS SDK v2 번들) 가 필요하다. 없으면 전체 skip. 다른 클러스터는 `LEARN_TRINO_HOST/PORT` 로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다). presto 주제와 포트가 겹치지 않는다.
+- 11장 보안 노드(`learn-trino-secure`, HTTPS `:18444`) 는 `etc/secure/setup.sh` 로 `.trino/secure/`(gitignore) 에 자체 서명 인증서와 bcrypt 비밀번호 파일을 만들어야 뜬다 (비밀번호 인증은 HTTPS 전용). 12장 FTE 클러스터는 `--profile fte`(`:18183`) 로 따로 띄우고 event listener 가 호스트 `18555` 로 이벤트를 보낸다. 해당 노드가 없으면 그 장만 skip.
+- 설정은 `etc/`(coordinator/worker/secure/fte 별 config.properties, 공용 catalog/, exchange-manager, resource-groups). `catalog.management=dynamic` 이라 02장 `CREATE CATALOG` 가 `etc/catalog/` 에 파일을 쓴다. 카탈로그 파일을 바꾸면 `docker compose restart trino trino-worker`. HMS 4 는 pyiceberg 와 thrift 가 안 맞아 pyiceberg 공유는 `iceberg_jdbc`(PostgreSQL JDBC 카탈로그) 로 한다.
+- 스키마/테이블은 `tests/conftest.py` 의 `unique()` 로 `learn_<prefix>_<uuid>` 를 만들고 끝나면 지운다. 10/12장은 워커를 `docker kill` 하므로 복귀는 `active_nodes()` 로 기다린다(재시작 중엔 쿼리가 503 으로 실패). 로컬 산출물은 `trino/.trino/`(gitignore).
+- 13장 dbt-trino 는 `uv sync --group dbt` + `trino/dbt_project/`(profiles.yml 은 테스트가 tmp 에 생성). 14장(Airflow) 은 airflow 주제의 `dags/15_trino_pipeline.py`/`tests/test_15_trino_pipeline.py` 로 airflow venv 에서 돌린다.
+
 ## hadoop
 - 서버는 `hadoop/docker-compose.yml` 의 `apache/hadoop:3.5.0` (NN + DN×3 + RM + NM×2 + JobHistory), `scripts/up.sh` 로 띄운다 (바인드 마운트 `.hadoop/<서비스>/` 를 777 로 만든 뒤 `compose up --wait`; 데몬이 `/data` 아래에 자기 디렉터리를 직접 만들어야 700 chmod 가 된다). 클러스터가 없으면 전체 skip.
 - 컨테이너는 고정 IP(10.77.0.x) 를 갖고 `dfs.datanode.hostname=<IP>` 로 등록된다. 호스트 테스트는 WebHDFS(`127.0.0.1:19870`)/RM REST(`:18088`)/JobHistory(`:19888`) 로 붙고, WebHDFS 리다이렉트와 블록 읽기는 데이터노드 IP 로 직접 간다 (리눅스 전용). CLI 는 `conftest.hadoop()` 이 namenode 컨테이너에서 `docker exec` 로 돌린다.
