@@ -25,7 +25,7 @@
 | 06 | [쿼리 실행과 통계](notes/06-query-plan.md) | `EXPLAIN`/`EXPLAIN VERBOSE`/`EXPLAIN COSTS`, CBO 와 `ANALYZE TABLE`(통계 유무에 따른 조인 순서), 쿼리 프로파일(`SET enable_profile`, `ANALYZE PROFILE`), 파이프라인 병렬도(`pipeline_dop`) | 통계가 없으면 조인 순서가 달라지나? | ✅ |
 | 07 | [인덱스와 프루닝](notes/07-indexes-pruning.md) | 정렬 키(prefix index)·zone map·bloom filter·bitmap index·inverted index, `EXPLAIN VERBOSE` 로 파티션/버킷/tablet 프루닝 확인, 쿼리 프로파일로 읽은 행 수 비교 | 정렬 키가 아닌 열로 필터하면 전부 읽나? | ✅ |
 | 08 | [Materialized View](notes/08-materialized-views.md) | 동기 MV(rollup) vs 비동기 MV, 자동 쿼리 재작성(`EXPLAIN` 에 MV 가 나오나), `REFRESH MATERIALIZED VIEW`, 파티션 단위 리프레시, 기반 테이블이 바뀌면 stale 처리 | MV 를 안 쓰는 쿼리도 MV 로 바뀌나? | ✅ |
-| 09 | [반정형 데이터: JSON, ARRAY, MAP, STRUCT](notes/09-semi-structured.md) | JSON 타입과 `->`/`get_json_*`/`json_query`, ARRAY 함수와 `UNNEST`(lateral join), MAP/STRUCT, 생성 열(generated column) 로 JSON 열 추출, 타입 캐스트 | JSON 열에서 필드를 꺼내는 쿼리가 빨라지려면? | ⬜ |
+| 09 | [반정형 데이터: JSON, ARRAY, MAP, STRUCT](notes/09-semi-structured.md) | JSON 타입과 `->`/`get_json_*`/`json_query`, ARRAY 함수와 `UNNEST`(lateral join), MAP/STRUCT, 생성 열(generated column) 로 JSON 열 추출, 타입 캐스트 | JSON 열에서 필드를 꺼내는 쿼리가 빨라지려면? | ✅ |
 | 10 | [트랜잭션과 원자성](notes/10-transactions.md) | INSERT 의 원자성(중간에 실패하면 0행), Stream Load 트랜잭션 인터페이스(`begin/prepare/commit/rollback`), 다중 문 트랜잭션(`BEGIN WORK ... COMMIT`), `SHOW TRANSACTION`, label 상태 전이 | 두 테이블에 넣는 INSERT 두 개를 하나로 묶을 수 있나? | ⬜ |
 | 11 | [Routine Load: Kafka 연속 적재](notes/11-routine-load.md) | `CREATE ROUTINE LOAD` 로 Kafka 토픽을 계속 읽기, `SHOW ROUTINE LOAD` 상태/진행 오프셋, 잘못된 행과 `max_error_number`, PAUSE/RESUME/STOP, 오프셋이 어디에 저장되나(consumer group 커밋 안 씀) | 브로커를 잠깐 내렸다 올리면 중복 없이 이어 읽나? | ⬜ |
 | 12 | [외부 카탈로그: Iceberg 와 데이터 레이크](notes/12-external-catalog.md) | `CREATE EXTERNAL CATALOG`(Iceberg REST + RustFS), 외부 테이블 조회/`INSERT`, 내부 테이블과 조인, `SHOW CATALOGS`/`SET CATALOG`, 통계/캐시, pyiceberg 로 쓴 테이블을 StarRocks 가 읽기 | 외부 테이블은 데이터를 복사하나? | ⬜ |
@@ -45,3 +45,4 @@
 | 06 | [쿼리 실행과 통계](notes/06-query-plan.md) | [test_06_query_plan.py](tests/test_06_query_plan.py) |
 | 07 | [인덱스와 프루닝](notes/07-indexes-pruning.md) | [test_07_indexes_pruning.py](tests/test_07_indexes_pruning.py) |
 | 08 | [Materialized View](notes/08-materialized-views.md) | [test_08_materialized_views.py](tests/test_08_materialized_views.py) |
+| 09 | [반정형 데이터: JSON, ARRAY, MAP, STRUCT](notes/09-semi-structured.md) | [test_09_semi_structured.py](tests/test_09_semi_structured.py) |
