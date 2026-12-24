@@ -23,7 +23,7 @@
 - reindex 는 "스냅샷 시점" 의 문서를 복사한다. 복사 중 들어온 쓰기는 빠지므로 전환 절차는 (쓰기 멈춤 또는 이중 쓰기) → reindex → alias 교체 → 차이 보정.
 - `index template`(새 API, `_index_template`) 과 옛 `_template`(legacy) 는 다르다. legacy 는 여러 개가 order 로 합쳐졌지만 새 API 는 하나만 적용된다.
 - component template 은 index template 이 참조하는 동안 지울 수 없다 → 정리는 index template 부터.
-- `simulate_index_template` 은 아직 technical preview 경고가 나온다 (동작은 한다).
+- `tasks.get` 은 클라이언트가 technical preview 경고(`GeneralAvailabilityWarning`)를 낸다 (동작은 한다).
 
 ## 오해 → 실제
 
