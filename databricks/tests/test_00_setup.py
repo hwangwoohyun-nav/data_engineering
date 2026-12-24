@@ -1,5 +1,6 @@
 """notes/00-setup.md 의 증거."""
 import subprocess
+import time
 
 import databricks.sdk
 import mlflow
@@ -28,8 +29,10 @@ def test_without_credentials_even_config_creation_fails(clean_env):
     assert "Env: DATABRICKS_CONFIG_FILE" in str(e.value)   # 어떤 환경변수를 봤는지 메시지에 적어 준다
     with pytest.raises(ValueError, match="cannot configure default credentials"):
         WorkspaceClient()
-    config = Config(host="https://example.cloud.databricks.com", token="dapi-fake")   # 값을 주면 네트워크 없이 만들어진다
-    assert config.auth_type == "pat" and config.host == "https://example.cloud.databricks.com"
+    t0 = time.time()
+    config = Config(host="http://127.0.0.1:9", token="dapi-fake", retry_timeout_seconds=1, http_timeout_seconds=2)
+    assert config.auth_type == "pat" and config.host == "http://127.0.0.1:9"
+    assert time.time() - t0 < 10        # host 가 있으면 /.well-known/databricks-config 를 조회한다: 재시도 예산을 줄이지 않으면 최대 300초
 
 
 def test_local_substitutes_are_reported():

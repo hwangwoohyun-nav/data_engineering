@@ -17,6 +17,7 @@
 | [kafka](kafka/README.md) | Apache Kafka 4.4 (KRaft) + confluent-kafka 2.16: 토픽/파티션/오프셋, producer, consumer group, 커밋/전달 보장, 복제/ISR, acks/멱등, 트랜잭션, 리밸런스, 보존/compaction, Schema Registry, lag/운영, 성능, Spark 연계 | 00~13 노트+테스트 완료 |
 | [hudi](hudi/README.md) | Apache Hudi 1.2 (Spark 4.1 번들 + hudi-rs): 타임라인/파일 그룹, 쓰기 연산/병합, COW vs MOR, 인덱스, 메타데이터 테이블/skipping, 파티션/키 생성기, Spark SQL DML, 스키마 진화, 증분/CDC/스트리밍, 테이블 서비스, 동시성, 복구/hudi-rs | 목차 작성 |
 | [iceberg](iceberg/README.md) | Apache Iceberg (pyiceberg 0.12): 카탈로그/metadata.json, 메타데이터 트리(스냅샷·manifest), 타임 트래블, 스키마 진화(열 ID), hidden partitioning/파티션 진화, 통계/skipping, append/overwrite/delete/upsert, 동시성, expire/tag/branch, DuckDB/polars, REST 카탈로그+S3, Spark 연계, Delta 비교 | 00 완료, 01~13 진행 중 |
+| [terraform](terraform/README.md) | Terraform 1.17: init/plan/apply 워크플로, 변수/출력, 의존성/lifecycle, 표현식/반복, 모듈, 상태 관리/import, 백엔드(S3·LocalStack)/workspace, 프로바이더 lock/Docker, Kubernetes/Helm(kind), 검증/`terraform test`, AWS(LocalStack), 운영 패턴, ephemeral/query | 진행 중 |
 
 ## 새 주제 시작
 

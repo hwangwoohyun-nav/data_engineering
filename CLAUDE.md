@@ -78,5 +78,10 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 ## databricks
 - 실제 워크스페이스 없이 진행한다. SDK/CLI 는 진짜, 서버는 로컬 대체물(Unity Catalog OSS docker, mock REST 서버, Spark Declarative Pipelines, 로컬 MLflow). `.env` 에 `DATABRICKS_HOST`/토큰이 있어야 09장이 돌고 없으면 skip (운영 워크스페이스에 절대 돌리지 않는다).
 - Databricks CLI 는 `databricks/.cli/databricks`(gitignore) 또는 `DATABRICKS_CLI`, PATH 순으로 찾는다 (`tests/conftest.py`의 `cli_path`). 없으면 CLI 장은 skip.
-- 인증 테스트는 `clean_env` fixture(DATABRICKS_* 제거, `DATABRICKS_CONFIG_FILE` 을 없는 파일로, HOME 임시) 위에서 한다. `Config()`는 생성 시점에 인증 체인을 돌리므로 자격 증명 없이 만들 수 없다.
+- 인증 테스트는 `clean_env` fixture(DATABRICKS_* 제거, `DATABRICKS_CONFIG_FILE` 을 없는 파일로, HOME 임시) 위에서 한다. `Config()`는 생성 시점에 인증 체인을 돌리므로 자격 증명 없이 만들 수 없고, host 가 있으면 `/.well-known/databricks-config` 를 조회하므로 가짜 host 에는 `retry_timeout_seconds=1, http_timeout_seconds=2` 를 준다 (안 주면 최대 300초 멈춘다).
 - 로컬 산출물은 `databricks/.databricks/`, `mlruns/`(gitignore) 에 둔다.
+
+## terraform
+- terraform 1.17.3 바이너리(`~/.local/bin/terraform`, README 설치 방법) 를 subprocess 로 돌린다. 없으면 전체 skip. 실습 HCL 은 `configs/NN-제목/`, 테스트는 그 폴더를 `tmp_path` 로 복사해(`workdir` 픽스처, 모듈 스코프) init/plan/apply 하고 결과는 `show -json`/`output -json` 으로 assert 한다. state/`.terraform/` 은 레포에 남기지 않는다.
+- 프로바이더 플러그인은 `terraform/.terraform.d/plugin-cache`(gitignore, `TF_PLUGIN_CACHE_DIR`) 에 캐시한다. 캐시가 먹으려면 `configs/*/.terraform.lock.hcl` 이 있어야 하므로 새 config 를 만들면 그 폴더에서 `terraform init -backend=false` 로 lock 파일을 만들어 커밋한다.
+- 08장 Docker 프로바이더는 로컬 docker, 09장은 kind `kind-learn`(네임스페이스 `learn-tf-09`), 07/11/13장은 LocalStack(`localstack/localstack`, 테스트가 띄우고 내린다, 포트 `127.0.0.1:14566`) 이 없으면 skip. 실제 클라우드 자격 증명은 쓰지 않는다 (`AWS_*` 는 테스트 환경에서 더미로 덮는다).
