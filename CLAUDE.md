@@ -127,6 +127,9 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 컨테이너는 고정 IP(10.77.0.x) 를 갖고 `dfs.datanode.hostname=<IP>` 로 등록된다. 호스트 테스트는 WebHDFS(`127.0.0.1:19870`)/RM REST(`:18088`)/JobHistory(`:19888`) 로 붙고, WebHDFS 리다이렉트와 블록 읽기는 데이터노드 IP 로 직접 간다 (리눅스 전용). CLI 는 `conftest.hadoop()` 이 namenode 컨테이너에서 `docker exec` 로 돌린다.
 - HDFS 작업 디렉터리는 `workdir` 픽스처(`/learn/<모듈>-<uuid>`, 모듈 스코프) 아래에서만 만들고 끝나면 지운다. 한 모듈 안의 테스트는 상태를 공유한다. 데몬을 죽이는 장(04/13)은 끝나면 반드시 되살리고 재복제/재등록을 `wait_for` 로 기다린다.
 - 데이터노드 사망 판정은 20 초로 줄여 두었다 (`dfs.heartbeat.interval=1`, recheck 5000ms). `.hadoop/` 은 uid 1001 소유라 호스트에서 못 지운다 (README 의 docker 명령으로 지운다).
+- `hadoop.env` 의 값은 `starter.sh` 가 `$VAR` 를 빈 값으로 펼치므로 경로는 절대 경로로 적는다 (`yarn.application.classpath`). 학습용으로 바꾼 기본값: NM 16 vcores, `yarn.nodemanager.resource.memory.enforced=false`(cgroups 없이 pmem 초과 kill), 재복제 `replication.work.multiplier=10`/`decommission.interval=5s`, `dfs.hosts.exclude=/data/dfs.exclude`(호스트 `.hadoop/namenode/dfs.exclude`, up.sh 가 touch).
+- 12장(pyspark) 은 `uv sync --group spark` + Java 17, 없으면 skip. Spark 는 `HADOOP_USER_NAME=hadoop` 으로 NN RPC `127.0.0.1:18020` 에 붙는다. DataNode JMX 는 10 초 캐시.
+- 14장 S3A 는 `scripts/fetch-aws-bundle.sh`(AWS SDK v2 번들 2.35.4 → `jars/`, gitignore, 컨테이너 `/opt/hadoop/jars` 로 마운트·`HADOOP_CLASSPATH`) 와 compose 의 RustFS(`127.0.0.1:19004`) 가 필요하고 없으면 S3 테스트만 skip. 자격 증명은 `.env`(`.env.example`) 또는 compose 기본값을 테스트가 `-D fs.s3a.*` 로 준다. 스트리밍/distcp 의 `-D` 는 다른 옵션보다 앞에.
 
 ## hive
 - 서버는 `hive/docker-compose.yml`(HiveServer2 `127.0.0.1:10000`/Web UI `:10002`, HMS `:9083`, PostgreSQL `:15434`, `.env` 필요) 로 띄운다. docker 이미지(1.6GB)를 못 받으면 `scripts/hive-local.sh fetch && scripts/hive-local.sh up` 이 같은 구성을 `.hive/`(gitignore) 에서 로컬 프로세스로 띄운다 (Temurin 21 JRE 포함, Hive 4.2.1 은 Java 21 필요; PostgreSQL 만 compose). 테스트는 HS2 가 없으면 skip. 다른 서버는 `LEARN_HIVE_HOST/PORT` (실제 운영 클러스터에 절대 돌리지 않는다).

@@ -3,14 +3,15 @@
 한 줄 요약: **HDFS(분산 파일시스템) + YARN(자원 관리/스케줄링) + MapReduce(분산 배치 실행 모델)** 로 이루어진 빅데이터 플랫폼의 바닥. Spark/Flink/Hive/Trino 가 모두 HDFS 의 블록·복제·네임스페이스 모델과 YARN 의 컨테이너 모델 위에서 돌거나 그 설계를 빌려 왔으므로, "왜 그렇게 생겼는지" 를 여기서 배운다.
 
 - 버전: 서버 `apache/hadoop:3.5.0` (Java 17, Ubuntu 24.04, python3 포함; `docker-compose.yml` 로 고정), 호스트 클라이언트는 `requests`/`fsspec`(webhdfs)/`pyarrow` (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
-- 구성: NameNode 1 + DataNode 3 + ResourceManager 1 + NodeManager 2 + JobHistoryServer 1 (의사분산, 각 데몬이 컨테이너 하나). 복제 수 2, 노드매니저당 4096MB/16 vcores, 큐 default/batch/adhoc.
+- 구성: NameNode 1 + DataNode 3 + ResourceManager 1 + NodeManager 2 + JobHistoryServer 1 (의사분산, 각 데몬이 컨테이너 하나). 복제 수 2, 노드매니저당 4096MB/16 vcores, 큐 default/batch/adhoc. 14장용 RustFS(S3 호환, `127.0.0.1:19004`) 도 같은 compose 에 있다.
+- S3A(14장): `scripts/fetch-aws-bundle.sh` 로 AWS SDK v2 번들(약 650MB) 을 `jars/`(gitignore) 에 받는다. RustFS 자격 증명은 `.env`(`.env.example` 참고) 가 없으면 compose/테스트 기본값. 둘 중 하나라도 없으면 S3 테스트만 skip.
 - 띄우기: `scripts/up.sh` (바인드 마운트 디렉터리 `.hadoop/<서비스>/` 를 만들고 `docker compose up -d --wait`). 내리기: `docker compose down -v` (데이터는 `.hadoop/` 에 남는다. 완전히 지우려면 `docker run --rm --user root -v $PWD/.hadoop:/x apache/hadoop:3.5.0 rm -rf /x` — uid 1001 소유라 호스트에서 못 지운다).
 - 접속: NameNode UI http://127.0.0.1:19870 , ResourceManager UI http://127.0.0.1:18088 , JobHistory http://127.0.0.1:19888 . 데이터노드/노드매니저는 고정 IP 10.77.0.11~13 / 21~22 로 직접 접근한다 (리눅스 호스트만. WebHDFS 가 데이터노드로 리다이렉트하기 때문).
 - CLI: `docker exec learn-hadoop-namenode hdfs dfs -ls /` 처럼 namenode 컨테이너에서 돌린다 (테스트의 `conftest.hadoop()`).
 - 테스트: `uv sync && uv run pytest` (클러스터가 없으면 skip). 12장(pyspark) 은 `uv sync --group spark` + Java 17 이 필요하고 없으면 skip. 테스트는 HDFS `/learn/<모듈>-<uuid>` 아래에서만 작업하고 끝나면 지운다.
 - 공식 문서: https://hadoop.apache.org/docs/r3.5.0/
 
-## 목차 (계획)
+## 목차
 
 네 묶음으로 간다. **HDFS** (00~05: 환경·블록/복제·WebHDFS/CLI·쓰기 의미론·장애·권한/쿼터/스냅샷) → **YARN** (06~08: 구조·스케줄러/큐·자원 요청) → **MapReduce** (09~11: 실행 모델·Streaming(Python)·입력 포맷/파티셔너/압축) → **바깥과 연결/운영** (12~14: Parquet+Spark·NN 메타데이터/안전모드/밸런서·DistCp/S3A).
 
@@ -30,7 +31,7 @@
 | 11 | [입력 포맷, 파티셔너, 정렬, 압축](notes/11-input-formats-partition-compress.md) | gzip 은 splittable 이 아니라 맵 1 개, `mapreduce.input.fileinputformat.split.maxsize` 로 split 쪼개기, 작은 파일 N 개 = 맵 N 개(CombineTextInputFormat), `KeyFieldBasedPartitioner` 로 복합 키 파티셔닝, 출력 압축(`mapreduce.output.fileoutputformat.compress`), 정렬 보장은 리듀서 안에서만 | gzip 1 개짜리 입력은 왜 맵이 하나인가? | ✅ |
 | 12 | [Parquet 과 다른 엔진: pyarrow, Spark 가 HDFS 를 읽는 법](notes/12-parquet-and-engines.md) | pyarrow 로 WebHDFS(fsspec) 에 Parquet 쓰기/읽기, 블록 크기와 row group, CSV 대비 크기, pyspark(hadoop-client 내장) 가 `hdfs://127.0.0.1:18020/` 를 RPC 로 읽기(데이터노드 IP 직접 접근), `spark.hadoop.*` 설정, 열 프루닝으로 읽는 바이트 차이 | Spark 는 Hadoop 설치 없이 HDFS 를 읽을 수 있나? | ✅ |
 | 13 | [NameNode 운영: fsimage/edits, 안전모드, 밸런서, decommission](notes/13-namenode-operations.md) | edits 가 쌓이고 체크포인트로 fsimage 가 되는 과정(`-saveNamespace`, `oiv` 로 fsimage 읽기), 안전모드에서 쓰기 → `SafeModeException`, NN 재시작 뒤 edits 재생, `hdfs balancer`, `dfs.hosts.exclude` + `-refreshNodes` 로 decommission(블록이 옮겨진 뒤 DECOMMISSIONED), JMX 메트릭 | NN 을 재시작하면 메타데이터는 어디서 오나? | ✅ |
-| 14 | 바깥으로: DistCp 와 S3A | `hadoop distcp` 는 MapReduce 잡(맵 수 = 파일 묶음), `-update/-overwrite/-delete` 의미, 체크섬 비교, S3A 커넥터(`hadoop-aws` + AWS SDK bundle, `jars/` 에 받으면 실행 아니면 skip) 로 RustFS 에 `hdfs dfs -ls s3a://`, HDFS→S3 distcp | distcp 는 왜 MapReduce 인가? | ⬜ |
+| 14 | [바깥으로: DistCp 와 S3A](notes/14-distcp-and-s3a.md) | `hadoop distcp` 는 MapReduce 잡(맵 수 = 파일 묶음), `-update/-overwrite/-delete` 의미, 체크섬 비교, S3A 커넥터(`hadoop-aws` + AWS SDK bundle, `jars/` 에 받으면 실행 아니면 skip) 로 RustFS 에 `hdfs dfs -ls s3a://`, HDFS→S3 distcp | distcp 는 왜 MapReduce 인가? | ✅ |
 
 ## 노트
 
@@ -50,3 +51,4 @@
 | 11 | [입력 포맷, 파티셔너, 정렬, 압축](notes/11-input-formats-partition-compress.md) | [test_11_input_formats_partition_compress.py](tests/test_11_input_formats_partition_compress.py) |
 | 12 | [Parquet 과 다른 엔진](notes/12-parquet-and-engines.md) | [test_12_parquet_and_engines.py](tests/test_12_parquet_and_engines.py) (`uv sync --group spark`) |
 | 13 | [NameNode 운영](notes/13-namenode-operations.md) | [test_13_namenode_operations.py](tests/test_13_namenode_operations.py) |
+| 14 | [DistCp 와 S3A](notes/14-distcp-and-s3a.md) | [test_14_distcp_and_s3a.py](tests/test_14_distcp_and_s3a.py) (RustFS + `scripts/fetch-aws-bundle.sh`) |

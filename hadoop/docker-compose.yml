@@ -22,6 +22,7 @@ services:
       - "127.0.0.1:18020:8020"   # NameNode RPC (12장 Spark)
     volumes:
       - ./.hadoop/namenode:/data
+      - ./jars:/opt/hadoop/jars:ro          # S3A 용 AWS SDK 번들 (scripts/fetch-aws-bundle.sh, 14장)
     networks:
       hadoop: { ipv4_address: 10.77.0.10 }
     healthcheck:
@@ -92,6 +93,7 @@ services:
     command: ["yarn", "nodemanager"]
     volumes:
       - ./.hadoop/nodemanager1:/data
+      - ./jars:/opt/hadoop/jars:ro
     networks:
       hadoop: { ipv4_address: 10.77.0.21 }
     depends_on: [resourcemanager]
@@ -103,6 +105,7 @@ services:
     command: ["yarn", "nodemanager"]
     volumes:
       - ./.hadoop/nodemanager2:/data
+      - ./jars:/opt/hadoop/jars:ro
     networks:
       hadoop: { ipv4_address: 10.77.0.22 }
     depends_on: [resourcemanager]
@@ -118,6 +121,21 @@ services:
       hadoop: { ipv4_address: 10.77.0.23 }
     depends_on:
       namenode: { condition: service_healthy }
+
+  rustfs:
+    # 14장 S3A 대상 (S3 호환). 자격 증명은 .env(LEARN_S3_ACCESS_KEY/SECRET_KEY, .env.example 참고) 가 없으면 기본값
+    image: rustfs/rustfs:1.1.0
+    container_name: learn-hadoop-rustfs
+    hostname: rustfs
+    environment:
+      RUSTFS_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY:-learnadmin}
+      RUSTFS_SECRET_KEY: ${LEARN_S3_SECRET_KEY:-change-me-12345}
+    ports:
+      - "127.0.0.1:19004:9000"
+    volumes:
+      - ./.hadoop/rustfs:/data
+    networks:
+      hadoop: { ipv4_address: 10.77.0.30 }
 
 networks:
   hadoop:
