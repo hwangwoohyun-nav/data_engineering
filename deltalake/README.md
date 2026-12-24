@@ -20,8 +20,8 @@ Delta Lake 테이블 포맷을 Spark 없이 Python `deltalake`(delta-rs) 로 배
 | 07 | [Deletion Vector](notes/07-deletion-vectors.md) | `delta.enableDeletionVectors`, 삭제 시 파일 재작성 대신 DV 파일, 읽기 비용, protocol feature | DV 가 켜지면 06 의 답이 어떻게 바뀌나? | ✅ (delta-rs 는 읽기만) |
 | 08 | [조건부 overwrite 와 멱등 쓰기](notes/08-idempotent-writes.md) | `predicate`(replaceWhere) overwrite, `commit_properties`/app transaction 으로 재실행 안전, 파티션 단위 재적재 | 같은 배치를 두 번 돌리면? | ✅ |
 | 09 | [OPTIMIZE: compaction 과 Z-order](notes/09-optimize.md) | 작은 파일 문제, `optimize.compact`, `optimize.z_order`, `target_file_size`, 전후 파일 수·skipping 비교 | 1,000 개 작은 파일은 왜 느린가? | ✅ |
-| 10 | VACUUM, retention, restore | `vacuum(dry_run)`, `retention_hours`, `enforce_retention_duration`, 타임 트래블과의 트레이드오프, `restore` | vacuum 뒤 버전 0 을 읽으면? | ⬜ |
-| 11 | Change Data Feed | `delta.enableChangeDataFeed`, `load_cdf`, `_change_type`/`_commit_version`, 증분 처리 | 어제 이후 바뀐 행만 읽으려면? | ⬜ |
+| 10 | [VACUUM, retention, restore](notes/10-vacuum-restore.md) | `vacuum(dry_run)`, `retention_hours`, `enforce_retention_duration`, 타임 트래블과의 트레이드오프, `restore` | vacuum 뒤 버전 0 을 읽으면? | ✅ |
+| 11 | [Change Data Feed](notes/11-cdf.md) | `delta.enableChangeDataFeed`, `load_cdf`, `_change_type`/`_commit_version`, 증분 처리 | 어제 이후 바뀐 행만 읽으려면? | ✅ |
 | 12 | 다른 엔진에서 읽기 | polars `scan_delta`, DuckDB delta 확장, pandas; 한 테이블을 여러 엔진이 읽는 이유(포맷 공유) | 엔진마다 결과/타입이 같은가? | ⬜ |
 | 13 | 객체 저장소 (S3 호환) | kind 에 MinIO 를 띄우고 `storage_options` 로 쓰기, S3 의 쓰기 락(`AWS_S3_LOCKING_PROVIDER`, conditional put), `.env` 로 자격 증명 | 로컬 디스크와 S3 는 무엇이 다른가? | ⬜ |
 | 14 | Airflow 와 연결 | Airflow DAG 가 Delta 에 append → Asset 이벤트 → 소비 DAG 가 CDF 로 증분 읽기 (airflow 05/11 장 재사용) | 파이프라인 끝에서 Delta 는 어떤 역할인가? | ⬜ |
@@ -39,3 +39,5 @@ Delta Lake 테이블 포맷을 Spark 없이 Python `deltalake`(delta-rs) 로 배
 | 07 | [Deletion Vector](notes/07-deletion-vectors.md) | [test_07_deletion_vectors.py](tests/test_07_deletion_vectors.py) |
 | 08 | [조건부 overwrite 와 멱등 쓰기](notes/08-idempotent-writes.md) | [test_08_idempotent_writes.py](tests/test_08_idempotent_writes.py) |
 | 09 | [OPTIMIZE: compaction 과 Z-order](notes/09-optimize.md) | [test_09_optimize.py](tests/test_09_optimize.py) |
+| 10 | [VACUUM, retention, restore](notes/10-vacuum-restore.md) | [test_10_vacuum_restore.py](tests/test_10_vacuum_restore.py) |
+| 11 | [Change Data Feed](notes/11-cdf.md) | [test_11_cdf.py](tests/test_11_cdf.py) |
