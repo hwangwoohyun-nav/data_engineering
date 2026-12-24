@@ -33,7 +33,7 @@
 | 10 | [Metastore: Thrift API 와 백엔드 DB](notes/10-metastore.md) | HMS 가 저장하는 것, pymetastore 로 `get_table`/`get_partitions`/`get_fields`, PostgreSQL 의 `DBS/TBLS/SDS/COLUMNS_V2/PARTITIONS/TABLE_PARAMS/SERDES` 를 psycopg 로, `schematool`/`VERSION` 테이블, 메타스토어와 파일이 어긋날 때(파일 지움·`ALTER TABLE SET LOCATION`), HMS 없이 HS2 가 못 하는 것 | 메타스토어 DB 에는 뭐가 들어 있나? | ✅ |
 | 11 | [Iceberg 테이블 (Hive 4 내장)](notes/11-iceberg.md) | `STORED BY ICEBERG`, 메타데이터 테이블(`db.t.snapshots/files/history`), 타임 트래블(`FOR SYSTEM_VERSION/SYSTEM_TIME AS OF`), 브랜치/태그, UPDATE/DELETE(COW/MOR), `ALTER TABLE ... CONVERT TO ICEBERG`(인플레이스 마이그레이션), 파티션/스키마 진화, pyiceberg 로 같은 테이블 읽기(HMS 4 와 호환 문제) (iceberg 주제 연결) | Hive 테이블을 Iceberg 로 바꾸면 파일이 복사되나? | ✅ |
 | 12 | [다른 엔진과 메타스토어 공유: Spark](notes/12-spark.md) | pyspark `enableHiveSupport()` + `hive.metastore.uris` 로 Hive 가 만든 텍스트/ORC/Parquet/파티션 테이블 읽기, Spark 가 만든 테이블(`spark.sql.sources.provider`) 을 Hive 에서 읽기, 버킷 호환성, ACID 테이블은 Spark 가 못 읽음, 통계 분리, Spark 4 내장 클라이언트는 HMS 4.2 와 비호환 (spark/trino 주제 연결) | Spark 가 만든 테이블을 Hive 가 읽으려면? | ✅ |
-| 13 | HiveServer2 운영: 세션, 설정, 로그, 인증 | 세션별 `SET` 과 `hive.conf.restricted.list`, 동시 세션과 `hive.server2.thrift.max.worker.threads`, 실행 중 쿼리 로그(impyla `get_log()`), Web UI `:10002` 와 `/jmx`, `KILL QUERY`, `hive.server2.authentication`(NONE/NOSASL/CUSTOM/LDAP) 과 클라이언트 설정, SQL 표준 권한(`hive.security.authorization.enabled`) | 오래 걸리는 쿼리의 진행 상황을 어떻게 보나? | ⬜ |
+| 13 | [HiveServer2 운영: 세션, 설정, 로그, 인증](notes/13-hs2-ops.md) | 세션별 `SET` 과 `hive.conf.restricted.list`, 동시 세션과 `hive.server2.thrift.max.worker.threads`, 실행 중 쿼리 로그(impyla `get_log()`), Web UI `:10002` 와 `/jmx`, `KILL QUERY`, `hive.server2.authentication`(NONE/NOSASL/CUSTOM/LDAP) 과 클라이언트 설정, SQL 표준 권한(`hive.security.authorization.enabled`), `SHOW CONF` | 오래 걸리는 쿼리의 진행 상황을 어떻게 보나? | ✅ |
 | 14 | dbt-hive 와 Airflow 연계 | `dbt-hive`(impyla 기반) 프로파일, materialization 별로 dbt 가 내는 HiveQL(table/incremental), Airflow `apache-airflow-providers-apache-hive` 의 `HiveServer2Hook` (dbt/airflow 주제 연결) | dbt 가 Hive 에 보내는 SQL 은 무엇인가? | ⬜ |
 
 ## 노트
@@ -53,3 +53,4 @@
 | 10 | [Metastore: Thrift API 와 백엔드 DB](notes/10-metastore.md) | [test_10_metastore.py](tests/test_10_metastore.py) |
 | 11 | [Iceberg 테이블 (Hive 4 내장)](notes/11-iceberg.md) | [test_11_iceberg.py](tests/test_11_iceberg.py) |
 | 12 | [다른 엔진과 메타스토어 공유: Spark](notes/12-spark.md) | [test_12_spark.py](tests/test_12_spark.py) |
+| 13 | [HiveServer2 운영: 세션, 설정, 로그, 인증](notes/13-hs2-ops.md) | [test_13_hs2_ops.py](tests/test_13_hs2_ops.py) |
