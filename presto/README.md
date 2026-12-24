@@ -21,7 +21,7 @@
 | 04 | [Python 클라이언트와 REST 프로토콜](notes/04-client-protocol.md) | DB-API(`prestodb.dbapi`), `execute` 가 `nextUri` 를 끝까지 폴링해 버퍼링, `cursor.stats`, 세션 속성과 `X-Presto-Set-Session`, 파라미터는 `PREPARE/EXECUTE/DEALLOCATE` 3 왕복, 예외(`PrestoUserError` 는 `DatabaseError` 가 아님), `requests` 로 `/v1/statement` 직접 호출, 트랜잭션 | `fetchall` 전에 쿼리는 어디까지 실행되나? | ✅ |
 | 05 | [페더레이션과 pushdown](notes/05-federation.md) | PostgreSQL 커넥터, 어떤 술어가 내려가는지 PostgreSQL 로그(쿼리 id 주석)로 확인, LIMIT/집계/LIKE 는 안 내려감, tpch × PostgreSQL 조인, 타입 매핑(미지원 열은 숨김), CTAS/INSERT 와 DELETE/UPDATE 불가, `allow-drop-table` | `WHERE` 는 PostgreSQL 이 거르나 Presto 가 거르나? | ✅ |
 | 06 | [Hive 커넥터와 S3](notes/06-hive-s3.md) | `hive-hadoop2` + `hive.s3.*`, HMS 도 S3 를 봄(AWS SDK 번들 jar 필요), CTAS 기본 ORC 와 `$path`, 파티션 = 디렉터리와 `EXPLAIN (TYPE IO)` 프루닝, 파티션 단위 DELETE 만, pyarrow 파일 위 외부 테이블(디렉터리가 먼저 있어야), `sync_partition_metadata`, HMS 4 는 전부 EXTERNAL+purge | 메타스토어가 아는 것과 S3 에 있는 것은 어떻게 다른가? | ✅ |
-| 07 | Iceberg 커넥터 | CTAS, `UPDATE/DELETE`(merge-on-read), `$snapshots/$history/$files`, `FOR VERSION AS OF`/`FOR TIMESTAMP AS OF`, 스키마 진화, 숨은 파티션, `rollback_to_snapshot`/`expire_snapshots`, pyiceberg 로 같은 테이블 읽기 | `DELETE` 하면 parquet 을 다시 쓰나? | ⬜ |
+| 07 | [Iceberg 커넥터](notes/07-iceberg.md) | data/metadata 레이아웃, `$snapshots/$files/$history/$partitions`, merge-on-read DELETE/UPDATE 는 delete 파일 추가(`$files` 엔 안 보임), `FOR VERSION AS OF`/`BEFORE`/`TIMESTAMP`, `rollback_to_snapshot` 은 새 스냅샷·스키마는 유지, `expire_snapshots`, 숨은 파티셔닝 프루닝은 `rawInputPositions` 로 확인, `$changelog` 한계, v1 한계, pyiceberg `StaticTable` | `DELETE` 하면 parquet 을 다시 쓰나? | ✅ |
 | 08 | Delta Lake 커넥터 (deltalake 주제 연결) | 읽기 전용(Delta Kernel), delta-rs 가 쓴 테이블을 `external_location` 으로 등록 또는 `"$path$"` 스키마로 직접 읽기, `"table@v4"`/`"table@t..."` 타임 트래블, 쓰기는 불가(Trino 와 차이) | Presto 는 Delta 에 쓸 수 있나? | ⬜ |
 | 09 | 통계와 비용 기반 최적화 | `ANALYZE`/`SHOW STATS`, 조인 분배(REPLICATED vs PARTITIONED)와 `join_distribution_type`, `join_reordering_strategy`, `EXPLAIN` 의 비용 표시, 동적 필터링, HBO(history-based optimization) | 통계가 없으면 조인 계획이 어떻게 바뀌나? | ⬜ |
 | 10 | 메모리, spill, 리소스 그룹 | `query.max-memory` 초과 오류, `query_max_memory` 세션 속성, spill-to-disk(`spill_enabled`), 리소스 그룹(hardConcurrencyLimit=1 → QUEUED), `query_max_execution_time` | 큐에 걸린 쿼리는 어떤 상태인가? | ⬜ |
@@ -41,3 +41,4 @@
 | 04 | [Python 클라이언트와 REST 프로토콜](notes/04-client-protocol.md) | [test_04_client_protocol.py](tests/test_04_client_protocol.py) |
 | 05 | [페더레이션과 pushdown](notes/05-federation.md) | [test_05_federation.py](tests/test_05_federation.py) |
 | 06 | [Hive 커넥터와 S3](notes/06-hive-s3.md) | [test_06_hive_s3.py](tests/test_06_hive_s3.py) |
+| 07 | [Iceberg 커넥터](notes/07-iceberg.md) | [test_07_iceberg.py](tests/test_07_iceberg.py) |
