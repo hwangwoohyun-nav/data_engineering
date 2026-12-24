@@ -103,7 +103,7 @@ services:
       RUSTFS_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${LEARN_S3_SECRET_KEY}
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9000' || sh -c 'exec 3<>/dev/tcp/localhost/9000'"]
+      test: ["CMD-SHELL", "curl -sf -o /dev/null -w '%{http_code}' http://localhost:9000/ | grep -qE '^[2-4]'"]   # 이미지 쉘은 busybox (bash/dev/tcp 없음)
       interval: 3s
       timeout: 3s
       retries: 20
