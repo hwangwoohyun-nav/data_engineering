@@ -96,7 +96,8 @@ def test_destroy_empties_the_mock_account(workdir, env, moto):
     # 테스트가 올린 추가 객체와 버전이 남아 있지만 force_destroy = true 라 버킷째 지운다 (없으면 destroy 가 실패했다)
     r = destroy(workdir, env=env)
     assert "Resources: 9 destroyed" in r.stdout
-    assert boto(moto, "s3").list_buckets()["Buckets"] == []
-    assert boto(moto, "sqs").list_queues().get("QueueUrls", []) == []
-    assert boto(moto, "dynamodb").list_tables()["TableNames"] == []
-    assert boto(moto, "iam").list_roles()["Roles"] == []
+    # moto 는 세션 공용이라(07장의 tfstate 버킷 등) 이 장의 리소스만 없어졌는지 본다
+    assert "learn-pipeline-raw-123456789012" not in [b["Name"] for b in boto(moto, "s3").list_buckets()["Buckets"]]
+    assert not [q for q in boto(moto, "sqs").list_queues().get("QueueUrls", []) if "learn-pipeline" in q]
+    assert "learn-pipeline-checkpoints" not in boto(moto, "dynamodb").list_tables()["TableNames"]
+    assert "learn-pipeline-role" not in [r["RoleName"] for r in boto(moto, "iam").list_roles()["Roles"]]

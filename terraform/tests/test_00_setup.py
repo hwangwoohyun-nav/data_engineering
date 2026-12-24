@@ -1,6 +1,7 @@
 """notes/00-setup.md 의 증거: 바이너리/버전, 플러그인 캐시와 lock 파일, -chdir 와 path.*"""
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -27,10 +28,14 @@ def test_init_links_provider_from_plugin_cache(workdir):
 
 
 def test_init_without_lock_file_downloads_again(tmp_path):
-    """lock 파일이 없으면 캐시가 있어도 레지스트리에서 다시 받아 검증한다 (1.4+ 의 lock 파일 보호)."""
+    """lock 파일이 없으면 캐시가 있어도 레지스트리에서 다시 받아 검증한다 (1.4+ 의 lock 파일 보호).
+    재다운로드는 캐시의 바이너리를 덮어쓰므로(다른 프로세스가 쓰고 있으면 'text file busy') 캐시 복사본으로 돌린다."""
+    cache = tmp_path / "cache"
+    shutil.copytree(PLUGIN_CACHE / "registry.terraform.io/hashicorp/local",
+                    cache / "registry.terraform.io/hashicorp/local")
     wd = copy_config(CONFIG, tmp_path / "nolock")
     (wd / ".terraform.lock.hcl").unlink()
-    r = init(wd)
+    r = init(wd, env={"TF_PLUGIN_CACHE_DIR": str(cache)})
     assert "from the shared cache directory" not in r.stdout
     assert "Installing hashicorp/local v2.9.1..." in r.stdout
     assert (wd / ".terraform.lock.hcl").exists()        # init 이 lock 파일을 새로 만든다
