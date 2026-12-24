@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 # 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 예: "polars==1.20.0"
 dependencies = [
     "apache-airflow==3.4.1",
+    "apache-airflow-providers-cncf-kubernetes==12.1.0",
     "apache-airflow-providers-sqlite==4.3.4",
     "pytest==9.0.2",
 ]

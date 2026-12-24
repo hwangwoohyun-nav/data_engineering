@@ -2,7 +2,7 @@
 
 한 줄 요약: 워크플로(DAG)를 파이썬 코드로 정의하고 스케줄·실행·재시도·모니터링하는 오케스트레이터. 데이터 파이프라인의 표준 도구.
 
-- 버전: apache-airflow 3.4.1 + providers-sqlite 4.3.4 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
+- 버전: apache-airflow 3.4.1 + providers-sqlite 4.3.4, providers-cncf-kubernetes 12.1.0 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
 - 설치/실행: `uv sync && uv run pytest`
 - 테스트는 `.airflow/`(gitignore) 에 SQLite 메타데이터 DB 를 만들어 격리 실행한다. `~/airflow` 를 건드리지 않는다. `UNIT_TEST_MODE` 는 쓰지 않는다 (운영 기본값과 다른 설정을 켠다).
 - UI 로 보고 싶을 때: `AIRFLOW_HOME=$PWD/.airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/dags AIRFLOW__API__PORT=18793 AIRFLOW__API__BASE_URL=http://localhost:18793 AIRFLOW__CORE__EXECUTION_API_SERVER_URL=http://localhost:18793/execution/ uv run airflow standalone` → http://localhost:18793
@@ -21,3 +21,4 @@
 | 07 | [Connection / Variable / Hook / 템플릿](notes/07-connections.md) | [dags/07_connections.py](dags/07_connections.py) | [test_07_connections.py](tests/test_07_connections.py) |
 | 08 | [DAG 구조화: TaskGroup / default_args / Params](notes/08-structure.md) | [dags/08_structure.py](dags/08_structure.py) | [test_08_structure.py](tests/test_08_structure.py) |
 | 09 | [실행 구조: executor / pool / 동시성](notes/09-concurrency.md) | [dags/09_concurrency.py](dags/09_concurrency.py) | [test_09_concurrency.py](tests/test_09_concurrency.py) |
+| 10 | [KubernetesPodOperator](notes/10-kubernetes-pod.md) | [dags/10_kubernetes_pod.py](dags/10_kubernetes_pod.py) | [test_10_kubernetes_pod.py](tests/test_10_kubernetes_pod.py) (kind 필요, 없으면 skip) |
