@@ -171,8 +171,10 @@ def test_declarative_cluster_with_service_account(private_repos, ns, apps):
     assert app["spec"]["destination"] == {"name": "learn-ext", "namespace": ns}
     assert kubectl("get", "cm", "creds-demo", "-o", "jsonpath={.metadata.annotations.argocd\\.argoproj\\.io/tracking-id}", ns=ns) \
         == f"{APP_EXT}:/ConfigMap:{ns}/creds-demo"
-    info = json.loads(argocd("cluster", "get", "learn-ext", "-o", "json"))
-    assert info["connectionState"]["status"] == "Successful" and info["namespaces"] == [ns]
+    # 연결 상태/캐시 정보는 컨트롤러가 주기적으로 Secret 에 써 넣으므로 sync 직후엔 아직 비어 있을 수 있다
+    info = wait_for(lambda: (lambda i: i["connectionState"]["status"] == "Successful" and i)(
+        json.loads(argocd("cluster", "get", "learn-ext", "-o", "json"))), timeout=90, what="클러스터 연결 상태")
+    assert info["namespaces"] == [ns]
     assert info["info"]["applicationsCount"] >= 1 and "serverVersion" in info["info"]
     # 암묵적 허용은 Secret 의 namespaces 까지다: 다른 네임스페이스는 프로젝트 목적지에 없다
     create_app("learn-11-ext-other", private_repos["a"].internal_url, project="learn-11", dest_name="learn-ext", ns="default")

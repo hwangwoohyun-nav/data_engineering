@@ -39,6 +39,15 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 한 모듈 안의 테스트는 파일 순서대로 실행되며 네임스페이스 상태를 공유한다 (앞 테스트가 만든 리소스를 뒤 테스트가 쓴다).
 - 실습용 YAML은 `manifests/NN-제목/`에 두고, 테스트는 그 YAML을 `kubectl apply`해서 검증한다.
 
+## argocd
+- 로컬 kind 클러스터(컨텍스트 `kind-learn`, k8s 주제의 클러스터) 에 `manifests/00-setup/install.sh` 로 Argo CD v3.6.7(server-side apply) 과 학습용 Gitea(네임스페이스 `gitea`, 관리자 `learn`/`LEARN_GITEA_PASSWORD` 기본 `learn-gitea-pw0`) 를 설치한다. CLI 도 v3.6.7(`~/.local/bin/argocd`). 클러스터/Argo CD/CLI 가 없으면 전체 skip. 다른 컨텍스트는 `LEARN_KUBE_CONTEXT` (실제 클러스터에 절대 돌리지 않는다).
+- CLI 는 `--port-forward --port-forward-namespace argocd` + `--insecure` 로그인(`--plaintext` 는 멈춘다) 이고 설정은 `argocd/.argocd/config`(gitignore). 오류는 stderr 의 JSON 한 줄이라 `conftest.argocd()` 가 port-forward 잡음만 걸러 메시지를 남긴다. `argocd admin …` 은 kube API 로 동작하므로 `--context`/`-n argocd` 를 준다.
+- Gitea 는 Argo CD 가 `http://gitea.gitea.svc.cluster.local:3000/learn/<repo>.git` 로 읽고 호스트는 `kubectl port-forward` 로 push 한다 (`gitea` 세션 픽스처, `repo` 모듈 픽스처 `learn-NN-<uuid>`, 끝나면 삭제). 모듈마다 네임스페이스 `learn-argocd-NN` 과 `apps` 픽스처(끝나면 `delete_app` cascade) 를 쓰고 한 모듈 안의 테스트는 상태를 공유한다.
+- Git 을 바꾼 뒤엔 `refresh(name)`(= `app get --refresh`) 로, 자격 증명/설정을 바꾼 뒤엔 hard refresh 로 비교를 강제한다 (폴링 3분). `argocd-cm`/`argocd-rbac-cm`/`argocd-notifications-cm` 은 핫리로드지만 `timeout.reconciliation` 과 `argocd-cmd-params-cm` 은 컨트롤러 재시작이 필요하다. 설정을 바꾼 테스트는 원래 키만 남기고 되돌린다.
+- `BeforeHookCreation` 으로 다시 만든 훅 Job 엔 `argocd.argoproj.io/hook-finalizer` 가 남아 앱/네임스페이스 삭제가 멈춘다 → `strip_hook_finalizers(ns)`. PostSync 훅은 앱이 Synced/Healthy 가 된 뒤 돌므로 완료 판단은 `operationState.phase == Succeeded` 로 한다. 자동 sync 는 기본 `retry.limit 5` 라 실패 뒤 다음 커밋이 5분 넘게 막힌다 (`app terminate-op`).
+- Git webhook: Gitea 는 Gitea/Gogs/GitHub 헤더를 다 보내므로 argocd-server 엔 `webhook.gogs.secret` + `https://argocd-server.argocd.svc/api/webhook`(Gitea 에 `GITEA__webhook__SKIP_TLS_VERIFY=true`). Gitea hook PATCH 는 secret 을 못 바꾼다(새로 만든다). ApplicationSet 컨트롤러(:7000) 는 Gitea payload 를 못 읽으므로 `argocd.argoproj.io/application-set-refresh=true` 애노테이션으로 재조정한다. 설치 직후 appset 컨트롤러는 `server.secretkey` 경쟁으로 webhook 서버 없이 뜨므로 install.sh 가 한 번 재시작한다.
+- kind 노드에 미리 있는 이미지: nginx 1.27/1.28-alpine, busybox 1.36, hashicorp/http-echo 1.0, python 3.12-alpine (12장 sink). 다른 이미지를 쓰면 pull 시간이 든다.
+
 ## dbt
 - 실습용 dbt 프로젝트는 `dbt/project/` 하나다 (어댑터 DuckDB). 장마다 `models/NN_제목/` 폴더를 추가하고 seeds/macros/snapshots 도 같은 프로젝트에 둔다.
 - 테스트는 `tests/conftest.py` 의 `dbt` 픽스처(`dbtRunner`)로 그 프로젝트를 실행한다. 모듈마다 임시 DuckDB 파일을 쓰고 한 모듈 안의 테스트는 상태를 공유한다. target/logs 도 임시 디렉터리로 보낸다.

@@ -46,7 +46,7 @@ jobs:
           found=0
           for f in */pyproject.toml; do
             dir=$(dirname "$f")
-            case "$dir" in _template|k8s) continue ;; esac   # k8s 는 아래 job 에서
+            case "$dir" in _template|k8s|argocd) continue ;; esac   # k8s/argocd 는 아래 job 에서
             found=1
             echo "::group::$dir (${{ matrix.mode }})"
             if [ "${{ matrix.mode }}" = "latest" ]; then
@@ -75,4 +75,25 @@ jobs:
         run: k8s/manifests/00-cluster/install-metrics-server.sh
       - name: run pytest
         working-directory: k8s
+        run: uv run --frozen pytest -v
+
+  # argocd 주제: kind 클러스터에 Argo CD + Gitea 를 설치하고 실행 (k8s 와 같은 kind 설정)
+  argocd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: helm/kind-action@v1
+        with:
+          version: v0.33.0
+          config: k8s/manifests/00-cluster/kind-config.yaml
+          cluster_name: learn
+      - name: install argocd CLI (서버와 같은 버전)
+        run: |
+          curl -sSL -o /tmp/argocd https://github.com/argoproj/argo-cd/releases/download/v3.6.7/argocd-linux-amd64
+          sudo install -m 755 /tmp/argocd /usr/local/bin/argocd
+      - name: install Argo CD + Gitea
+        run: argocd/manifests/00-setup/install.sh
+      - name: run pytest
+        working-directory: argocd
         run: uv run --frozen pytest -v
