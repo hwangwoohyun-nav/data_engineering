@@ -13,7 +13,7 @@ Delta Lake 테이블 포맷을 Spark 없이 Python `deltalake`(delta-rs) 로 배
 |---|------|-----------|-----------|------|
 | 01 | [Delta 테이블 = Parquet + 트랜잭션 로그](notes/01-table-and-log.md) | `_delta_log` 액션(protocol/metaData/add/remove/commitInfo), 쓰기 모드, 타임 트래블, 스키마 강제 | overwrite 하면 파일이 지워지나? | ✅ |
 | 02 | [체크포인트와 로그 정리](notes/02-checkpoint.md) | `_last_checkpoint`, parquet 체크포인트, `create_checkpoint`, `cleanup_metadata`, `compact_logs` | 버전 10,000 이면 로그 10,000 개를 읽나? | ✅ |
-| 03 | 동시 쓰기와 낙관적 동시성 제어 | 두 writer 의 충돌(`CommitFailedError`), 재시도, append/overwrite/delete 조합별 충돌 여부 | 두 프로세스가 같은 버전을 쓰면? | ⬜ |
+| 03 | [동시 쓰기와 낙관적 동시성 제어](notes/03-concurrency.md) | 두 writer 의 충돌(`CommitFailedError`), 재시도, append/overwrite/delete 조합별 충돌 여부 | 두 프로세스가 같은 버전을 쓰면? | ✅ |
 | 04 | 파티션과 data skipping | `partition_by`, `partitionValues`, 파티션 필터, `add.stats` 로 파일 건너뛰기, 파티션 과다 함정 | 필터가 있으면 parquet 을 몇 개 여나? | ⬜ |
 | 05 | 스키마 진화와 제약 | `schema_mode="merge"/"overwrite"`, 타입 승격, `alter.add_columns`, `alter.add_constraint`, 열 이름 바꾸기(column mapping) | 열을 추가하면 옛 파일은? | ⬜ |
 | 06 | UPDATE / DELETE / MERGE | `update`, `delete(predicate)`, `merge` upsert·SCD2, copy-on-write 가 다시 쓰는 파일 수 | 한 행을 지우면 몇 바이트를 다시 쓰나? | ⬜ |
@@ -32,3 +32,4 @@ Delta Lake 테이블 포맷을 Spark 없이 Python `deltalake`(delta-rs) 로 배
 |---|------|--------|
 | 01 | [Delta 테이블 = Parquet + 트랜잭션 로그](notes/01-table-and-log.md) | [test_01_table_and_log.py](tests/test_01_table_and_log.py) |
 | 02 | [체크포인트와 로그 정리](notes/02-checkpoint.md) | [test_02_checkpoint.py](tests/test_02_checkpoint.py) |
+| 03 | [동시 쓰기와 낙관적 동시성 제어](notes/03-concurrency.md) | [test_03_concurrency.py](tests/test_03_concurrency.py) |
