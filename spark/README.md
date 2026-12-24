@@ -5,7 +5,7 @@
 - 버전: pyspark 4.3.0 + pandas 2.3.3 + pyarrow 27.0.0 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12, Java 17 (Spark 4.x 는 Java 17/21 필요)
 - 설치/실행: `uv sync && uv run pytest`
 - 테스트는 `local[2]` 마스터로 JVM 을 띄워 돌린다. warehouse/임시 파일은 `.spark/`(gitignore) 에 두고 세션 종료 시 지운다 (`tests/conftest.py`).
-- 실습용 소규모 데이터는 `data/` 에 둔다. 큰 파일은 테스트 안에서 생성한다.
+- 실습용 소규모 데이터는 `data/` 에 둔다. 큰 파일은 테스트 안에서 생성한다. 테스트 대상 예제 잡은 `jobs/` 에 둔다.
 - 공식 문서: https://spark.apache.org/docs/latest/api/python/
 
 ## 노트
@@ -22,7 +22,7 @@
 | 08 | [UDF: Python/Arrow/pandas UDF, 옵티마이저와의 관계](notes/08-udf.md) | [test_08_udf.py](tests/test_08_udf.py) | |
 | 09 | [옵티마이저: Catalyst, explain 읽기, 조인 전략, AQE, 통계/CBO](notes/09-optimizer.md) | [test_09_optimizer.py](tests/test_09_optimizer.py) | |
 | 10 | [Structured Streaming: 소스/싱크, trigger, 체크포인트, 출력 모드, 워터마크](notes/10-streaming.md) | [test_10_streaming.py](tests/test_10_streaming.py) | |
-| 11 | Spark 코드 테스트 전략: pyspark.testing, 작은 데이터로 결정적 테스트, 스키마 검증 | test_11_testing.py | 예정 |
+| 11 | [Spark 코드 테스트 전략: pyspark.testing, 순수 변환, 스키마 계약, 계획 검사](notes/11-testing.md) | [test_11_testing.py](tests/test_11_testing.py) · [jobs/orders.py](jobs/orders.py) | |
 | 12 | 배포와 운영: spark-submit, 설정 우선순위, 메모리/executor 설정, k8s 위에서 실행 | test_12_deploy.py | 예정 (kind 필요) |
 
 진행 순서는 바뀔 수 있다. 노트가 완성되면 "상태" 를 지우고 링크를 건다.
