@@ -22,7 +22,7 @@
 | 06 | [Jobs 와 워크플로 정의](notes/06-jobs.md) | SDK `jobs` 모델(Task 종류, 의존성, 스케줄, 재시도), bundle 의 job 리소스가 API JSON 으로 바뀌는 모습 | 노트북/파이썬/SQL 태스크는 무엇이 다른가? | ✅ |
 | 07 | [Lakeflow Declarative Pipelines](notes/07-pipelines.md) | Spark 4 OSS Declarative Pipelines(`spark-pipelines`): `@dp.materialized_view`/`@dp.table`, `pipeline.yml`, 의존성 그래프, dry-run | 선언형 파이프라인은 실행 순서를 어떻게 정하나? | 예정 |
 | 08 | [MLflow](notes/08-mlflow.md) | Databricks 관리형 MLflow 의 OSS 코어: tracking(experiment/run/metric), 모델 로깅/로드, Model Registry 별칭, 로컬 tracking 서버 | Databricks 에서 바뀌는 것은 URI 뿐인가? | ✅ |
-| 09 | 워크스페이스 실습 (계정 필요) | 실제 워크스페이스: `w.current_user`, SQL Statement Execution API, Files/Volumes, 서버리스 잡 실행 — `.env` 없으면 skip | 로컬에서 배운 것이 실 서비스와 같은가? | 예정 |
+| 09 | [워크스페이스 실습 (계정 필요)](notes/09-workspace.md) | 실제 워크스페이스: `w.current_user`, SQL Statement Execution API, Files/Volumes, 서버리스 잡 실행 — `.env` 없으면 skip | 로컬에서 배운 것이 실 서비스와 같은가? | ⏭ skip (계정 없음, 미검증) |
 
 ## 노트
 
@@ -37,3 +37,4 @@
 | 06 | [Jobs 와 워크플로 정의](notes/06-jobs.md) | [test_06_jobs.py](tests/test_06_jobs.py) |
 | 07 | [Lakeflow Declarative Pipelines](notes/07-pipelines.md) | [test_07_pipelines.py](tests/test_07_pipelines.py) |
 | 08 | [MLflow](notes/08-mlflow.md) | [test_08_mlflow.py](tests/test_08_mlflow.py) |
+| 09 | [워크스페이스 실습](notes/09-workspace.md) | [test_09_workspace.py](tests/test_09_workspace.py) (`.env` 없으면 skip, 미검증) |
