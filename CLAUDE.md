@@ -115,6 +115,7 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 
 ## hive
 - 서버는 `hive/docker-compose.yml`(HiveServer2 `127.0.0.1:10000`/Web UI `:10002`, HMS `:9083`, PostgreSQL `:15434`, `.env` 필요) 로 띄운다. docker 이미지(1.6GB)를 못 받으면 `scripts/hive-local.sh fetch && scripts/hive-local.sh up` 이 같은 구성을 `.hive/`(gitignore) 에서 로컬 프로세스로 띄운다 (Temurin 21 JRE 포함, Hive 4.2.1 은 Java 21 필요; PostgreSQL 만 compose). 테스트는 HS2 가 없으면 skip. 다른 서버는 `LEARN_HIVE_HOST/PORT` (실제 운영 클러스터에 절대 돌리지 않는다).
-- ACID 트랜잭션 매니저는 세션 `SET` 으로 못 바꾼다. compose `SERVICE_OPTS` 와 `etc/hive-site.local.xml` 에서 `DbTxnManager`/`hive.support.concurrency=true`/compactor 를 켜 두었다 (공식 이미지 기본은 꺼짐). 설정을 바꾸면 `scripts/hive-local.sh down && up`.
+- ACID 는 공식 이미지 기본이 꺼져 있어 compose `SERVICE_OPTS` 와 `etc/hive-site.local.xml` 에서 `DbTxnManager`/`hive.support.concurrency=true`/compactor 를 켜 두었다. 설정을 바꾸면 `docker compose up -d` 또는 `scripts/hive-local.sh down && up`.
+- impyla 는 `cursor()` 마다 새 HS2 세션을 연다. `SET`/`USE` 가 다른 cursor 에 안 보이므로 `conftest.run()`/`cur` 는 연결당 cursor 하나(`session_cursor`)를 재사용한다. 테스트 안에서 `conn.cursor()` 를 직접 만들지 않는다.
 - 클라이언트는 impyla(`auth_mechanism="PLAIN"`, 비밀번호는 빈 문자열이면 거부되므로 아무 문자열). 모듈마다 `learn_NN_<uuid>` DB 를 만들고 CASCADE 로 지운다 (`db` 픽스처). `conn` 은 테스트마다 새 HS2 세션(SET 이 새지 않게).
 - 웨어하우스는 로컬 파일시스템 `.hive/data/warehouse`. Location 문자열은 `conftest.host_path()` 로 호스트 경로로 바꿔 파일을 본다. `LOAD DATA LOCAL` 용 파일은 `.hive/data/staging` 에 두고 HS2 가 보는 경로는 `hs2_path()` (docker 모드 `/opt/hive/data/staging`).

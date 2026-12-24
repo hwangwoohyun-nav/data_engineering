@@ -27,7 +27,7 @@ services:
   hive-metastore:
     build: .
     image: learn-hive:4.2.1
-    container_name: learn-hive-metastore
+    container_name: learn-hive-hms
     environment:
       SERVICE_NAME: metastore
       DB_DRIVER: postgres                      # entrypoint 가 schematool -dbType postgres -initOrUpgradeSchema 를 먼저 돌린다
@@ -56,7 +56,7 @@ services:
   hiveserver2:
     build: .
     image: learn-hive:4.2.1
-    container_name: learn-hiveserver2
+    container_name: learn-hive-hs2
     environment:
       SERVICE_NAME: hiveserver2
       IS_RESUME: "true"                        # 스키마 초기화는 metastore 쪽이 했다

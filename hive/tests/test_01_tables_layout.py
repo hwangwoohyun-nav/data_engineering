@@ -2,12 +2,12 @@
 import pytest
 from impala.error import Error as ImpalaError, HiveServer2Error
 
-from conftest import HOST_DATA, describe_formatted, host_path, run, table_files
+from conftest import HOST_DATA, describe_formatted, host_path, hs2_data_path, run, table_files
 
 
 def test_create_database_with_location(conn, db):
     loc = HOST_DATA / "custom" / f"{db}_elsewhere"
-    run(conn, f"CREATE DATABASE {db}_elsewhere LOCATION '{loc}'")
+    run(conn, f"CREATE DATABASE {db}_elsewhere LOCATION '{hs2_data_path(f'custom/{db}_elsewhere')}'")
     try:
         name, comment, location = run(conn, f"DESCRIBE DATABASE {db}_elsewhere")[0][:3]
         assert host_path(location) == loc and loc.is_dir()
@@ -37,9 +37,9 @@ def test_drop_translated_table_deletes_files(conn):
     assert not location.exists()                       # external 이지만 purge=TRUE 라 디렉터리째 사라진다
 
 
-def test_external_table_keeps_files_on_drop(conn, db, staging):
+def test_external_table_keeps_files_on_drop(conn, db):
     loc = HOST_DATA / "custom" / f"{db}_ext"
-    run(conn, f"CREATE EXTERNAL TABLE ext (id INT) LOCATION '{loc}'")
+    run(conn, f"CREATE EXTERNAL TABLE ext (id INT) LOCATION '{hs2_data_path(f'custom/{db}_ext')}'")
     run(conn, "INSERT INTO ext VALUES (1)")
     info = describe_formatted(conn, "ext")
     assert info["Table Type:"] == "EXTERNAL_TABLE"
@@ -48,29 +48,31 @@ def test_external_table_keeps_files_on_drop(conn, db, staging):
     assert files
     run(conn, "DROP TABLE ext")
     assert all(f.exists() for f in files)              # 메타데이터만 지워지고 파일은 남는다
-    run(conn, f"CREATE EXTERNAL TABLE ext_again (id INT) LOCATION '{loc}'")
+    run(conn, f"CREATE EXTERNAL TABLE ext_again (id INT) LOCATION '{hs2_data_path(f'custom/{db}_ext')}'")
     assert run(conn, "SELECT * FROM ext_again") == [(1,)]   # 같은 위치에 다시 걸면 데이터가 그대로 보인다
 
 
 def test_external_table_with_purge_property(conn, db):
     loc = HOST_DATA / "custom" / f"{db}_ext_purge"
-    run(conn, f"CREATE EXTERNAL TABLE ext_purge (id INT) LOCATION '{loc}' TBLPROPERTIES ('external.table.purge'='true')")
+    run(conn, f"CREATE EXTERNAL TABLE ext_purge (id INT) LOCATION '{hs2_data_path(f'custom/{db}_ext_purge')}' TBLPROPERTIES ('external.table.purge'='true')")
     run(conn, "INSERT INTO ext_purge VALUES (1)")
     assert loc.is_dir()
     run(conn, "DROP TABLE ext_purge")
     assert not loc.exists()
 
 
-def test_txn_manager_cannot_be_changed_per_session(conn):
+def test_acid_needs_db_txn_manager_which_is_a_session_setting(conn):
     """Hive 기본(공식 이미지 포함)은 DummyTxnManager 라 ACID 테이블을 만들 수조차 없다
-    ("not allowed on an ACID table ... with a non-ACID transaction manager"). 서버 설정(compose SERVICE_OPTS / hive-site) 으로 켰다.
-    hive.support.concurrency / hive.txn.manager 는 세션 SET 이 조용히 무시된다 (다른 설정은 먹힌다)."""
+    ("not allowed on an ACID table ... with a non-ACID transaction manager"). 서버 설정(compose SERVICE_OPTS / hive-site) 으로 켜 두었고,
+    세션에서 SET 으로 되돌리면 그 세션만 다시 거부된다. 주의: impyla 는 cursor 마다 새 세션이라 SET 과 쿼리를 같은 cursor 로 보내야 한다 (conftest.run)."""
+    assert run(conn, "SET hive.txn.manager") == [("hive.txn.manager=org.apache.hadoop.hive.ql.lockmgr.DbTxnManager",)]
     run(conn, "SET hive.txn.manager=org.apache.hadoop.hive.ql.lockmgr.DummyTxnManager")
     run(conn, "SET hive.support.concurrency=false")
-    run(conn, "SET hive.exec.dynamic.partition.mode=nonstrict")
-    assert run(conn, "SET hive.txn.manager") == [("hive.txn.manager=org.apache.hadoop.hive.ql.lockmgr.DbTxnManager",)]
-    assert run(conn, "SET hive.support.concurrency") == [("hive.support.concurrency=true",)]
-    assert run(conn, "SET hive.exec.dynamic.partition.mode") == [("hive.exec.dynamic.partition.mode=nonstrict",)]
+    with pytest.raises(HiveServer2Error, match="non-ACID transaction manager"):
+        run(conn, "CREATE TABLE acid_orc_dummy (id INT) STORED AS ORC TBLPROPERTIES ('transactional'='true')")
+    run(conn, "SET hive.txn.manager=org.apache.hadoop.hive.ql.lockmgr.DbTxnManager")
+    run(conn, "SET hive.support.concurrency=true")
+    run(conn, "CREATE TABLE acid_orc_dummy (id INT) STORED AS ORC TBLPROPERTIES ('transactional'='true')")
 
 
 def test_truly_managed_table_requires_acid(conn):
@@ -110,7 +112,7 @@ def test_rename_moves_directory_for_translated_table(conn, db):
 
 def test_rename_external_table_keeps_location(conn, db):
     loc = HOST_DATA / "custom" / f"{db}_ext_rename"
-    run(conn, f"CREATE EXTERNAL TABLE ext_r1 (id INT) LOCATION '{loc}'")
+    run(conn, f"CREATE EXTERNAL TABLE ext_r1 (id INT) LOCATION '{hs2_data_path(f'custom/{db}_ext_rename')}'")
     run(conn, "ALTER TABLE ext_r1 RENAME TO ext_r2")
     assert host_path(describe_formatted(conn, "ext_r2")["Location:"]) == loc
 

@@ -52,11 +52,17 @@ def is_docker_mode() -> bool:
     return not (HERE / ".hive" / "hiveserver2.pid").exists()
 
 
-def hs2_path(name: str) -> str:
-    """staging 파일을 HS2 가 보는 경로로. docker 모드면 /opt/hive/data/staging/<name>, 로컬 모드면 호스트 경로 그대로."""
+def hs2_data_path(rel: str) -> str:
+    """.hive/data/<rel> 을 HS2 가 보는 경로로 (LOCATION, LOAD DATA LOCAL 에 쓴다).
+    docker 모드면 /opt/hive/data/<rel>, 로컬 모드면 호스트 경로 그대로."""
     if is_docker_mode():
-        return f"{CONTAINER_DATA}/staging/{name}"
-    return str(STAGING / name)
+        return f"{CONTAINER_DATA}/{rel}"
+    return str(HOST_DATA / rel)
+
+
+def hs2_path(name: str) -> str:
+    """staging 파일(.hive/data/staging/<name>) 을 HS2 가 보는 경로로."""
+    return hs2_data_path(f"staging/{name}")
 
 
 def host_path(location: str) -> Path:
@@ -77,14 +83,21 @@ def connect(database="default", user="learn", **kwargs):
     return dbapi.connect(host=HOST, port=PORT, auth_mechanism="PLAIN", user=user, password="any", database=database, **kwargs)
 
 
+def session_cursor(conn):
+    """연결당 하나의 cursor. impyla 는 cursor() 마다 새 HS2 세션을 열기 때문에(03장) SET/USE 가 다른 cursor 에 보이지 않는다.
+    그래서 '세션' 을 cursor 하나로 고정해 쓴다."""
+    cur = getattr(conn, "_learn_cursor", None)
+    if cur is None:
+        cur = conn.cursor()
+        conn._learn_cursor = cur
+    return cur
+
+
 def run(conn, sql, params=None):
-    """한 문장을 실행하고 결과가 있으면 모든 행을, 없으면 [] 을 돌려준다."""
-    cur = conn.cursor()
-    try:
-        cur.execute(sql, params)
-        return cur.fetchall() if cur.description else []
-    finally:
-        cur.close()
+    """한 문장을 연결의 세션 cursor 로 실행하고 결과가 있으면 모든 행을, 없으면 [] 을 돌려준다."""
+    cur = session_cursor(conn)
+    cur.execute(sql, params)
+    return cur.fetchall() if cur.description else []
 
 
 def describe_formatted(conn, table) -> dict:
@@ -183,14 +196,14 @@ def conn(hive, db):
     """테스트마다 새 연결(= 새 HS2 세션). SET 으로 바꾼 설정이 다른 테스트로 새지 않게. 기본 DB 는 모듈 DB."""
     c = connect(database=db)
     yield c
+    session_cursor(c).close()
     c.close()
 
 
 @pytest.fixture
 def cur(conn):
-    c = conn.cursor()
-    yield c
-    c.close()
+    """conn 의 세션 cursor (run() 과 같은 세션)."""
+    return session_cursor(conn)
 
 
 @pytest.fixture(scope="session")

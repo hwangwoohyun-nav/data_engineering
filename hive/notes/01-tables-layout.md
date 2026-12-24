@@ -19,13 +19,14 @@
 - **`CREATE TABLE LIKE`**: 스키마/포맷만 복사, 데이터는 0 행.
 
 ## 헷갈렸던 점 / 함정
-- `hive.support.concurrency` 와 `hive.txn.manager` 는 **세션 `SET` 이 조용히 무시된다** (다른 설정은 먹힌다). 공식 이미지 기본은 `DummyTxnManager` 라 ACID 테이블을 만들 수조차 없다 (`This command is not allowed on an ACID table ... with a non-ACID transaction manager`). 그래서 compose 의 `SERVICE_OPTS`(`-Dhive.support.concurrency=true -Dhive.txn.manager=...DbTxnManager`) 와 로컬 템플릿 `etc/hive-site.local.xml` 에서 서버 설정으로 켰다. 06장 compaction 을 위해 metastore 쪽 `hive.compactor.initiator.on/cleaner.on` 도 켰다.
+- 공식 이미지 기본은 `hive.txn.manager=DummyTxnManager`, `hive.support.concurrency=false` 라 ACID 테이블을 만들 수조차 없다 (`This command is not allowed on an ACID table ... with a non-ACID transaction manager`). 세션 `SET` 으로 `DbTxnManager` 를 줘도 되지만 테이블마다 잊기 쉽고 compaction 은 metastore 쪽 설정이라, compose 의 `SERVICE_OPTS`(`-Dhive.support.concurrency=true -Dhive.txn.manager=...DbTxnManager`) 와 로컬 템플릿 `etc/hive-site.local.xml` 에서 서버 설정으로 켰다 (`hive.compactor.initiator.on/cleaner.on` 도). 세션에서 다시 Dummy 로 바꾸면 그 세션만 거부된다.
+- **impyla 는 `cursor()` 마다 새 HS2 세션을 연다.** `SET` 을 한 cursor 로 보내고 쿼리를 다른 cursor 로 보내면 설정이 "무시된 것처럼" 보인다 (처음에 그렇게 속았다). PyHive 는 연결당 한 세션. 그래서 `conftest.run()` 은 연결당 cursor 하나를 재사용한다 (03장에서 자세히).
 - impyla 는 컴파일 단계 오류(SemanticException)는 `HiveServer2Error`, 실행 단계 오류(DDLTask 의 MetaException 등)는 `OperationalError` 로 낸다. 둘 다 `impala.error.Error` 의 하위라 넓게 잡으려면 그걸 쓴다.
 - 로컬 파일시스템이라 `fs.trash.interval=0`, DROP 은 바로 지운다 (HDFS 에서는 `.Trash` 로 가고 `PURGE` 로 건너뛴다).
 
 ## 오해 → 실제
-- **오해**: 세션에서 `SET hive.txn.manager=DbTxnManager` 를 주면 ACID 테이블을 만들 수 있다.
-  **실제**: 읽어 보면 값이 바뀌지 않는다. 서버 설정으로만 바꿀 수 있다. `test_txn_manager_cannot_be_changed_per_session`.
+- **오해**: `SET hive.txn.manager=...` 가 세션에 안 먹는다 (읽어 보면 값이 그대로였다).
+  **실제**: impyla 가 cursor 마다 새 세션을 열어서 SET 과 읽기가 다른 세션이었던 것. 같은 cursor 로 보내면 바뀌고, Dummy 로 바꾼 세션에서는 ACID 생성이 거부된다. `test_acid_needs_db_txn_manager_which_is_a_session_setting`.
 - **오해**: `transactional=true` 를 TEXTFILE 에 주면 컴파일 단계에서 거부된다.
   **실제**: 메타스토어가 테이블을 만들 때 거부한다 (실행 단계, `OperationalError`). `test_truly_managed_table_requires_acid`.
 - **오해**: `SHOW CREATE TABLE` 은 `db.table` 로 이름을 붙인다.

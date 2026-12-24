@@ -7,7 +7,8 @@
   - docker: `cp .env.example .env && docker compose up -d --wait` (HiveServer2 `127.0.0.1:10000`, Web UI `:10002`, HMS `:9083`, PostgreSQL `:15434`). 내리기 `docker compose down -v`.
   - 로컬 프로세스: `scripts/hive-local.sh fetch && scripts/hive-local.sh up` — 공식 이미지(1.6GB)를 받을 수 없을 때. 공식 이미지가 하는 일(Hadoop/Hive/Tez 배포판 + `entrypoint.sh`)을 `.hive/`(gitignore) 에서 그대로 재현한다. PostgreSQL 만 compose 의 `postgres` 서비스를 쓴다. 내리기 `scripts/hive-local.sh down`.
 - 테스트: `uv sync && uv run pytest` (HiveServer2 가 없으면 skip). 모듈마다 `learn_NN_<uuid>` 데이터베이스를 만들고 끝나면 지운다.
-- ACID(`hive.txn.manager=DbTxnManager`, `hive.support.concurrency=true`) 는 세션 SET 으로 못 켜서 서버 설정(compose `SERVICE_OPTS`, `etc/hive-site.local.xml`)에서 켰다 (01장). 공식 이미지 기본은 꺼져 있다.
+- ACID(`hive.txn.manager=DbTxnManager`, `hive.support.concurrency=true`) 는 공식 이미지 기본이 꺼져 있어 서버 설정(compose `SERVICE_OPTS`, `etc/hive-site.local.xml`)에서 켰다 (01장).
+- impyla 는 `cursor()` 마다 새 HS2 세션을 연다. `SET` 과 쿼리는 같은 cursor 로 보내야 한다 (`conftest.run()` 이 연결당 cursor 하나를 재사용).
 - 저장소는 HDFS 가 아니라 **로컬 파일시스템**이다 (`.hive/data/warehouse`). 테스트가 Hive 가 쓴 파일을 직접 열어 본다. HDFS 고유 동작(블록, 복제)은 다루지 않는다.
 - 공식 문서: https://hive.apache.org/docs/latest/ , 언어 매뉴얼: https://cwiki.apache.org/confluence/display/Hive/LanguageManual , 설정: https://cwiki.apache.org/confluence/display/Hive/Configuration+Properties , docker 이미지: https://hub.docker.com/r/apache/hive
 
@@ -19,7 +20,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경: HiveServer2 + Metastore + PostgreSQL](notes/00-setup.md) | 세 프로세스의 역할과 포트(Thrift 10000/9083, Web UI 10002), docker compose 와 로컬 스크립트, impyla 로 `SELECT version()`, `SET` 으로 실행 엔진이 Tez local mode 인 것, 웨어하우스 디렉터리, `.env` | HiveServer2 와 Metastore 는 각각 무엇을 하나? | ✅ |
 | 01 | [데이터베이스, 테이블, 웨어하우스 레이아웃](notes/01-tables-layout.md) | `CREATE DATABASE [LOCATION]` 과 `.db` 디렉터리, managed vs external, `DESCRIBE FORMATTED`(Location/Table Type/InputFormat/SerDe/파라미터), `DROP TABLE` 이 데이터를 지우는 경우와 `PURGE`, `SHOW CREATE TABLE`, Hive 4 에서 managed 테이블 기본이 ACID 인지 | 테이블 하나는 어디에 무엇으로 저장되나? | ✅ |
-| 02 | 파일 포맷과 SerDe | TEXTFILE 기본(`\001` 구분자, `ROW FORMAT DELIMITED`), `STORED AS ORC/PARQUET/AVRO`, OpenCSVSerde 와 JsonSerDe, 같은 데이터의 파일 크기, pyarrow 로 ORC/Parquet 파일을 Hive 없이 읽기, 압축 설정 | OpenCSVSerde 테이블의 INT 열은 정말 INT 인가? | ⬜ |
+| 02 | [파일 포맷과 SerDe](notes/02-file-formats.md) | TEXTFILE 기본(`\001` 구분자, `ROW FORMAT DELIMITED`), `STORED AS ORC/PARQUET/AVRO`, OpenCSVSerde 와 JsonSerDe, 같은 데이터의 파일 크기, pyarrow 로 ORC/Parquet 파일을 Hive 없이 읽기, 압축 설정 | OpenCSVSerde 테이블의 INT 열은 정말 INT 인가? | ✅ |
 | 03 | 타입과 복합 타입 | 원시 타입(INT/BIGINT/DECIMAL/STRING/VARCHAR/CHAR/TIMESTAMP/DATE/BINARY), 암묵 변환과 `CAST`, `CHAR` 패딩, ARRAY/MAP/STRUCT 생성·접근, `LATERAL VIEW explode/posexplode`, `named_struct`, 복합 타입이 클라이언트에 오는 모양(JSON 문자열), impyla vs PyHive 의 차이 | STRUCT 열은 Python 에 어떻게 오나? | ⬜ |
 | 04 | 데이터 적재: LOAD, INSERT, CTAS | `LOAD DATA [LOCAL] INPATH`(이동 vs 복사, OVERWRITE), `INSERT INTO/OVERWRITE ... SELECT`, `INSERT ... VALUES` 가 만드는 파일, multi-insert(`FROM ... INSERT ... INSERT ...`), CTAS, 외부 테이블 디렉터리에 파일만 두기 | LOAD DATA 는 파일을 옮기나 복사하나? | ⬜ |
 | 05 | 파티셔닝과 버킷팅 | static/dynamic partition, `hive.exec.dynamic.partition.mode`, `k=v` 디렉터리, `SHOW PARTITIONS`, `ALTER TABLE ADD/DROP PARTITION`, `MSCK REPAIR TABLE`, 파티션 프루닝을 `EXPLAIN` 으로, `CLUSTERED BY ... INTO n BUCKETS` 가 만드는 파일 수, `TABLESAMPLE(BUCKET ...)` | 파티션 열 값은 데이터 파일 안에 있나? | ⬜ |
@@ -39,3 +40,4 @@
 |---|---|---|
 | 00 | [환경: HiveServer2 + Metastore + PostgreSQL](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [데이터베이스, 테이블, 웨어하우스 레이아웃](notes/01-tables-layout.md) | [test_01_tables_layout.py](tests/test_01_tables_layout.py) |
+| 02 | [파일 포맷과 SerDe](notes/02-file-formats.md) | [test_02_file_formats.py](tests/test_02_file_formats.py) |
