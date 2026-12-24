@@ -1,0 +1,16 @@
+# revisionHistoryLimit 을 2 로 줄인 앱: history 가 어떻게 잘리는지 본다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: learn-09-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: REPO_URL
+    targetRevision: main
+    path: app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: DEST_NS
+  revisionHistoryLimit: 2
