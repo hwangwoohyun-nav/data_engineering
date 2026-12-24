@@ -5,7 +5,7 @@
 - 버전: apache-airflow 3.4.1 + providers-sqlite 4.3.4 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12
 - 설치/실행: `uv sync && uv run pytest`
 - 테스트는 `.airflow/`(gitignore) 에 SQLite 메타데이터 DB 를 만들어 격리 실행한다. `~/airflow` 를 건드리지 않는다. `UNIT_TEST_MODE` 는 쓰지 않는다 (운영 기본값과 다른 설정을 켠다).
-- UI 로 보고 싶을 때: `AIRFLOW_HOME=$PWD/.airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/dags uv run airflow standalone` → http://localhost:8080
+- UI 로 보고 싶을 때: `AIRFLOW_HOME=$PWD/.airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/dags AIRFLOW__API__PORT=18793 AIRFLOW__API__BASE_URL=http://localhost:18793 AIRFLOW__CORE__EXECUTION_API_SERVER_URL=http://localhost:18793/execution/ uv run airflow standalone` → http://localhost:18793
 - 공식 문서: https://airflow.apache.org/docs/apache-airflow/stable/
 
 ## 노트
@@ -20,3 +20,4 @@
 | 06 | [동적 태스크 매핑](notes/06-mapping.md) | [dags/06_mapping.py](dags/06_mapping.py) | [test_06_mapping.py](tests/test_06_mapping.py) |
 | 07 | [Connection / Variable / Hook / 템플릿](notes/07-connections.md) | [dags/07_connections.py](dags/07_connections.py) | [test_07_connections.py](tests/test_07_connections.py) |
 | 08 | [DAG 구조화: TaskGroup / default_args / Params](notes/08-structure.md) | [dags/08_structure.py](dags/08_structure.py) | [test_08_structure.py](tests/test_08_structure.py) |
+| 09 | [실행 구조: executor / pool / 동시성](notes/09-concurrency.md) | [dags/09_concurrency.py](dags/09_concurrency.py) | [test_09_concurrency.py](tests/test_09_concurrency.py) |
