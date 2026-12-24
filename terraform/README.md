@@ -31,7 +31,7 @@
 | 10 | [검증과 테스트](notes/10-testing.md) | `fmt -check`/`validate`, `precondition`/`postcondition`, `check` 블록, `terraform test`(`.tftest.hcl` run/assert/`expect_failures`/`command = plan`/`mock_provider`/`override_resource`), JUnit 출력 | 테스트가 실제 리소스를 만드나? | ✅ |
 | 11 | [AWS 프로바이더 (moto)](notes/11-aws.md) | `AWS_ENDPOINT_URL`/`skip_*` 설정, S3 버킷·버전관리·정책, `aws_s3_object`, IAM, SQS, data source, 리소스 간 참조로 데이터 파이프라인 인프라 | 실제 AWS 와 mock 은 어디까지 같은가? | ✅ |
 | 12 | [운영 패턴](notes/12-operations.md) | 환경 분리(디렉터리 vs workspace vs tfvars), plan 파일(`-out` → `apply tfplan`), `-detailed-exitcode`, `-target`, `-parallelism`, `TF_IN_AUTOMATION`/`-input=false`, `TF_LOG`, 민감값이 state 에 남는 문제 | CI 에서 plan 과 apply 를 분리하려면? | ✅ |
-| 13 | 최신 기능 | `ephemeral` 리소스/변수(1.10), write-only 인자(1.11), `terraform_data` `store`(1.16), list 리소스와 `terraform query`(1.14), `action` 블록(1.14) | state 에 남지 않는 값은 무엇인가? | 예정 |
+| 13 | [최신 기능](notes/13-modern.md) | `ephemeral` 리소스/변수(1.10), write-only 인자(1.11), `terraform_data` `store`(1.16), list 리소스와 `terraform query`(1.14), `action` 블록(1.14) | state 에 남지 않는 값은 무엇인가? | ✅ |
 
 ## 노트
 
@@ -50,3 +50,4 @@
 | 10 | [검증과 테스트](notes/10-testing.md) | [configs/10-testing](configs/10-testing) | [test_10_testing.py](tests/test_10_testing.py) |
 | 11 | [AWS 프로바이더 (moto)](notes/11-aws.md) | [configs/11-aws](configs/11-aws) | [test_11_aws.py](tests/test_11_aws.py) |
 | 12 | [운영 패턴](notes/12-operations.md) | [configs/12-operations](configs/12-operations) | [test_12_operations.py](tests/test_12_operations.py) |
+| 13 | [최신 기능](notes/13-modern.md) | [configs/13-modern](configs/13-modern) | [test_13_modern.py](tests/test_13_modern.py) |
