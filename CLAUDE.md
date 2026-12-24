@@ -64,8 +64,19 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 05~06장은 `docker kill` 로 브로커를 죽였다 살린다. 관찰은 세션 공용 `cluster_admin` 하나로 하고(새 AdminClient 를 반복 생성하면 멈춘다) 모든 future 에 `result(timeout=)` 을 건다. 조건 대기는 `wait_for`/`wait_value` 를 쓴다 (조건식 안의 `:=` 금지).
 - 13장은 pyspark 로 Kafka 를 읽는다 (Java 17, 첫 실행 때 Maven 에서 커넥터 jar 다운로드). `.spark/` 는 gitignore.
 
+## iceberg
+- pyiceberg 로 배운다 (Spark/JVM 없음). 테스트는 `tests/conftest.py` 의 `catalog` 픽스처로 `tmp_path` 에 sqlite `SqlCatalog` + `file://` warehouse 를 만든다. 테이블 디렉터리는 `<warehouse>/<ns>/<table>` (`.db` 접미사 없음).
+- required 열에는 `nullable=False` arrow 열을 넣어야 append 된다 (`conftest.rows` 가 만들어 준다).
+- 11장(REST 카탈로그 + RustFS) 은 `iceberg/docker-compose.yml` 로 띄우고 `.env`(`.env.example` 참고) 가 필요하다. 없으면 skip. 12장(Spark) 은 `uv sync --group spark` + Java 17, 없으면 skip. `.spark/` 는 gitignore.
+
 ## spark
 - `tests/conftest.py` 의 session 스코프 `spark` 픽스처(`local[2]`, `shuffle.partitions=4`, UI off)를 모든 테스트가 공유한다. warehouse/tmp 는 `spark/.spark/`(gitignore). 설정을 바꾸는 테스트는 function 스코프 픽스처나 try/finally 로 반드시 되돌린다 (다음 테스트로 샌다).
 - 계획 검사는 `df._jdf.queryExecution().executedPlan().toString()` 로 한다 (`explain()` 은 None 반환). Spark Connect 세션에서는 불가.
 - 테스트 대상 예제 잡은 `jobs/`, k8s 매니페스트는 `manifests/NN-제목/`. 12장 k8s 테스트는 kind `kind-learn` + `apache/spark:4.3.0` 이미지가 없으면 skip 하고, 네임스페이스 `learn-spark-12` 를 만들고 지운다.
 - Spark Connect 세션은 classic 세션이 있는 프로세스에서 못 만든다(`SESSION_ALREADY_EXIST`). 검증은 subprocess 로.
+
+## databricks
+- 실제 워크스페이스 없이 진행한다. SDK/CLI 는 진짜, 서버는 로컬 대체물(Unity Catalog OSS docker, mock REST 서버, Spark Declarative Pipelines, 로컬 MLflow). `.env` 에 `DATABRICKS_HOST`/토큰이 있어야 09장이 돌고 없으면 skip (운영 워크스페이스에 절대 돌리지 않는다).
+- Databricks CLI 는 `databricks/.cli/databricks`(gitignore) 또는 `DATABRICKS_CLI`, PATH 순으로 찾는다 (`tests/conftest.py`의 `cli_path`). 없으면 CLI 장은 skip.
+- 인증 테스트는 `clean_env` fixture(DATABRICKS_* 제거, `DATABRICKS_CONFIG_FILE` 을 없는 파일로, HOME 임시) 위에서 한다. `Config()`는 생성 시점에 인증 체인을 돌리므로 자격 증명 없이 만들 수 없다.
+- 로컬 산출물은 `databricks/.databricks/`, `mlruns/`(gitignore) 에 둔다.

@@ -1,0 +1,19 @@
+[project]
+name = "learn-databricks"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "databricks-sdk==0.180.0",
+    "pyspark==4.3.0",
+    "deltalake==1.7.0",
+    "duckdb==2.0.1",
+    "mlflow==3.19.0",
+    "python-dotenv==1.2.4",
+    "pyyaml==6.0.5",
+    "requests==2.34.2",
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
