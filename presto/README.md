@@ -17,7 +17,7 @@
 | 00 | [환경: coordinator + worker + 메타스토어](notes/00-setup.md) | docker compose 로 Java coordinator/worker 분리(`discovery-server.enabled`), HMS·PostgreSQL·S3, `system.runtime.nodes`, `prestodb` 클라이언트로 `SELECT` 왕복, Presto/Trino 갈림의 배경 | 쿼리는 어느 노드가 실행하나? | ✅ |
 | 01 | [쿼리 실행 모델: stage, task, split](notes/01-execution-model.md) | `EXPLAIN` (LOGICAL/DISTRIBUTED/IO/VALIDATE), `EXPLAIN ANALYZE`, `system.runtime.queries/tasks`, 쿼리 상태 전이(QUEUED→PLANNING→RUNNING→FINISHED), 취소 | 테이블 하나를 읽는 쿼리가 task 몇 개로 쪼개지나? | ✅ |
 | 02 | [카탈로그, 스키마, 커넥터](notes/02-catalogs.md) | 3단 이름 `catalog.schema.table`, tpch/memory/system/jmx, `information_schema`, `USE`, 카탈로그는 파일(`etc/catalog`)이라 재시작 필요(Trino 의 `CREATE CATALOG` 없음), `system.metadata.catalogs`, 커넥터마다 다른 지원 범위 | 카탈로그를 추가하려면 재시작해야 하나? | ✅ |
-| 03 | SQL 방언과 타입 시스템 | 암묵적 변환 없음, `decimal`/`double`, `varchar(n)`, `timestamp`/`timestamp with time zone` 와 `legacy_timestamp`, array/map/row + lambda, `UNNEST`, `approx_distinct`, `GROUPING SETS`, `TRY` | `'1' + 1` 은 되나? | ⬜ |
+| 03 | [SQL 방언과 타입 시스템](notes/03-sql-types.md) | 암묵적 변환 없음, `decimal` 자릿수/`double`, `varchar(n)` 절단, `timestamp` 는 ms 고정, `legacy_timestamp_with_timezone`, array/map/row + lambda, `UNNEST`, JSON, `approx_distinct`, `GROUPING SETS`, `TRY`, NaN, 중첩 값은 JSON 문자열로 도착 | `'1' + 1` 은 되나? | ✅ |
 | 04 | Python 클라이언트와 REST 프로토콜 | DB-API(`prestodb.dbapi`), `execute` 가 `nextUri` 를 끝까지 폴링해 버퍼링, `cursor.stats`, 세션 속성과 `X-Presto-Set-Session`, 파라미터는 `PREPARE/EXECUTE/DEALLOCATE` 3 왕복, 예외(`PrestoUserError` 는 `DatabaseError` 가 아님), `requests` 로 `/v1/statement` 직접 호출, 트랜잭션 | `fetchall` 전에 쿼리는 어디까지 실행되나? | ⬜ |
 | 05 | 페더레이션과 pushdown | PostgreSQL 커넥터, predicate/limit pushdown 을 `EXPLAIN` 으로 확인, tpch × PostgreSQL 조인, `INSERT` 쓰기, 타입 매핑 | `WHERE` 는 PostgreSQL 이 거르나 Presto 가 거르나? | ⬜ |
 | 06 | Hive 커넥터와 객체 저장소 | `hive-hadoop2` + HMS + S3(RustFS, `hive.s3.*`), `CREATE SCHEMA WITH (location)`, CTAS(기본 포맷 ORC, `format='PARQUET'`), 파티션 테이블, pyarrow 가 쓴 파일을 `external_location` 으로 읽기, `sync_partition_metadata`, `$path` 숨은 컬럼, managed/external 삭제 차이 | 메타스토어엔 뭐가 있고 S3 엔 뭐가 있나? | ⬜ |
@@ -37,3 +37,4 @@
 | 00 | [환경: coordinator + worker + 메타스토어](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [쿼리 실행 모델: stage, task, split](notes/01-execution-model.md) | [test_01_execution_model.py](tests/test_01_execution_model.py) |
 | 02 | [카탈로그, 스키마, 커넥터](notes/02-catalogs.md) | [test_02_catalogs.py](tests/test_02_catalogs.py) |
+| 03 | [SQL 방언과 타입 시스템](notes/03-sql-types.md) | [test_03_sql_types.py](tests/test_03_sql_types.py) |
