@@ -1,0 +1,20 @@
+[project]
+name = "learn-hudi"
+version = "0.0.0"
+description = "Apache Hudi 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다.
+# Hudi 자체는 JVM 라이브러리라 pip 로 받을 수 없다. tests/conftest.py 가 spark.jars.packages 로
+# org.apache.hudi:hudi-spark4.1-bundle_2.13:1.2.0 을 Maven Central 에서 받아 ~/.ivy2.5.2 에 캐시한다.
+dependencies = [
+    "hudi==0.7.0",
+    "pandas==2.3.3",
+    "pyarrow==27.0.0",
+    "pyspark==4.1.4",
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+pythonpath = ["."]
