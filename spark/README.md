@@ -21,7 +21,7 @@
 | 07 | [캐시와 persist: storage level, 계획 매칭, stale 캐시, checkpoint](notes/07-cache.md) | [test_07_cache.py](tests/test_07_cache.py) | |
 | 08 | [UDF: Python/Arrow/pandas UDF, 옵티마이저와의 관계](notes/08-udf.md) | [test_08_udf.py](tests/test_08_udf.py) | |
 | 09 | [옵티마이저: Catalyst, explain 읽기, 조인 전략, AQE, 통계/CBO](notes/09-optimizer.md) | [test_09_optimizer.py](tests/test_09_optimizer.py) | |
-| 10 | Structured Streaming: source/sink, trigger, output mode, watermark, checkpoint | test_10_streaming.py | 예정 |
+| 10 | [Structured Streaming: 소스/싱크, trigger, 체크포인트, 출력 모드, 워터마크](notes/10-streaming.md) | [test_10_streaming.py](tests/test_10_streaming.py) | |
 | 11 | Spark 코드 테스트 전략: pyspark.testing, 작은 데이터로 결정적 테스트, 스키마 검증 | test_11_testing.py | 예정 |
 | 12 | 배포와 운영: spark-submit, 설정 우선순위, 메모리/executor 설정, k8s 위에서 실행 | test_12_deploy.py | 예정 (kind 필요) |
 
