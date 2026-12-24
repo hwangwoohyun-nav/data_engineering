@@ -1,0 +1,35 @@
+{
+  "catalogs": [
+    {"user": "alice", "allow": "all"},
+    {"user": "bob", "catalog": "tpch|memory", "allow": "read-only"},
+    {"catalog": "system", "allow": "read-only"},
+    {"allow": "none"}
+  ],
+  "schemas": [
+    {"user": "alice", "owner": true},
+    {"owner": false}
+  ],
+  "tables": [
+    {"user": "bob", "catalog": "memory", "schema": "default", "table": "customers",
+     "privileges": ["SELECT"], "filter": "nationkey = 1",
+     "columns": [{"name": "phone", "mask": "CAST(regexp_replace(phone, '[0-9]', '*') AS varchar(15))"}]},
+    {"user": "bob", "catalog": "memory", "schema": "default", "table": "secret", "privileges": []},
+    {"user": "bob", "catalog": "tpch", "privileges": ["SELECT"]},
+    {"user": "alice", "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP"]},
+    {"catalog": "system", "privileges": ["SELECT"]}
+  ],
+  "procedures": [
+    {"catalog": "system", "schema": "runtime", "procedure": "kill_query", "privileges": ["EXECUTE"]}
+  ],
+  "queries": [
+    {"user": "alice", "allow": ["execute", "kill", "view"]},
+    {"user": "bob", "allow": ["execute"]}
+  ],
+  "impersonation": [
+    {"original_user": "alice", "new_user": "bob"}
+  ],
+  "system_session_properties": [
+    {"user": "bob", "property": "query_max_.*", "allow": false},
+    {"allow": true}
+  ]
+}

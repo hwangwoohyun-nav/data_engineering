@@ -12,6 +12,7 @@ dependencies = [
     "pyiceberg[hive]==0.12.0",      # 07장: Trino 가 만든 Iceberg 테이블을 같은 메타스토어로 읽는다
     "psycopg[binary]==3.3.11",      # 05장: PostgreSQL 에 원본 데이터를 넣는다
     "pytest==9.0.2",
+    "bcrypt==5.0.0",
 ]
 
 [dependency-groups]

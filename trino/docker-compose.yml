@@ -1,9 +1,10 @@
 # 학습용 Trino 클러스터. coordinator 1 + worker 1 (쿼리가 노드 사이에 어떻게 나뉘는지 보려고 둘을 분리했다).
 #   cp .env.example .env            # 자격 증명 (처음 한 번)
+#   etc/secure/setup.sh             # 11장 보안 노드용 인증서/비밀번호 파일 (처음 한 번)
 #   jars/download.sh                # HMS 용 AWS SDK 번들 jar (처음 한 번, 약 600MB)
 #   docker compose up -d --wait     # 띄우기 (healthcheck 통과까지 기다림, 첫 실행은 HMS 스키마 초기화로 1분쯤)
 #   docker compose down -v          # 내리기 + 데이터 삭제
-# 호스트 포트: Trino 127.0.0.1:18180 (Web UI 도 같은 포트), PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19010, HMS 127.0.0.1:19083
+# 호스트 포트: Trino 127.0.0.1:18180 (Web UI 도 같은 포트), 보안 노드(11장) 127.0.0.1:18181(HTTP)/18444(HTTPS), PostgreSQL 127.0.0.1:15432, RustFS(S3) 127.0.0.1:19010, HMS 127.0.0.1:19083
 # 메타스토어(HMS) 와 S3 는 Hive/Iceberg/Delta 커넥터(06~08장) 와 장애 허용 실행(12장) 이 쓴다.
 services:
   trino:
@@ -49,6 +50,25 @@ services:
 
   # Hive Metastore (Thrift, 9083). Hive/Iceberg/Delta 커넥터가 테이블 메타데이터를 여기에 둔다. 백엔드 DB 는 내장 Derby.
   # S3 위치를 검증/생성하려고 HMS 도 S3 에 접근한다: hadoop 배포판에 들어 있는 hadoop-aws + aws sdk 를 classpath 에 올린다.
+  # 11장: 인증(PASSWORD, 파일) + 파일 기반 접근 제어를 켠 단일 노드. 인증서/비밀번호 파일은 `etc/secure/setup.sh` 로 만든다.
+  trino-secure:
+    image: trinodb/trino:484
+    container_name: learn-trino-secure
+    ports:
+      - "127.0.0.1:18181:8080"
+      - "127.0.0.1:18444:8443"     # 비밀번호 인증은 HTTPS 로만 (자체 서명 인증서)
+    environment:
+      LEARN_TRINO_SHARED_SECRET: ${LEARN_TRINO_SHARED_SECRET}
+    volumes:
+      - ./etc/secure/config.properties:/etc/trino/config.properties:ro
+      - ./etc/secure/password-authenticator.properties:/etc/trino/password-authenticator.properties:ro
+      - ./etc/secure/access-control.properties:/etc/trino/access-control.properties:ro
+      - ./etc/secure/rules.json:/etc/trino/rules.json:ro
+      - ./.trino/secure/password.db:/etc/trino/password.db:ro
+      - ./.trino/secure/keystore.pem:/etc/trino/keystore.pem:ro
+      - ./etc/secure/catalog:/etc/trino/catalog:ro
+    mem_limit: 2g
+
   hive-metastore:
     image: apache/hive:standalone-metastore-4.2.1
     container_name: learn-hive-metastore

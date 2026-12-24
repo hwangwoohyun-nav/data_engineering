@@ -13,11 +13,15 @@ from pathlib import Path
 import pytest
 import requests
 import trino
+import trino.auth
 import trino.dbapi
 
 HERE = Path(__file__).resolve().parent.parent
 HOST = os.environ.get("LEARN_TRINO_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LEARN_TRINO_PORT", "18180"))
+SECURE_HTTP_PORT = int(os.environ.get("LEARN_TRINO_SECURE_PORT", "18181"))     # 11장 보안 노드 (HTTP, 인증 없이 통과되는 함정용)
+SECURE_HTTPS_PORT = int(os.environ.get("LEARN_TRINO_SECURE_HTTPS_PORT", "18444"))
+SECURE_CERT = HERE / ".trino" / "secure" / "cert.pem"                           # etc/secure/setup.sh 가 만든다
 S3_ENDPOINT = os.environ.get("LEARN_S3_ENDPOINT", "http://127.0.0.1:19010")
 PG_DSN_TEMPLATE = "host=127.0.0.1 port=15432 dbname=learn user=learn password={password}"
 
@@ -116,3 +120,23 @@ def s3_files(fs, prefix):
     except FileNotFoundError:
         return []
     return sorted(i.path for i in infos if i.type == pafs.FileType.File)
+
+
+@pytest.fixture(scope="session")
+def secure(env):
+    """11장 보안 노드. 인증서가 없거나 HTTPS 로 /v1/info 가 안 되면 skip."""
+    if not SECURE_CERT.exists():
+        pytest.skip("etc/secure/setup.sh 를 먼저 실행 (인증서/비밀번호 파일)")
+    try:
+        r = requests.get(f"https://{HOST}:{SECURE_HTTPS_PORT}/v1/info", verify=str(SECURE_CERT), timeout=5)
+        if r.status_code != 200 or r.json().get("starting"):
+            pytest.skip("보안 노드가 아직 준비되지 않음")
+    except requests.RequestException as e:
+        pytest.skip(f"보안 노드({SECURE_HTTPS_PORT})에 연결 불가: {e}")
+    return {"alice": env["LEARN_TRINO_ALICE_PASSWORD"], "bob": env["LEARN_TRINO_BOB_PASSWORD"]}
+
+
+def secure_connect(user, password, auth_user=None, **kwargs):
+    """HTTPS + Basic 인증. auth_user 를 주면 그 계정으로 인증하고 user 로 행세한다(impersonation)."""
+    return trino.dbapi.connect(host=HOST, port=SECURE_HTTPS_PORT, http_scheme="https", verify=str(SECURE_CERT), user=user,
+                               auth=trino.auth.BasicAuthentication(auth_user or user, password), **kwargs)

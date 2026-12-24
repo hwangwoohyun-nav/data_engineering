@@ -34,6 +34,7 @@ jobs:
         run: |
           cp trino/.env.example trino/.env
           trino/jars/download.sh
+          (cd trino && uv sync && etc/secure/setup.sh)
           LEARN_TRINO_MEM_LIMIT=2g docker compose -f trino/docker-compose.yml up -d --wait
       - name: start iceberg REST catalog + RustFS (iceberg 주제)
         run: |

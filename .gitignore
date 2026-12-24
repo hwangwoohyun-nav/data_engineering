@@ -39,6 +39,7 @@ dbt_packages/
 flink/jars/*.jar
 trino/jars/*.jar
 trino/jars/*.part
+trino/.trino/
 
 # Databricks 주제: 로컬 CLI 바이너리, 로컬 산출물(mock 서버 상태, bundle, MLflow 런)
 databricks/.cli/
