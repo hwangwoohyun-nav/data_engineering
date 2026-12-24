@@ -19,7 +19,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경: 단일 노드와 클라이언트](notes/00-setup.md) | docker compose 또는 로컬 tar.gz(`scripts/es-local.sh`) 로 서버(보안 off), `Elasticsearch` 클라이언트, `info`/`cluster.health`, 인덱스 생성→문서→검색→삭제 왕복, 응답 객체(`ObjectApiResponse`) 다루기 | 서버가 뜨면 어떤 상태(green/yellow)이고 왜인가? | ✅ |
 | 01 | [문서 CRUD, 버전, near real-time](notes/01-documents.md) | `index`/`get`/`update`/`delete`, `_id` 자동 생성, `_version`/`_seq_no`/`_primary_term` 로 낙관적 동시성(`if_seq_no`), `update` 의 partial/script/upsert, `refresh` 와 검색 가시성, 삭제는 tombstone | index 직후 search 하면 보이나? get 은? | ✅ |
-| 02 | [매핑: 동적 매핑과 text vs keyword](notes/02-mapping.md) | 동적 매핑이 추정하는 타입(문자열 → text + keyword multi-field, 날짜 감지), 명시 매핑, 한번 정한 필드 타입은 못 바꿈(새 필드 추가만), `dynamic: strict/false`, `index: false`, `doc_values`, `_source` | `"2026-01-01"` 문자열은 무슨 타입이 되나? 타입을 바꾸려면? | ⬜ |
+| 02 | [매핑: 동적 매핑과 text vs keyword](notes/02-mapping.md) | 동적 매핑이 추정하는 타입(문자열 → text + keyword multi-field, 날짜 감지), 명시 매핑, 한번 정한 필드 타입은 못 바꿈(새 필드 추가만), `dynamic: strict/false`, `index: false`, `doc_values`, `_source` | `"2026-01-01"` 문자열은 무슨 타입이 되나? 타입을 바꾸려면? | ✅ |
 | 03 | [분석기와 역색인](notes/03-analyzers.md) | `_analyze` 로 토큰 보기, standard 분석기(소문자·토큰화), 커스텀 analyzer(tokenizer + filter), nori 한국어 형태소 분석, 색인 시 vs 검색 시 분석기, `term` 이 text 필드에서 안 맞는 이유, `_termvectors` | `term: "Elasticsearch"` 가 text 필드에서 왜 0건인가? | ⬜ |
 | 04 | [검색 DSL: match, term, bool, 쿼리 vs 필터](notes/04-query-dsl.md) | `match`(operator/minimum_should_match), `match_phrase`(slop), `term`/`terms`/`range`/`exists`, `bool` 의 must/should/must_not/filter, 필터 컨텍스트는 점수 없음(`_score`=0)·캐시, `_source` 필터링, `query_string` 과 `simple_query_string` | `filter` 와 `must` 의 결과 집합은 같은데 뭐가 다른가? | ⬜ |
 | 05 | [relevance: BM25, explain, boost, multi_match](notes/05-relevance.md) | `_score` 가 나오는 원리(BM25: tf, idf, 필드 길이), `explain=True`, 필드 `boost`, `multi_match` 의 best_fields/most_fields/cross_fields, `function_score`/`script_score` 로 점수 조작, `constant_score`, 샤드별 idf 차이(`dfs_query_then_fetch`) | 같은 단어가 2번 나온 문서가 항상 더 높나? 짧은 문서는? | ⬜ |
@@ -39,3 +39,4 @@
 |---|------|--------|
 | 00 | [환경: 단일 노드와 클라이언트](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [문서 CRUD, 버전, near real-time](notes/01-documents.md) | [test_01_documents.py](tests/test_01_documents.py) |
+| 02 | [매핑: 동적 매핑과 text vs keyword](notes/02-mapping.md) | [test_02_mapping.py](tests/test_02_mapping.py) |
