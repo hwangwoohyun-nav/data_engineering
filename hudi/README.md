@@ -14,7 +14,7 @@
 
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
-| 01 | [테이블 구조와 타임라인](notes/01-table-and-timeline.md) | base path 레이아웃, `.hoodie/`(hoodie.properties, timeline requested→inflight→commit), 파일 그룹/파일 슬라이스 이름 규칙, `_hoodie_*` 메타 컬럼, 필수 쓰기 옵션(table.name, recordkey, ordering/precombine, partitionpath), 테이블 버전 | 커밋 하나가 디스크에 어떤 파일로 남나? | |
+| 01 | [테이블 구조와 타임라인](notes/01-table-and-timeline.md) | base path 레이아웃, `.hoodie/`(hoodie.properties, timeline requested→inflight→commit), 파일 그룹/파일 슬라이스 이름 규칙, `_hoodie_*` 메타 컬럼, 필수 쓰기 옵션(table.name, recordkey, ordering/precombine, partitionpath), 테이블 버전 | 커밋 하나가 디스크에 어떤 파일로 남나? | ✅ |
 | 02 | [쓰기 연산과 레코드 병합](notes/02-write-operations.md) | upsert/insert/bulk_insert/delete/insert_overwrite/insert_overwrite_table, 같은 키 두 번 쓰면, precombine(ordering field) 과 merge mode(EVENT_TIME_ORDERING vs COMMIT_TIME_ORDERING), SaveMode overwrite/append | 늦게 도착한 옛 레코드가 새 값을 덮나? | |
 | 03 | [COW vs MOR](notes/03-cow-vs-mor.md) | copy-on-write 가 다시 쓰는 parquet, merge-on-read 의 `.log` 파일과 deltacommit, snapshot/read_optimized 쿼리 차이, inline compaction 뒤 레이아웃 | 한 행을 고치면 각 타입은 몇 바이트를 쓰나? | |
 | 04 | [인덱스](notes/04-index.md) | 인덱스가 하는 일(키 → 파일 그룹), BLOOM/SIMPLE/GLOBAL_*/RECORD_INDEX/BUCKET, 글로벌 인덱스에서 파티션이 바뀐 레코드의 처리, 인덱스 타입별 파일 수 | 같은 키를 다른 파티션에 upsert 하면? | |
@@ -30,3 +30,4 @@
 ## 노트
 | # | 노트 | 테스트 |
 |---|------|--------|
+| 01 | [테이블 구조와 타임라인](notes/01-table-and-timeline.md) | [test_01_table_and_timeline.py](tests/test_01_table_and_timeline.py) |
