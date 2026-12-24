@@ -17,6 +17,7 @@
 - **스트리밍은 구 API(`org.apache.hadoop.mapred`) 다.** 구 `FileInputFormat.getSplits(numSplits)` 는 `mapreduce.job.maps`(기본 2) 를 **힌트로 실제 반영**한다: goalSize = 전체 59B / 2 = 29B, a.txt(38B) 는 38/29 > 1.1 이라 `[0,29)` + `[29,38)` 둘로 쪼개져 맵이 3 개다. `[29,38)` 은 줄 중간에서 시작해 다음 줄바꿈까지 건너뛰면 남는 게 없어 **단어 0 개**인 맵이 된다. `-D mapreduce.job.maps=1` 로 주면 파일당 1 개(2 맵). 09장의 새 API wordcount 는 이 힌트를 무시했다.
 - 리듀서 스크립트를 combiner 로도 쓸 때 디버그 출력(trace) 을 섞으면 리듀서 입력이 깨진다 (`int("apple,apple,…")`). 출력 형식을 입력과 똑같이 유지해야 한다.
 - 스트리밍 클라이언트 로그는 stdout 으로 나온다 (`Output directory:` 가 stderr 에 없다).
+- 실패한 잡의 이력은 클라이언트가 끝난 뒤 조금 늦게 JobHistory 에 들어온다. 바로 조회하면 없거나 모양이 다르므로 `wait_for` 로 기다린다. 입력이 20B 여도 `job.maps=2` 힌트로 맵이 2 개라 실패 태스크는 상태로 골라야 한다.
 
 ## 오해 → 실제
 - **오해**: 작은 파일 2 개면 스트리밍도 맵 2 개다.

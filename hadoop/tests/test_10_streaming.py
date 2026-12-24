@@ -4,7 +4,7 @@ import pathlib
 
 import pytest
 
-from conftest import NN_CONTAINER, STREAMING_JAR, app_id_from_output, docker_exec, hadoop, hdfs_dfs, hs_get, rm_app, wait_app
+from conftest import NN_CONTAINER, STREAMING_JAR, app_id_from_output, docker_exec, hadoop, hdfs_dfs, hs_get, rm_app, wait_app, wait_for
 
 SCRIPTS = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "streaming"
 
@@ -121,10 +121,21 @@ def test_crashing_mapper_is_retried_then_the_job_fails(workdir):
     p, job_id = streaming("-D", "mapreduce.map.maxattempts=2", "-D", "mapreduce.task.timeout=60000", "-files", "/tmp/streaming/crash_mapper.py,/tmp/streaming/reducer.py",
                           "-input", f"{workdir}/boom", "-output", out, "-mapper", "crash_mapper.py", "-reducer", "reducer.py", check=False)
     assert p.returncode != 0 and "Streaming Command Failed!" in p.stdout + p.stderr
-    job = hs_get(f"/mapreduce/jobs/{job_id}")["job"]
-    assert job["state"] == "FAILED" and job["failedMapAttempts"] == 2                 # maxattempts 만큼 시도하고 포기
+    # 실패한 잡의 이력은 클라이언트가 끝난 뒤 조금 늦게 JobHistory 에 들어온다 (그 전엔 "job" 이 dict 가 아니다)
+    def history_job():
+        try:
+            j = hs_get(f"/mapreduce/jobs/{job_id}").get("job")
+        except Exception:
+            return None
+        return j if isinstance(j, dict) and j["state"] == "FAILED" else None
+
+    job = wait_for(history_job, timeout=60, interval=2, what="JobHistory 에 실패 잡 등록")
+    assert job["failedMapAttempts"] == 2                                              # maxattempts 만큼 시도하고 포기
     assert "Task failed task_" in job["diagnostics"] and "Job failed as tasks failed. failedMaps:1 failedReduces:0" in job["diagnostics"]
-    task = as_list(hs_get(f"/mapreduce/jobs/{job_id}/tasks")["tasks"]["task"])[0]
+    # 입력 20B 가 job.maps=2 힌트로 두 split 이 되어 맵 2 개: "fine line" 맵은 성공, "boom here" 맵만 실패한다
+    tasks = as_list(hs_get(f"/mapreduce/jobs/{job_id}/tasks")["tasks"]["task"])
+    assert sorted(t["state"] for t in tasks if t["type"] == "MAP") == ["FAILED", "SUCCEEDED"]
+    task = next(t for t in tasks if t["state"] == "FAILED")
     atts = as_list(hs_get(f"/mapreduce/jobs/{job_id}/tasks/{task['id']}/attempts")["taskAttempts"]["taskAttempt"])
     assert [a["state"] for a in atts] == ["FAILED", "FAILED"]
     assert all("PipeMapRed.waitOutputThreads(): subprocess failed with code 7" in a["diagnostics"] for a in atts)
