@@ -22,7 +22,7 @@
 | 03 | [적재 1: INSERT 와 Stream Load](notes/03-insert-stream-load.md) | `INSERT INTO VALUES/SELECT`, Stream Load HTTP(csv/json), label 로 멱등(같은 label 재전송 → `Label Already Exists`), `max_filter_ratio` 와 오류 행, `SHOW LOAD`/`information_schema.loads` | 같은 label 로 두 번 보내면 중복 행이 생기나? | ✅ |
 | 04 | [적재 2: FILES() 와 S3](notes/04-files-s3.md) | RustFS 에 parquet/csv 올리고 `SELECT FROM FILES()` 로 스키마 추론/조회, `INSERT INTO ... SELECT FROM FILES()`, `CREATE TABLE AS SELECT`, 언로드 `INSERT INTO FILES()`, Broker Load | 파일을 테이블로 만들지 않고 바로 조회할 수 있나? | ✅ |
 | 05 | [Primary Key 테이블 심화](notes/05-primary-key.md) | `UPDATE`/`DELETE`, Stream Load `partial_update`(열 일부만 갱신), `__op` 열로 upsert/delete, 조건부 갱신(`merge_condition`), persistent index, DELETE 가 실제로 지우나(delete vector) | 열 두 개만 보내면 나머지 열은 어떻게 되나? | ✅ |
-| 06 | [쿼리 실행과 통계](notes/06-query-plan.md) | `EXPLAIN`/`EXPLAIN VERBOSE`/`EXPLAIN COSTS`, CBO 와 `ANALYZE TABLE`(통계 유무에 따른 조인 순서), 쿼리 프로파일(`SET enable_profile`, `ANALYZE PROFILE`), 파이프라인 병렬도(`pipeline_dop`) | 통계가 없으면 조인 순서가 달라지나? | ⬜ |
+| 06 | [쿼리 실행과 통계](notes/06-query-plan.md) | `EXPLAIN`/`EXPLAIN VERBOSE`/`EXPLAIN COSTS`, CBO 와 `ANALYZE TABLE`(통계 유무에 따른 조인 순서), 쿼리 프로파일(`SET enable_profile`, `ANALYZE PROFILE`), 파이프라인 병렬도(`pipeline_dop`) | 통계가 없으면 조인 순서가 달라지나? | ✅ |
 | 07 | [인덱스와 프루닝](notes/07-indexes-pruning.md) | 정렬 키(prefix index)·zone map·bloom filter·bitmap index·inverted index, `EXPLAIN VERBOSE` 로 파티션/버킷/tablet 프루닝 확인, 쿼리 프로파일로 읽은 행 수 비교 | 정렬 키가 아닌 열로 필터하면 전부 읽나? | ⬜ |
 | 08 | [Materialized View](notes/08-materialized-views.md) | 동기 MV(rollup) vs 비동기 MV, 자동 쿼리 재작성(`EXPLAIN` 에 MV 가 나오나), `REFRESH MATERIALIZED VIEW`, 파티션 단위 리프레시, 기반 테이블이 바뀌면 stale 처리 | MV 를 안 쓰는 쿼리도 MV 로 바뀌나? | ⬜ |
 | 09 | [반정형 데이터: JSON, ARRAY, MAP, STRUCT](notes/09-semi-structured.md) | JSON 타입과 `->`/`get_json_*`/`json_query`, ARRAY 함수와 `UNNEST`(lateral join), MAP/STRUCT, 생성 열(generated column) 로 JSON 열 추출, 타입 캐스트 | JSON 열에서 필드를 꺼내는 쿼리가 빨라지려면? | ⬜ |
@@ -42,3 +42,4 @@
 | 03 | [적재 1: INSERT 와 Stream Load](notes/03-insert-stream-load.md) | [test_03_insert_stream_load.py](tests/test_03_insert_stream_load.py) |
 | 04 | [적재 2: FILES() 와 S3](notes/04-files-s3.md) | [test_04_files_s3.py](tests/test_04_files_s3.py) (RustFS + .env 필요) |
 | 05 | [Primary Key 테이블 심화](notes/05-primary-key.md) | [test_05_primary_key.py](tests/test_05_primary_key.py) |
+| 06 | [쿼리 실행과 통계](notes/06-query-plan.md) | [test_06_query_plan.py](tests/test_06_query_plan.py) |
