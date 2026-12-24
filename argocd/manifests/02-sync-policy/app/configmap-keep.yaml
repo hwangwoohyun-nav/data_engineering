@@ -1,0 +1,9 @@
+# Git 에서 지워져도 prune 하지 않는 리소스 (리소스 단위 sync 옵션)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keep-me
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+data:
+  note: survives prune

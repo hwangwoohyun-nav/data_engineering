@@ -1,0 +1,7 @@
+# 이름 규칙 위반 → kubectl apply(dry-run) 단계에서 실패해 sync 가 Failed 가 된다 (retry 실습용)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: Bad_Name
+data:
+  k: v
