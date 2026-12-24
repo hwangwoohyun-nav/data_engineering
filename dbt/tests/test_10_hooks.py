@@ -6,8 +6,7 @@ import pytest
 
 
 def models(res):
-    """1.12 부터 dbtRunner 결과에 on-run-start/end hook 노드가 함께 온다. 모델만 고른다."""
-    return {r.node.name: r.status for r in res.result.results if r.node.resource_type == "model"}
+    return {r.node.name: r.status for r in res.result.results}
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -30,7 +29,8 @@ def test_on_run_end_receives_results_of_every_node(dbt):
     inv = json.loads((dbt.target / "run_results.json").read_text())["metadata"]["invocation_id"]
     rows = dbt.query(f"select node, status from main.run_log where invocation_id = '{inv}' order by node")
     assert rows == [("audited", "success"), ("hello", "success")]                     # hook 노드 자신은 results 에 없다
-    assert [r.node.name for r in res.result.results] == ["learn_dbt-on-run-start-0", "audited", "hello", "learn_dbt-on-run-end-0"]   # dbtRunner 결과에는 있다
+    assert [r.node.name for r in res.all_results] == ["learn_dbt-on-run-start-0", "audited", "hello", "learn_dbt-on-run-end-0"]   # dbtRunner 결과에는 있다 (conftest 가 걸러 준다)
+    assert {r.node.resource_type for r in res.all_results} == {"operation", "model"}
     assert dbt.query("select count(distinct invocation_id) from main.run_log") == [(3,)]   # seed + run 두 번
 
 

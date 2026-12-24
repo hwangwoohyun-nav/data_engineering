@@ -29,6 +29,11 @@ class Dbt:
         res = self._runner.invoke(list(args))
         if res.exception:
             raise res.exception
+        if getattr(res.result, "results", None) is not None:
+            # 1.12: on-run-start/end hook 이 결과에 노드로 같이 온다 (10장). 원본은 all_results 에 두고 results 에서는 뺀다.
+            res.all_results = list(res.result.results)
+            res.result.results = [r for r in res.result.results
+                                  if getattr(getattr(r, "node", None), "resource_type", None) != "operation"]   # run-operation 결과에는 node 가 없다
         if ok:
             assert res.success, f"dbt {' '.join(args)} failed: {res.result}"
         return res

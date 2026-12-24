@@ -9,7 +9,7 @@
 - **run_results.json**: `metadata`(dbt_version, invocation_id, generated_at), `args`(어떤 명령·옵션이었나, `which`), `results[]`(unique_id, status, timing[compile, execute], execution_time, adapter_response, message, failures, relation_name), `elapsed_time`. 명령마다 **덮어쓴다** (run-operation 도 쓴다). 오케스트레이터가 성공/실패/소요시간을 읽는 곳.
 - **manifest.json**: 프로젝트의 전부. `nodes`(모델/테스트/seed/snapshot), `sources`, `macros`(패키지 것 포함), `docs`, `parent_map`/`child_map`(lineage), `metadata`. 07장 `--state` 가 비교하는 파일이자 12장 docs 의 재료.
 - **dbt retry**: `target/run_results.json` 을 읽어 `result:error+ result:skipped` 에 해당하는 노드만 **같은 인자로** 다시 돌린다 (`hello` 는 다시 안 돈다). 원인이 바깥(원본 테이블 없음, 권한)인 일시 실패에 적합. 원인이 코드면 고치고 retry 해도 되지만 `--vars` 같은 인자는 전과 같다.
-- **1.12 결과 구조**: `dbtRunner` 의 `results` 에 `learn_dbt-on-run-start-0`/`-on-run-end-0` 같은 **hook 노드**도 들어 있다 (`resource_type == 'operation'`). 모델만 세려면 걸러야 한다. on-run-end 의 `results` 에는 hook 자신이 없다.
+- **1.12 결과 구조**: `dbtRunner` 의 `results` 에 `learn_dbt-on-run-start-0`/`-on-run-end-0` 같은 **hook 노드**도 들어 있다 (`resource_type == 'operation'`). 모델만 세려면 걸러야 한다 (이 레포의 `tests/conftest.py` 가 `results` 에서 빼고 원본을 `all_results` 에 둔다. 안 그러면 01~09장의 `results` 단정이 전부 깨진다). on-run-end 의 `results` 에는 hook 자신이 없다.
 
 ## 실습 순서
 ```bash

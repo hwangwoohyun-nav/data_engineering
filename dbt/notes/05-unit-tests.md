@@ -6,7 +6,7 @@
 - **선언**: 모델 yml 의 `unit_tests:` 에 `model`, `given`(입력별 행), `expect`(기대 행). 행은 dict 목록(기본) 또는 `format: csv` 문자열, `format: sql`. 안 준 열은 null 로 채워진다.
 - **실행 원리**: compiled SQL 을 보면 `ref('orders')` 자리가 `__dbt__cte__orders as (select try_cast(1 as INTEGER) as "order_id", ... union all ...)` 로 바뀌어 있다. 실제 relation 의 열 타입으로 `try_cast` 한다. 결과와 expect 를 비교해 다르면 fail, 틀린 셀만 diff 로 보여준다 (`silver→gold`).
 - **incremental 모델**: `overrides: macros: is_incremental: true` 로 증분 분기를 강제하고, `given` 에 `input: this` 로 "지금 테이블에 있는 행" 을 mock 한다. `this` 입력을 쓰면 그 모델 자신의 relation 도 DB 에 있어야 한다 (빈 테이블이면 충분).
-- **실행**: `dbt test --select test_type:unit`, 또는 `dbt build`. build 에서는 unit test 가 **모델을 만들기 전에** 돌고, 실패하면 모델은 `skipped` 다. 데이터 테스트(모델 뒤)와 순서가 반대다.
+- **실행**: `dbt test --select test_type:unit`, 또는 `dbt build`. build 에서는 unit test 가 **모델을 만들기 전에** 돌고, 실패하면 모델은 `skipped` 다. 데이터 테스트(모델 뒤)와 순서가 반대다. 같은 모델에 unit test 가 여럿이면 하나가 실패한 뒤의 나머지는 `skipped` 이고, 그 **순서는 비결정적**이다 (세 번 돌려 두 번은 pass, 한 번은 skipped).
 - **enabled 로 끄기**: `config: enabled: "{{ var('x', false) }}"`. 이 장은 일부러 틀린 unit test 를 var 로만 켠다.
 - 언제 쓰나: case/when 경계값, 날짜 계산, 정규식, 조인 조건 같은 **로직** 검증. 데이터 품질은 데이터 테스트, 로직 회귀는 unit test.
 
@@ -32,6 +32,8 @@ cat "target/compiled/learn_dbt/models/05_unit_tests/_05_unit_tests.yml/models/05
   **실제**: `this` 의 열 타입도 실제 relation 에서 가져오므로 `events_inc_merge` 가 있어야 한다. (`test_this_input_needs_the_model_itself_to_exist`)
 - **오해**: build 에서 unit test 는 다른 테스트처럼 모델 뒤에 돈다.
   **실제**: 모델 앞에 돌고, 실패하면 모델이 skipped. (`test_failing_unit_test_shows_a_diff_and_build_skips_the_model`)
+- **오해**: 한 모델의 unit test 들은 서로 독립이라 하나가 실패해도 나머지는 돈다.
+  **실제**: 실패 뒤에 오는 같은 모델의 unit test 는 skipped. 순서가 매번 달라 전체 스위트에서만 드러났다. (`test_failing_unit_test_shows_a_diff_and_build_skips_the_model`)
 
 ## 스스로 답해볼 질문
 1. 똑같은 "paid 만 집계" 규칙이 여러 모델에 흩어져 있다면 한 곳에 모을 방법은? (06장 macro)

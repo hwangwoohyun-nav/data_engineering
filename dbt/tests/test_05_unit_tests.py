@@ -62,7 +62,7 @@ def test_failing_unit_test_shows_a_diff_and_build_skips_the_model(dbt):
     msg = plain(r["deliberately_wrong_expectation"].message)
     assert "actual differs from expected" in msg and "silver→gold" in msg       # 틀린 셀만 diff 로 보여준다
     assert r["customer_tier"].status == "skipped"                                 # unit test 는 모델보다 먼저 돌고, 실패하면 모델을 안 만든다
-    assert r["tier_boundaries_and_refunds_are_excluded"].status == "pass"
+    assert r["tier_boundaries_and_refunds_are_excluded"].status in ("pass", "skipped")   # 같은 모델의 다른 unit test: 먼저 돌았으면 pass, 실패 뒤면 skipped (순서 비결정)
 
     res = dbt.run("build", "--select", "customer_tier")
     assert by_name(res)["customer_tier"].status == "success"
