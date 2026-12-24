@@ -19,7 +19,7 @@
 | 02 | [Producer](notes/02-producer.md) | `produce` 는 비동기(버퍼), `poll`/`flush` 와 delivery 콜백, key → 파티션(murmur2), key 없음 → sticky, `linger.ms`/`batch.size`, 직렬화는 내 몫 | key 없이 보내면 어느 파티션으로 가나? | ✅ |
 | 03 | [Consumer 와 consumer group](notes/03-consumer-groups.md) | `subscribe` vs `assign`, `group.id`, 파티션 할당, 그룹 수 > 파티션 수면 노는 consumer, `auto.offset.reset`, 같은 토픽을 두 그룹이 독립적으로 읽기 | consumer 가 파티션보다 많으면? | ✅ |
 | 04 | [오프셋 커밋과 전달 보장](notes/04-commits.md) | auto commit 이 커밋하는 시점, `commit(asynchronous=False)`, `committed()` vs `position()`, 처리 중 죽었을 때 at-least-once(중복) / at-most-once(유실) 재현 | 처리 도중 죽으면 그 메시지를 몇 번 읽나? | ✅ |
-| 05 | 복제와 ISR | 3 브로커 compose, `replication_factor=3`, `describe_topics` 로 leader/replicas/ISR, 브로커 하나 내리면 리더 선출·ISR 축소, 다시 올리면 복구 | 브로커 하나가 죽으면 토픽은? | ⬜ |
+| 05 | [복제와 ISR](notes/05-replication.md) | 3 브로커 compose, `replication_factor=3`, `describe_topics` 로 leader/replicas/ISR, 브로커 하나 내리면 리더 선출·ISR 축소, 다시 올리면 복구 | 브로커 하나가 죽으면 토픽은? | ✅ |
 | 06 | Producer 신뢰성: acks, 멱등, min.insync.replicas | `acks=0/1/all` 의 의미, `enable.idempotence`, `retries`/`delivery.timeout.ms`, `min.insync.replicas=2` 에서 브로커 2개 죽으면 `NOT_ENOUGH_REPLICAS` | acks=all 인데 유실되는 경우는? | ⬜ |
 | 07 | 트랜잭션과 exactly-once | `transactional.id`, `init/begin/commit/abort_transaction`, `isolation.level=read_committed` 가 abort 된 메시지를 숨김, `send_offsets_to_transaction` 으로 consume-transform-produce | abort 한 메시지는 디스크에 있나? consumer 에 보이나? | ⬜ |
 | 08 | 리밸런스 심화 | eager(range/roundrobin) vs `cooperative-sticky`, `on_assign`/`on_revoke` 콜백, static membership(`group.instance.id`), `max.poll.interval.ms` 초과 시 쫓겨남 | poll 을 오래 안 하면 무슨 일이 생기나? | ⬜ |
@@ -37,3 +37,4 @@
 | 02 | [Producer](notes/02-producer.md) | [test_02_producer.py](tests/test_02_producer.py) |
 | 03 | [Consumer 와 consumer group](notes/03-consumer-groups.md) | [test_03_consumer_groups.py](tests/test_03_consumer_groups.py) |
 | 04 | [오프셋 커밋과 전달 보장](notes/04-commits.md) | [test_04_commits.py](tests/test_04_commits.py) |
+| 05 | [복제와 ISR](notes/05-replication.md) | [test_05_replication.py](tests/test_05_replication.py) (3 브로커 클러스터 필요) |
