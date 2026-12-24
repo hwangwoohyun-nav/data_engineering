@@ -26,7 +26,7 @@
 | 09 | [통계와 CBO](notes/09-statistics-cbo.md) | `SHOW STATS` 의 출처(tpch 내장, Hive 는 ANALYZE/쓰기 시 수집, Iceberg 는 매니페스트 + ANALYZE 로 NDV), `EXPLAIN` Estimates 의 `?` 와 NDV 기반 필터 추정, `join_distribution_type`/`join_max_broadcast_table_size` 로 REPLICATED↔PARTITIONED, `join_reordering_strategy=NONE` 의 CrossJoin, `SHOW STATS FOR (SELECT …)` 제약 | 통계가 없으면 옵티마이저는 뭘 근거로 조인을 고르나? | ✅ |
 | 10 | [메모리, spill, 리소스 그룹](notes/10-memory-spill-resource-groups.md) | general pool 과 JMX, `query_max_memory_per_node` 초과 오류의 Top Consumers, 시간/CPU 한도, spill 은 경로 config + 풀 임계(0.3 으로 낮춤) 가 전제이고 211MB spill 해도 PagesIndex 때문에 죽음, 리소스 그룹 `global.queue`(1 실행 + 2 큐, 4번째 `QUERY_QUEUE_FULL`), 큐는 `/v1/queryState` 로만 보임 | 큐에 걸린 쿼리는 어떤 상태인가? | ✅ |
 | 11 | [Presto C++ 워커](notes/11-native-worker.md) | `--profile native` 별도 클러스터(18091), coordinator 4줄 설정과 `presto.version` 일치, 워커 Hive 커넥터 이름 `hive`, tpch 는 `column-naming=STANDARD` 필요, `char(n)` 미지원·`varchar(n)` 길이 무시, Java 에서 OOM 나던 DISTINCT/정렬 완주, Hive 쓰기는 Parquet 만, 공유 HMS 로 상호 읽기 | 같은 SQL 이 C++ 워커에서 뭐가 달라지나? | ✅ |
-| 12 | 보안: 인증과 접근 제어 | 비밀번호 파일 인증(HTTPS + 키스토어), file 기반 system access control(catalog/schema/table 권한), 세션 속성 제한 (별도 single-node `learn-presto-secure`) | bob 이 남의 테이블을 `SELECT` 하면 에러가 나나 빈 결과가 오나? | ⬜ |
+| 12 | [보안](notes/12-security.md) | `--profile secure`(HTTPS 18092) 의 PASSWORD 인증 + keystore, PBKDF2 비밀번호 파일을 python 으로 생성, 401 과 `SSLError`, principal 규칙 없으면 alice 로그인으로 user=bob 가능, catalog `all/read-only/none` 과 schema `owner`, rules.json/password.db 1초 refresh | 로그인한 사람과 쿼리를 실행하는 user 는 같은가? | ✅ |
 | 13 | 운영: 모니터링, 종료, 장애 | REST `/v1/query`·`/v1/info`·`/v1/node`, `kill_query`, JMX 카탈로그, worker graceful shutdown(`/v1/info/state`), worker 를 죽이면 실행 중인 쿼리는 실패(Presto 엔 장애 허용 실행이 없다) | worker 가 죽으면 실행 중인 쿼리는? | ⬜ |
 | 14 | Trino 와 비교 | 같은 SQL 을 `trinodb/trino:484` 단일 노드에 던져 차이 확인: 헤더(`X-Presto-*` vs `X-Trino-*`), 클라이언트 패키지, 함수/타입/타임스탬프, 동적 카탈로그, DML/Delta 쓰기, 장애 허용 실행, `version()` | 둘 중 하나를 고를 때 무엇을 봐야 하나? | ⬜ |
 
@@ -46,3 +46,4 @@
 | 09 | [통계와 CBO](notes/09-statistics-cbo.md) | [test_09_statistics_cbo.py](tests/test_09_statistics_cbo.py) |
 | 10 | [메모리, spill, 리소스 그룹](notes/10-memory-spill-resource-groups.md) | [test_10_memory_spill_resource_groups.py](tests/test_10_memory_spill_resource_groups.py) |
 | 11 | [Presto C++ 워커](notes/11-native-worker.md) | [test_11_native_worker.py](tests/test_11_native_worker.py) |
+| 12 | [보안](notes/12-security.md) | [test_12_security.py](tests/test_12_security.py) |

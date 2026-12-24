@@ -97,6 +97,32 @@ services:
       presto-native:
         condition: service_healthy
 
+  # 12장 (--profile secure): 비밀번호 인증(PBKDF2 파일) + HTTPS + 파일 기반 접근 제어. 단일 노드. scripts/make-secure-files.sh 가 먼저 필요하다.
+  presto-secure:
+    image: prestodb/presto:0.300
+    container_name: learn-presto-secure
+    hostname: presto-secure
+    profiles: ["secure"]
+    ports:
+      - "127.0.0.1:18092:8443"
+    volumes:
+      - ./etc/secure-coordinator/config.properties:/opt/presto-server/etc/config.properties:ro
+      - ./etc/secure-coordinator/password-authenticator.properties:/opt/presto-server/etc/password-authenticator.properties:ro
+      - ./etc/secure-coordinator/access-control.properties:/opt/presto-server/etc/access-control.properties:ro
+      - ./etc/secure-coordinator/catalog:/opt/presto-server/etc/catalog:ro
+      - ./etc/jvm.config:/opt/presto-server/etc/jvm.config:ro
+      - ./etc/node.properties:/opt/presto-server/etc/node.properties:ro
+      - ./.presto/secure:/opt/presto-server/etc/secure
+    environment:
+      LEARN_PRESTO_KEYSTORE_PASSWORD: ${LEARN_PRESTO_KEYSTORE_PASSWORD}
+    mem_limit: 4g
+    healthcheck:
+      # HTTPS 쪽 /v1/info 는 인증을 요구하므로(401) 컨테이너 안의 http 포트로 확인한다
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/v1/info | grep -q '\"starting\":false'"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
   # Hive Metastore (Thrift, 9083). Hive/Iceberg/Delta 커넥터가 테이블 메타데이터를 여기에 둔다. 백엔드 DB 는 내장 Derby.
   # S3 위치를 검증/생성하려고 HMS 도 S3 에 접근한다: hadoop 배포판에 들어 있는 hadoop-aws + aws sdk 를 classpath 에 올린다.
   hive-metastore:

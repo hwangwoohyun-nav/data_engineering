@@ -111,3 +111,32 @@ def native_conn(env):
     conn = prestodb.dbapi.connect(host=HOST, port=NATIVE_PORT, user="learn")
     wait_for(lambda: len(run(conn, "SELECT * FROM system.runtime.nodes WHERE state = 'active' AND NOT coordinator")) >= 1, 120, 2, "native worker")
     return conn
+
+
+SECURE_PORT = int(os.environ.get("LEARN_PRESTO_SECURE_PORT", "18092"))
+SECURE_DIR = Path(__file__).resolve().parent.parent / ".presto" / "secure"
+
+
+def secure_connect(user, password, principal=None, **kwargs):
+    """12장: HTTPS + 비밀번호 인증 클러스터에 붙는다. 자체 서명 인증서는 scripts/make-secure-files.sh 가 만든 presto.crt 로 검증한다."""
+    from prestodb.auth import BasicAuthentication
+
+    conn = prestodb.dbapi.connect(
+        host=HOST, port=SECURE_PORT, user=user, http_scheme="https",
+        auth=BasicAuthentication(principal or user, password), **kwargs,
+    )
+    conn._http_session.verify = str(SECURE_DIR / "presto.crt")
+    return conn
+
+
+@pytest.fixture(scope="session")
+def secure_env(env):
+    """secure 프로필 클러스터가 없으면 skip. (alice 비밀번호, bob 비밀번호) 를 준다."""
+    if not (SECURE_DIR / "presto.crt").exists():
+        pytest.skip("scripts/make-secure-files.sh not run")
+    try:
+        code = requests.get(f"https://{HOST}:{SECURE_PORT}/v1/info", verify=str(SECURE_DIR / "presto.crt"), timeout=3).status_code
+    except requests.RequestException:
+        pytest.skip("secure cluster not running (docker compose --profile secure up -d)")
+    assert code == 401
+    return env["LEARN_PRESTO_ALICE_PASSWORD"], env["LEARN_PRESTO_BOB_PASSWORD"]

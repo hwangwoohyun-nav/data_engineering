@@ -1,0 +1,13 @@
+{
+  "catalogs": [
+    { "user": "alice", "allow": "all" },
+    { "user": "bob", "catalog": "tpch", "allow": "read-only" },
+    { "user": "bob", "catalog": "memory", "allow": "read-only" },
+    { "catalog": "system", "allow": "all" },
+    { "allow": "none" }
+  ],
+  "schemas": [
+    { "user": "alice", "owner": true },
+    { "owner": false }
+  ]
+}
