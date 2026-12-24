@@ -87,7 +87,7 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 08장 Docker 프로바이더는 로컬 docker, 09장은 kind `kind-learn`(네임스페이스 `learn-tf-09`), 07/11/13장은 LocalStack(`localstack/localstack`, 테스트가 띄우고 내린다, 포트 `127.0.0.1:14566`) 이 없으면 skip. 실제 클라우드 자격 증명은 쓰지 않는다 (`AWS_*` 는 테스트 환경에서 더미로 덮는다).
 
 ## snowflake
-- 실 계정 없이 진행한다. 클라이언트(커넥터 4.8.1/Snowpark/CLI/dbt-snowflake)는 진짜, 서버는 fakesnow(DuckDB). `tests/conftest.py` 의 `fake`(모듈 스코프 `fakesnow.patch()`) → `conn`/`cur`(모듈 전용 DB `LEARN_NN.PUBLIC`, 모듈 안 테스트는 상태 공유). patch 는 모듈 스코프다: 09~11장은 진짜 커넥터로 `fakesnow_server` 픽스처(HTTP 서버)에 붙어야 하므로 세션 스코프로 올리지 않는다.
+- 실 계정 없이 진행한다. 클라이언트(커넥터 4.8.1/Snowpark/CLI/dbt-snowflake)는 진짜, 서버는 fakesnow(DuckDB). `tests/conftest.py` 의 `fake`(모듈 스코프 `fakesnow.patch()`) → `conn`/`cur`(모듈 전용 DB `LEARN_NN.PUBLIC`, 모듈 안 테스트는 상태 공유). patch 는 모듈 스코프다: 커넥터 자체 동작(02장 커서/바인딩/pandas)과 09~11장(Snowpark/CLI/dbt)은 진짜 커넥터로 `fakesnow_server` 픽스처(HTTP 서버)에 붙는 `server_conn`/`server_cur` 를 쓰므로 세션 스코프로 올리지 않는다. 서버는 세션 동안 DuckDB 하나를 공유하니 DB 이름 `LEARN_NN` 으로 나눈다.
 - 12장(실 계정)은 `.env`(`.env.example` 참고) 의 `SNOWFLAKE_ACCOUNT/USER/PASSWORD` 가 없으면 skip (운영 계정에 절대 돌리지 않는다). Snowflake CLI 는 `uv tool install snowflake-cli==3.36.0` 으로 따로 설치한다 (`snow` 가 PATH 에 없으면 CLI 장 skip).
 - fakesnow 는 Snowflake 보다 관대하고 일부가 빠져 있다(웨어하우스, Time Travel, Stream/Task, RBAC, qmark 바인딩, `NUMBER(38,0)` 은 BIGINT). 노트에는 공식 문서와 대조한 것만 쓰고, fakesnow 고유 동작은 "fakesnow 기준" 이라고 표시한다.
 - 로컬 산출물은 `snowflake/.snowflake/`(gitignore) 에 둔다.

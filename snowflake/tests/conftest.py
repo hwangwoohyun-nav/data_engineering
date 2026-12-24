@@ -78,3 +78,17 @@ def cli():
     if path is None:
         pytest.skip("Snowflake CLI 없음: uv tool install snowflake-cli==3.36.0 (README 참고)")
     return path
+
+
+@pytest.fixture(scope="module")
+def server_conn(fakesnow_server, request):
+    """진짜 커넥터로 fakesnow HTTP 서버에 붙은 연결 (커서/바인딩/pandas 변환은 진짜 커넥터 코드가 돈다).
+    서버는 세션 동안 하나의 in-memory DuckDB 를 공유하므로 모듈 전용 DB 이름 LEARN_NN 으로 나눈다."""
+    c = snowflake.connector.connect(**fakesnow_server, database=module_db(request), schema="PUBLIC")
+    yield c
+    c.close()
+
+
+@pytest.fixture(scope="module")
+def server_cur(server_conn):
+    return server_conn.cursor()
