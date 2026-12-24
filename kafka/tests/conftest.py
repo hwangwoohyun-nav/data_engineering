@@ -18,6 +18,7 @@ from confluent_kafka.admin import AdminClient, NewTopic
 BOOTSTRAP = os.environ.get("LEARN_KAFKA_BOOTSTRAP", "127.0.0.1:19092")   # localhost 는 ::1 을 먼저 시도해 로그 소음이 난다
 CLUSTER_BOOTSTRAP = os.environ.get("LEARN_KAFKA_CLUSTER_BOOTSTRAP", "127.0.0.1:29092,127.0.0.1:29093,127.0.0.1:29094")
 CONTAINER = os.environ.get("LEARN_KAFKA_CONTAINER", "learn-kafka")
+SCHEMA_REGISTRY = os.environ.get("LEARN_SCHEMA_REGISTRY", "http://127.0.0.1:18081")
 
 
 def wait_for(pred, timeout=30, interval=0.5, what="condition"):
@@ -87,6 +88,19 @@ def topic(admin):
 @pytest.fixture(scope="session")
 def cluster_admin():
     return _admin_or_skip(CLUSTER_BOOTSTRAP, "docker compose -f docker-compose.cluster.yml up -d --wait")
+
+
+@pytest.fixture(scope="session")
+def schema_registry():
+    """10장: Schema Registry 클라이언트. 서비스가 없으면 skip."""
+    from confluent_kafka.schema_registry import SchemaRegistryClient
+
+    client = SchemaRegistryClient({"url": SCHEMA_REGISTRY})
+    try:
+        client.get_subjects()
+    except Exception as e:
+        pytest.skip(f"Schema Registry {SCHEMA_REGISTRY} 에 접근할 수 없음 ({e}). kafka/ 에서 `docker compose up -d --wait`")
+    return client
 
 
 @pytest.fixture

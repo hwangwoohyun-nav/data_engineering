@@ -39,5 +39,27 @@ services:
       retries: 12
       start_period: 10s
 
+  # 10장: Schema Registry (Confluent Community License). 스키마를 _schemas 토픽에 저장한다. 호스트 http://127.0.0.1:18081
+  schema-registry:
+    image: confluentinc/cp-schema-registry:8.4.1
+    container_name: learn-schema-registry
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18081:8081"
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka:9092
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck:
+      # 이미지에 curl 이 없어 bash 의 /dev/tcp 로 HTTP 200 을 확인한다
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8081; printf \"GET /subjects HTTP/1.0\\r\\n\\r\\n\" >&3; head -c 15 <&3 | grep -q 200'"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+
 volumes:
   kafka-data:

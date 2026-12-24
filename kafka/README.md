@@ -3,7 +3,7 @@
 한 줄 요약: 이벤트를 **파티션된 추가 전용 로그**에 쌓고, producer/consumer 가 오프셋으로 읽는 분산 메시지 플랫폼. 데이터 파이프라인의 "들어오는 입구" 이자 배치와 스트리밍을 잇는 버퍼라서 배운다.
 
 - 버전: 브로커 `apache/kafka:4.4.0` (KRaft, ZooKeeper 없음, `docker-compose.yml` 로 고정), 클라이언트 `confluent-kafka 2.16.2` (librdkafka 2.16.0 포함, `pyproject.toml`/uv.lock 으로 고정), Python 3.12
-- 브로커 띄우기: `docker compose up -d --wait` (단일 노드, 호스트 `127.0.0.1:19092`). 내리기: `docker compose down -v`
+- 브로커 띄우기: `docker compose up -d --wait` (단일 노드 `127.0.0.1:19092` + Schema Registry `http://127.0.0.1:18081`). 내리기: `docker compose down -v`
 - 05~06장은 3 브로커 클러스터도 필요: `docker compose -f docker-compose.cluster.yml up -d --wait` (호스트 `127.0.0.1:29092,29093,29094`, 단일 노드와 동시에 띄운다). 없으면 그 장만 skip
 - 테스트: `uv sync && uv run pytest` (브로커가 없으면 skip). 테스트는 `learn-` 접두어 + uuid 토픽을 만들고 끝나면 지운다.
 - 공식 문서: https://kafka.apache.org/documentation/ , confluent-kafka-python: https://docs.confluent.io/kafka-clients/python/current/overview.html , librdkafka 설정: https://github.com/confluentinc/librdkafka/blob/master/CONFIGURATION.md
@@ -24,7 +24,7 @@
 | 07 | [트랜잭션과 exactly-once](notes/07-transactions.md) | `transactional.id`, `init/begin/commit/abort_transaction`, `isolation.level=read_committed` 가 abort 된 메시지를 숨김, `send_offsets_to_transaction` 으로 consume-transform-produce | abort 한 메시지는 디스크에 있나? consumer 에 보이나? | ✅ |
 | 08 | [리밸런스 심화](notes/08-rebalance.md) | eager(range/roundrobin) vs `cooperative-sticky`, `on_assign`/`on_revoke` 콜백, static membership(`group.instance.id`), `max.poll.interval.ms` 초과 시 쫓겨남 | poll 을 오래 안 하면 무슨 일이 생기나? | ✅ |
 | 09 | [보존과 compaction](notes/09-retention-compaction.md) | `retention.ms`/`segment.ms` 로 삭제 관측, `cleanup.policy=compact`, tombstone(null value), `min.cleanable.dirty.ratio`, compact 토픽 = 최신 상태 테이블 | compact 토픽에 같은 key 를 세 번 쓰면 몇 개가 남나? | ✅ |
-| 10 | 직렬화와 Schema Registry | JSON vs Avro, compose 에 Schema Registry 추가, `AvroSerializer`/`AvroDeserializer`, wire format(magic byte + schema id), 호환성(BACKWARD) 위반 등록 실패 | 필드를 지우면 옛 consumer 는 어떻게 되나? | ⬜ |
+| 10 | [직렬화와 Schema Registry](notes/10-schema-registry.md) | JSON vs Avro, compose 에 Schema Registry 추가, `AvroSerializer`/`AvroDeserializer`, wire format(magic byte + schema id), 호환성(BACKWARD) 위반 등록 실패 | 필드를 지우면 옛 consumer 는 어떻게 되나? | ✅ |
 | 11 | Consumer lag 과 운영 | `get_watermark_offsets`, `list_consumer_group_offsets` 로 lag 계산, `alter_consumer_group_offsets` 로 오프셋 리셋(그룹이 비활성일 때만), `seek`, `offsets_for_times`, DLQ 패턴 | lag 은 어떻게 재고 어떻게 되돌리나? | ⬜ |
 | 12 | 성능: 배치, 압축, 파티션 수 | `compression.type`, 배치가 요청 수를 줄이는 것(`statistics.interval.ms` 통계), 파티션 수와 consumer 병렬도, `fetch.min.bytes`/`fetch.wait.max.ms` | 파티션을 늘리면 항상 빨라지나? | ⬜ |
 | 13 | Spark Structured Streaming 과 연결 | pyspark 가 Kafka 를 source/sink 로 쓰기(`spark-sql-kafka` 패키지), `startingOffsets`, 체크포인트와 오프셋 관리(그룹 커밋 안 씀), key/value 는 binary (spark 10장과 연결) | Spark 는 consumer group 오프셋을 쓰나? | ⬜ |
@@ -42,3 +42,4 @@
 | 07 | [트랜잭션과 exactly-once](notes/07-transactions.md) | [test_07_transactions.py](tests/test_07_transactions.py) |
 | 08 | [리밸런스 심화](notes/08-rebalance.md) | [test_08_rebalance.py](tests/test_08_rebalance.py) |
 | 09 | [보존과 compaction](notes/09-retention-compaction.md) | [test_09_retention_compaction.py](tests/test_09_retention_compaction.py) |
+| 10 | [직렬화와 Schema Registry](notes/10-schema-registry.md) | [test_10_schema_registry.py](tests/test_10_schema_registry.py) |

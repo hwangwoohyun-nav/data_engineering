@@ -5,7 +5,7 @@ description = "Apache Kafka 학습 노트 검증 테스트"
 requires-python = ">=3.12"
 # 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 브로커 버전은 docker-compose.yml 의 이미지 태그로 고정한다.
 dependencies = [
-    "confluent-kafka==2.16.2",
+    "confluent-kafka[avro,json]==2.16.2",   # avro/json extras: Schema Registry 클라이언트 + fastavro + jsonschema (10장)
     "pytest==9.0.2",
 ]
 
