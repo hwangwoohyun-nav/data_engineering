@@ -228,6 +228,19 @@ wheels = [
 ]
 
 [[package]]
+name = "apache-airflow-providers-sqlite"
+version = "4.3.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "apache-airflow" },
+    { name = "apache-airflow-providers-common-sql" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6f/32/83fff695eded23e2dbc37973242a6aa22214e8b595ed24e5d4bd2b19bb8b/apache_airflow_providers_sqlite-4.3.4.tar.gz", hash = "sha256:fd0a10b80431d545fd4f7073744e03aaaf3ebda88dbb6eb4b40f21137c0e6e24", size = 33278, upload-time = "2026-10-13T11:04:11.606Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/85/de/041ec8a368d2f14a4782295702a16bffab1037b936937512b4aa90bc2f17/apache_airflow_providers_sqlite-4.3.4-py3-none-any.whl", hash = "sha256:e8a8f60249d8a3fe33cb6f0ecdfcd8034f72774f2ff51b701df8ec65182eb186", size = 11318, upload-time = "2026-10-13T11:02:37.16Z" },
+]
+
+[[package]]
 name = "apache-airflow-providers-standard"
 version = "1.23.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1300,12 +1313,14 @@ version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "apache-airflow" },
+    { name = "apache-airflow-providers-sqlite" },
     { name = "pytest" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "apache-airflow", specifier = "==3.4.1" },
+    { name = "apache-airflow-providers-sqlite", specifier = "==4.3.4" },
     { name = "pytest", specifier = "==9.0.2" },
 ]
 
