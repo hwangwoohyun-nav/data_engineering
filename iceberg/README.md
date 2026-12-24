@@ -2,7 +2,7 @@
 
 한 줄 요약: Iceberg 는 **"현재 metadata.json 이 어디인가"** 를 카탈로그가 가리키고, 그 아래로 스냅샷 → manifest list → manifest → 데이터 파일로 내려가는 **트리 구조의 테이블 포맷**이다. 로그를 재생하는 Delta 와 달리 메타데이터 하나만 읽으면 테이블 상태가 완성된다. Spark 없이 Python `pyiceberg` 로 배우고 마지막에 REST 카탈로그/S3/Spark 로 넓힌다.
 
-- 버전: pyiceberg 0.12.0, pyarrow 27.0.0, duckdb 2.0.1, polars 2.2.0 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12, Iceberg 테이블 포맷 v2
+- 버전: pyiceberg 0.12.0 (+ pyiceberg-core 0.10.1, 파티션 transform 쓰기용), pyarrow 27.0.0, duckdb 2.0.1, polars 2.2.0 (`pyproject.toml`, uv.lock 으로 고정), Python 3.12, Iceberg 테이블 포맷 v2
 - 실행: `uv sync && uv run pytest` (00~10, 13 장은 임시 디렉터리에 sqlite 카탈로그 + 로컬 warehouse 를 만든다. 외부 서비스 없음)
 - 공식 문서: https://py.iceberg.apache.org/ , 스펙: https://iceberg.apache.org/spec/
 
@@ -20,7 +20,7 @@
 | 01 | [테이블 포맷 해부](notes/01-metadata-tree.md) | metadata.json → snapshot → manifest list(avro) → manifest(avro) → parquet 의 4층, append 한 번에 생기는 파일, 파일 이름 규칙, `metadata-log`/`snapshot-log` | append 두 번이면 manifest 는 몇 개가 되나? | ✅ |
 | 02 | [스냅샷, 타임 트래블, 메타데이터 테이블](notes/02-snapshots.md) | `snapshots`/`history`/`refs`, `scan(snapshot_id=)`, `snapshot_as_of_timestamp`, snapshot `summary`(added-records 등), `inspect.*` 메타데이터 테이블 | 스냅샷마다 전체 파일 목록을 다시 쓰나? | ⬜ |
 | 03 | [스키마 진화와 열 ID](notes/03-schema-evolution.md) | `update_schema` add/rename/drop/update/move, 열 ID 로 옛 parquet 읽기(이름 바꿔도 그대로), 타입 승격 허용/거부, `union_by_name` | 열 이름을 바꾸면 parquet 을 다시 쓰나? | ✅ |
-| 04 | [파티셔닝과 hidden partitioning](notes/04-partitioning.md) | `PartitionSpec` transform(identity/bucket/truncate/day/month/year/hour), 파티션 열을 데이터에 두지 않음, 쓰기 시 파일 분배, 필터 → `plan_files` 수 | `ts >= '2026-01-02'` 필터가 day 파티션을 자동으로 쓰나? | ⬜ |
+| 04 | [파티셔닝과 hidden partitioning](notes/04-partitioning.md) | `PartitionSpec` transform(identity/bucket/truncate/day/month/year/hour), 파티션 열을 데이터에 두지 않음, 쓰기 시 파일 분배, 필터 → `plan_files` 수 | `ts >= '2026-01-02'` 필터가 day 파티션을 자동으로 쓰나? | ✅ |
 | 05 | [파티션 진화](notes/05-partition-evolution.md) | `update_spec` add/remove field, 옛 파일은 옛 spec 그대로, 두 spec 혼재 스캔, `partitions` 메타데이터 테이블 | 파티션을 바꾸면 기존 데이터를 다시 쓰나? | ⬜ |
 | 06 | [통계, data skipping, 정렬](notes/06-stats-skipping.md) | manifest 의 열 lower/upper bound·null count, `plan_files` 로 파일 건너뛰기, `write.metadata.metrics.*`, sort order | 파티션이 없어도 파일을 건너뛰나? | ⬜ |
 | 07 | [쓰기: append / overwrite / delete / upsert](notes/07-writes.md) | copy-on-write, `overwrite(filter)`, `dynamic_partition_overwrite`, `delete(filter)` 파일 단위 vs 행 단위 비용, `upsert` 결과 | 한 행을 지우면 몇 바이트를 다시 쓰나? | ⬜ |
@@ -39,3 +39,4 @@
 | 01 | [테이블 포맷 해부](notes/01-metadata-tree.md) | [test_01_metadata_tree.py](tests/test_01_metadata_tree.py) |
 | 02 | [스냅샷, 타임 트래블, 메타데이터 테이블](notes/02-snapshots.md) | [test_02_snapshots.py](tests/test_02_snapshots.py) |
 | 03 | [스키마 진화와 열 ID](notes/03-schema-evolution.md) | [test_03_schema_evolution.py](tests/test_03_schema_evolution.py) |
+| 04 | [파티셔닝과 hidden partitioning](notes/04-partitioning.md) | [test_04_partitioning.py](tests/test_04_partitioning.py) |
