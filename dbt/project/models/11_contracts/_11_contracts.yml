@@ -1,0 +1,72 @@
+version: 2
+
+groups:
+  - name: finance
+    owner:
+      name: finance-data
+      email: finance-data@example.com
+  - name: analytics
+    owner:
+      name: analytics-team
+
+models:
+  - name: contracted_orders
+    description: "계약이 걸린 모델. 열 이름/타입이 다르면 DDL 전에 실패한다."
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: order_id
+        data_type: integer
+        constraints:
+          - type: not_null
+          - type: primary_key
+      - name: customer_id
+        data_type: integer
+      - name: amount
+        data_type: double
+      - name: status
+        data_type: varchar
+
+  - name: dim_customers
+    description: "버전이 있는 모델. v2 에서 country → country_code."
+    latest_version: 2
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: customer_id
+        data_type: integer
+      - name: name
+        data_type: varchar
+      - name: country
+        data_type: varchar
+    versions:
+      - v: 1
+        deprecation_date: 2026-01-01
+      - v: 2
+        columns:
+          - include: all
+            exclude: [country]
+          - name: country_code
+            data_type: varchar
+
+  - name: consumer_latest
+  - name: consumer_v1
+
+  - name: fin_private
+    config:
+      group: finance
+      access: private
+  - name: fin_public
+    config:
+      group: finance
+      access: public
+  - name: bad_consumer
+    description: "다른 group 에서 private 모델을 ref → parse 에러. var 로만 켠다."
+    config:
+      group: analytics
+      enabled: "{{ var('enable_bad_consumer', false) }}"
+  - name: ok_consumer
+    config:
+      group: analytics
