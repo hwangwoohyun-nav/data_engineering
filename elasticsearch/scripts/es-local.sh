@@ -30,9 +30,9 @@ install() {
 start() {
   local name=$1 cluster=$2 http=$3 transport=$4 heap=$5; shift 5
   local dir=$ES_DIR/nodes/$name
-  mkdir -p "$dir/data" "$dir/logs" "$ES_DIR/snapshots"
+  mkdir -p "$dir/data" "$dir/logs" "$ES_DIR/snapshots"   # pid 파일은 절대 경로로 (상대 경로면 ES_HOME 기준으로 풀린다)
   if [ -f "$dir/pid" ] && kill -0 "$(cat "$dir/pid")" 2>/dev/null; then echo "$name: already running"; return; fi
-  ES_JAVA_OPTS="-Xms$heap -Xmx$heap" "$HOME_DIR/bin/elasticsearch" -d -p "$dir/pid" \
+  ES_JAVA_OPTS="-Xms$heap -Xmx$heap" "$HOME_DIR/bin/elasticsearch" -d -p "$PWD/$dir/pid" \
     -E cluster.name="$cluster" -E node.name="$name" \
     -E network.host=127.0.0.1 -E http.port="$http" -E transport.port="$transport" \
     -E path.data="$PWD/$dir/data" -E path.logs="$PWD/$dir/logs" -E path.repo="$PWD/$ES_DIR/snapshots" \

@@ -83,3 +83,15 @@ def docker(*args, check=True, timeout=60) -> str:
     if check and r.returncode != 0:
         raise RuntimeError(f"$ docker {' '.join(args)}\n{r.stderr.strip()}")
     return r.stdout
+
+
+def node(name, action):
+    """08장: 클러스터 노드 하나를 멈추거나 다시 띄운다. docker 컨테이너 learn-<name> 이 있으면 docker 로, 아니면 scripts/es-local.sh 로."""
+    assert action in ("stop", "start")
+    if shutil.which("docker") and subprocess.run(["docker", "inspect", f"learn-{name}"], capture_output=True).returncode == 0:
+        docker(action, f"learn-{name}", timeout=120)
+        return
+    script = os.path.join(os.path.dirname(__file__), "..", "scripts", "es-local.sh")
+    r = subprocess.run([script, f"node-{action}", name], capture_output=True, text=True, timeout=180)
+    if r.returncode != 0:
+        raise RuntimeError(f"$ es-local.sh node-{action} {name}\n{r.stderr.strip()}")
