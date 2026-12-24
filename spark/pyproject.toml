@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "pandas==2.3.3",
     "pyarrow==27.0.0",
-    "pyspark==4.3.0",
+    "pyspark[connect]==4.3.0",
     "pytest==9.0.2",
 ]
 

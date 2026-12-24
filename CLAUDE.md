@@ -55,3 +55,9 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
   다른 브로커로 돌리려면 `LEARN_KAFKA_BOOTSTRAP` 으로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다).
 - 토픽은 `tests/conftest.py` 의 `topic` 픽스처로 만든다 (`learn-<prefix>-<uuid>`, 테스트 끝나면 삭제). consumer group id 도 uuid 를 붙여 실행 간 상태가 섞이지 않게 한다.
 - `auto.create.topics.enable=false` 다. 토픽은 항상 명시적으로 만든다.
+
+## spark
+- `tests/conftest.py` 의 session 스코프 `spark` 픽스처(`local[2]`, `shuffle.partitions=4`, UI off)를 모든 테스트가 공유한다. warehouse/tmp 는 `spark/.spark/`(gitignore). 설정을 바꾸는 테스트는 function 스코프 픽스처나 try/finally 로 반드시 되돌린다 (다음 테스트로 샌다).
+- 계획 검사는 `df._jdf.queryExecution().executedPlan().toString()` 로 한다 (`explain()` 은 None 반환). Spark Connect 세션에서는 불가.
+- 테스트 대상 예제 잡은 `jobs/`, k8s 매니페스트는 `manifests/NN-제목/`. 12장 k8s 테스트는 kind `kind-learn` + `apache/spark:4.3.0` 이미지가 없으면 skip 하고, 네임스페이스 `learn-spark-12` 를 만들고 지운다.
+- Spark Connect 세션은 classic 세션이 있는 프로세스에서 못 만든다(`SESSION_ALREADY_EXIST`). 검증은 subprocess 로.
