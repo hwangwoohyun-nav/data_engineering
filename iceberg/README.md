@@ -24,7 +24,7 @@
 | 05 | [파티션 진화](notes/05-partition-evolution.md) | `update_spec` add/remove field, 옛 파일은 옛 spec 그대로, 두 spec 혼재 스캔, `partitions` 메타데이터 테이블 | 파티션을 바꾸면 기존 데이터를 다시 쓰나? | ✅ |
 | 06 | [통계, data skipping, 정렬](notes/06-stats-skipping.md) | manifest 의 열 lower/upper bound·null count, `plan_files` 로 파일 건너뛰기, `write.metadata.metrics.*`, sort order | 파티션이 없어도 파일을 건너뛰나? | ✅ |
 | 07 | [쓰기: append / overwrite / delete / upsert](notes/07-writes.md) | copy-on-write, `overwrite(filter)`, `dynamic_partition_overwrite`, `delete(filter)` 파일 단위 vs 행 단위 비용, `upsert` 결과 | 한 행을 지우면 몇 바이트를 다시 쓰나? | ✅ |
-| 08 | [트랜잭션과 낙관적 동시성](notes/08-concurrency.md) | `transaction()` 으로 여러 작업을 한 스냅샷에, 두 `Table` 객체의 동시 커밋 → `CommitFailedException`, `refresh` 후 재시도, 오래된 객체의 읽기 | 두 프로세스가 같은 테이블에 동시에 append 하면? | ⬜ |
+| 08 | [트랜잭션과 낙관적 동시성](notes/08-concurrency.md) | `transaction()` 으로 여러 작업을 한 metadata.json 에, 오래된 `Table` 객체의 커밋 → 자동 재시도(rebase) vs `commit.retry.num-retries=0` 의 `CommitFailedException`, 겹치는 delete 의 `ValidationException`, 두 프로세스 동시 append | 두 프로세스가 같은 테이블에 동시에 append 하면? | ✅ |
 | 09 | [스냅샷 관리: expire, tag/branch, rollback](notes/09-snapshot-management.md) | `maintenance.expire_snapshots`, 만료 뒤 데이터 파일/manifest 삭제 여부, `manage_snapshots` tag/branch, `use_ref`, `rollback_to_snapshot`, `write.metadata.*` 정리 속성 | expire 하면 데이터 파일도 지워지나? | ⬜ |
 | 10 | [다른 엔진에서 읽기](notes/10-other-engines.md) | `StaticTable`(카탈로그 없이 metadata.json), DuckDB iceberg 확장, polars `scan_iceberg`, pandas, `incremental_append_scan` | 카탈로그 없이 metadata.json 만으로 읽을 수 있나? | ⬜ |
 | 11 | [REST 카탈로그와 S3](notes/11-rest-s3.md) | docker 로 `iceberg-rest-fixture` + RustFS(S3), `rest` 카탈로그 + `s3` FileIO, 두 클라이언트가 같은 테이블을 보는 원리, `.env` 자격 증명 | sqlite 카탈로그와 REST 카탈로그는 무엇이 다른가? | ⬜ |
@@ -43,3 +43,4 @@
 | 05 | [파티션 진화](notes/05-partition-evolution.md) | [test_05_partition_evolution.py](tests/test_05_partition_evolution.py) |
 | 06 | [통계, data skipping, 정렬](notes/06-stats-skipping.md) | [test_06_stats_skipping.py](tests/test_06_stats_skipping.py) |
 | 07 | [쓰기: append / overwrite / delete / upsert](notes/07-writes.md) | [test_07_writes.py](tests/test_07_writes.py) |
+| 08 | [트랜잭션과 낙관적 동시성](notes/08-concurrency.md) | [test_08_concurrency.py](tests/test_08_concurrency.py) |
