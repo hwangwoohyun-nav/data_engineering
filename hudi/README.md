@@ -21,7 +21,7 @@
 | 05 | [메타데이터 테이블과 data skipping](notes/05-metadata-table.md) | `.hoodie/metadata`(files/column_stats/partition_stats 파티션), 파일 목록 조회 vs 파일시스템 listing, `hoodie.enable.data.skipping` 으로 읽는 파일 수, secondary/expression index | 필터가 있으면 parquet 을 몇 개 여나? | ✅ |
 | 06 | [파티셔닝과 키 생성기](notes/06-partition-keygen.md) | Simple/Complex/Timestamp/NonPartitioned 키 생성기, 복합 레코드 키, hive style 과 url encode, 파티션 컬럼 drop, `.hoodie_partition_metadata` | 파티션 경로의 값은 어디서 오나? | ✅ |
 | 07 | [Spark SQL: DDL/DML 과 카탈로그](notes/07-spark-sql.md) | CREATE TABLE USING hudi(tblproperties primaryKey/preCombineField/type), CTAS, INSERT/UPDATE/DELETE/MERGE INTO, HoodieCatalog managed/external, `CALL show_commits` 프로시저 | SQL 로 만든 테이블과 DataFrame 으로 만든 테이블은 같은가? | ✅ |
-| 08 | [스키마 진화](notes/08-schema-evolution.md) | 컬럼 추가/타입 승격의 자동 처리, 옛 파일을 읽을 때의 값, `hoodie.schema.on.read.enable` + ALTER TABLE 로 이름 변경/삭제, 호환 안 되는 변경의 예외 | 열을 지우면 옛 parquet 은 어떻게 되나? | |
+| 08 | [스키마 진화](notes/08-schema-evolution.md) | 컬럼 추가/타입 승격의 자동 처리, 옛 파일을 읽을 때의 값, `hoodie.schema.on.read.enable` + ALTER TABLE 로 이름 변경/삭제, 호환 안 되는 변경의 예외 | 열을 지우면 옛 parquet 은 어떻게 되나? | ✅ |
 | 09 | [증분 쿼리, CDC, 타임 트래블, 스트리밍](notes/09-incremental-cdc.md) | `query.type=incremental` + begin/end instant, `hoodie.table.cdc.enabled` 와 CDC 쿼리(op/before/after), `as.of.instant`, Structured Streaming 소스/싱크 | 어제 이후 바뀐 행만 읽으려면? | |
 | 10 | [테이블 서비스: cleaning, compaction, clustering, archival](notes/10-table-services.md) | cleaner 정책(KEEP_LATEST_COMMITS/FILE_VERSIONS)과 타임 트래블 한계, MOR compaction 트리거, clustering 으로 작은 파일 합치기/정렬, timeline 아카이브(history) | 작은 파일 1,000 개는 누가 언제 합치나? | |
 | 11 | [동시성 제어](notes/11-concurrency.md) | 단일 writer 기본, OCC(`optimistic_concurrency_control` + lock provider), 같은 파일 그룹 충돌 시 예외, 다른 파티션은 둘 다 성공, MOR non-blocking concurrency control | 두 writer 가 동시에 쓰면 누가 이기나? | |
@@ -37,3 +37,4 @@
 | 05 | [메타데이터 테이블과 data skipping](notes/05-metadata-table.md) | [test_05_metadata_table.py](tests/test_05_metadata_table.py) |
 | 06 | [파티셔닝과 키 생성기](notes/06-partition-keygen.md) | [test_06_partition_keygen.py](tests/test_06_partition_keygen.py) |
 | 07 | [Spark SQL: DDL/DML 과 카탈로그](notes/07-spark-sql.md) | [test_07_spark_sql.py](tests/test_07_spark_sql.py) |
+| 08 | [스키마 진화](notes/08-schema-evolution.md) | [test_08_schema_evolution.py](tests/test_08_schema_evolution.py) |
