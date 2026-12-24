@@ -27,7 +27,7 @@ dbt/
 
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
-| 01 | [프로젝트 구조와 첫 모델](notes/01-project.md) | `dbt_project.yml`/`profiles.yml`/target, 모델 = SELECT 하나, `ref()`, view vs table, `dbt run`·`compile` 이 만드는 `target/compiled`·`run` SQL, `dbtRunner` | `dbt run` 은 내 SQL 을 그대로 실행하나? | ⬜ |
+| 01 | [프로젝트 구조와 첫 모델](notes/01-project.md) | `dbt_project.yml`/`profiles.yml`/target, 모델 = SELECT 하나, `ref()`, view vs table, `dbt run`·`compile` 이 만드는 `target/compiled`·`run` SQL, `dbtRunner` | `dbt run` 은 내 SQL 을 그대로 실행하나? | ✅ |
 | 02 | sources 와 seeds | `source()`, sources yml, `dbt seed` 와 `column_types`, source freshness (`loaded_at_field`), dbt 가 EL 을 하지 않는 이유 | seed 는 데이터 로딩 도구인가? | ⬜ |
 | 03 | materialization | view/table/ephemeral/incremental, `is_incremental()`, `unique_key`, `incremental_strategy` (append/delete+insert/merge), `--full-refresh`, `on_schema_change`, microbatch | incremental 모델은 두 번째 run 에서 무슨 SQL 을 실행하나? | ⬜ |
 | 04 | 데이터 테스트 | generic (unique/not_null/accepted_values/relationships), singular, 커스텀 generic, `severity`/`warn_if`/`error_if`, `store_failures`, `dbt build` 의 실패 전파 | 테스트가 실패하면 하류 모델은 돌아가나? | ⬜ |
@@ -48,4 +48,4 @@ dbt/
 
 | # | 노트 | 테스트 |
 |---|------|--------|
-| 01 | [프로젝트 구조와 첫 모델](notes/01-project.md) (템플릿) | [test_01_project.py](tests/test_01_project.py) |
+| 01 | [프로젝트 구조와 첫 모델](notes/01-project.md) | [test_01_project.py](tests/test_01_project.py) |

@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: hello
+    description: "상수 한 행. 기본 materialization(view)."
+  - name: hello_upper
+    description: "hello 를 ref 해서 table 로 만든다."
