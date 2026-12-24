@@ -11,7 +11,7 @@
 | [spark](spark/README.md) | Apache Spark 4.3 (PySpark): SparkSession/실행 모델, DataFrame, I/O, 조인/집계, SQL, 파티션/셔플, 캐시, UDF, 옵티마이저/AQE, Structured Streaming, 테스트 전략, 배포 | 10까지 |
 | [k8s](k8s/README.md) | Kubernetes 기초 (kind 로컬 클러스터): Pod/Deployment/Service, ConfigMap/Secret, Ingress, Volume/PVC, Namespace/RBAC/Quota, Probes/Resources/HPA, StatefulSet/DaemonSet/Job/CronJob, Helm, 종합 3-tier 앱 | 00~09 노트+테스트 완료 |
 | [deltalake](deltalake/) | Delta Lake 포맷 (delta-rs 1.7): parquet + 트랜잭션 로그, 버전/타임 트래블, 체크포인트, 동시성, 파티션/skipping, 스키마 진화/제약, DML, Deletion Vector, 멱등 쓰기, OPTIMIZE/Z-order, VACUUM/restore, CDF, polars/DuckDB/pandas | 12까지 |
-| [flink](flink/README.md) | Apache Flink 2.4 (PyFlink): 실행 모델, DataStream, Table/SQL, 시간/워터마크, 윈도우, 상태, 체크포인트, 조인, 커넥터, UDF, 테스트, k8s 배포 | 01까지 |
+| [flink](flink/README.md) | Apache Flink 2.4 (PyFlink): 실행 모델, DataStream, Table/SQL, 시간/워터마크, 윈도우, 상태, 체크포인트, 조인, 커넥터, UDF, 테스트, k8s 배포 | 02까지 |
 | [dbt](dbt/README.md) | dbt-core 1.12 + DuckDB: 프로젝트/모델/ref, sources/seeds, materialization/incremental, 데이터·단위 테스트, Jinja/macro, DAG 선택/state, snapshot, 환경 설정, hooks/아티팩트, contracts/versions, docs, Airflow 연계, dbt-spark | 목차 작성 |
 | [kafka](kafka/README.md) | Apache Kafka 4.4 (KRaft) + confluent-kafka 2.16: 토픽/파티션/오프셋, producer, consumer group, 커밋/전달 보장, 복제/ISR, acks/멱등, 트랜잭션, 리밸런스, 보존/compaction, Schema Registry, lag/운영, 성능, Spark 연계 | 00 환경 |
 
