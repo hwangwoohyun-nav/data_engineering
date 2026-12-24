@@ -7,7 +7,7 @@ import time
 
 from confluent_kafka import Consumer, Producer, TopicPartition
 
-from conftest import broker_exec, consumer_conf, producer_conf
+from conftest import broker_exec, consumer_conf, producer_conf, wait_for
 
 RECORD = json.dumps({"event": "page_view", "user_id": 123456, "url": "https://example.com/products/42", "ua": "Mozilla/5.0"}).encode()
 
@@ -81,15 +81,22 @@ def test_partitions_bound_consumer_parallelism(topic):
 
     def run(partitions, consumers, n=600):
         name = topic(partitions=partitions, prefix=f"p{partitions}c{consumers}")
+        group = f"learn-g-par-{name[-8:]}"
+        cs = [Consumer(consumer_conf(group)) for _ in range(consumers)]
+        for c in cs:
+            c.subscribe([name])
+
+        def settled():                                                    # 전원 join 이 끝난 뒤에 메시지를 넣는다 (아니면 첫 멤버가 혼자 다 먹는다)
+            for c in cs:
+                c.poll(0.2)
+            parts = [c.assignment() for c in cs]
+            return sum(map(len, parts)) == partitions and sum(1 for x in parts if x) == min(consumers, partitions)
+        wait_for(settled, timeout=30, what="할당 완료")
         p = Producer(producer_conf())
         p.list_topics(name, timeout=5)
         for i in range(n):
             p.produce(name, value=RECORD, partition=i % partitions)
         assert p.flush(30) == 0
-        group = f"learn-g-par-{name[-8:]}"
-        cs = [Consumer(consumer_conf(group)) for _ in range(consumers)]
-        for c in cs:
-            c.subscribe([name])
         counts = [0] * consumers
         done = threading.Event()
 
