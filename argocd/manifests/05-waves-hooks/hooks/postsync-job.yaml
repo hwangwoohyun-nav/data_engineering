@@ -1,0 +1,15 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smoke-test
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    # 삭제 정책 없음 = BeforeHookCreation: 남겨 두고, 다음 sync 때 지운 뒤 다시 만든다
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: test
+          image: busybox:1.36
+          command: ["sh", "-c", "wget -q -O- http://web/ >/dev/null && echo ok"]

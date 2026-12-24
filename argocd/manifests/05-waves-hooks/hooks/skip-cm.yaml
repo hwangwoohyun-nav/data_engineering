@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: not-applied
+  annotations:
+    argocd.argoproj.io/hook: Skip           # 저장소에 있지만 적용하지 않는다
+data: {k: v}

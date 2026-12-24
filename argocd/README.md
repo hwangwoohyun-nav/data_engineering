@@ -34,7 +34,7 @@ argocd --config .argocd/config --port-forward --port-forward-namespace argocd ap
 | 02 | [Sync 정책: 자동 sync, prune, selfHeal, sync 옵션](notes/02-sync-policy.md) | [manifests/02-sync-policy](manifests/02-sync-policy) | [test_02_sync_policy.py](tests/test_02_sync_policy.py) |
 | 03 | [Health 와 Diff: 상태 평가, 커스텀 health, ignoreDifferences](notes/03-health-diff.md) | [manifests/03-health-diff](manifests/03-health-diff) | [test_03_health_diff.py](tests/test_03_health_diff.py) |
 | 04 | [매니페스트 도구: Kustomize / Helm / 디렉터리 / 다중 소스](notes/04-tools.md) | [manifests/04-tools](manifests/04-tools) | [test_04_tools.py](tests/test_04_tools.py) |
-| 05 | Sync 순서: sync wave, 리소스 훅(PreSync/PostSync/SyncFail) | manifests/05-waves-hooks | test_05_waves_hooks.py |
+| 05 | [Sync 순서: sync wave, 리소스 훅(PreSync/PostSync/SyncFail)](notes/05-waves-hooks.md) | [manifests/05-waves-hooks](manifests/05-waves-hooks) | [test_05_waves_hooks.py](tests/test_05_waves_hooks.py) |
 | 06 | AppProject: 소스/목적지/리소스 제한, 역할, sync window | manifests/06-project | test_06_project.py |
 | 07 | ApplicationSet: 생성기(list/git/matrix) 와 템플릿 | manifests/07-applicationset | test_07_applicationset.py |
 | 08 | App of Apps 와 삭제: finalizer, cascade, 소유권 | manifests/08-app-of-apps | test_08_app_of_apps.py |

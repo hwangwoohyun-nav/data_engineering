@@ -1,0 +1,14 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cleanup-external
+  annotations:
+    argocd.argoproj.io/hook: PostDelete     # 앱 리소스가 모두 지워진 뒤 실행, 끝나면 앱 CR 이 사라진다
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: cleanup
+          image: busybox:1.36
+          command: ["sh", "-c", "echo cleaning up; sleep 6"]

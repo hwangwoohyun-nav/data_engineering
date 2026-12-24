@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wave-plus1
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"     # 앞 wave 가 모두 Synced+Healthy 가 된 뒤
+data: {order: last}

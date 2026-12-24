@@ -125,9 +125,16 @@ def refresh(name, hard=False):
 def delete_app(name, cascade=True, timeout=180):
     if kubectl("get", "application", name, "--ignore-not-found", ns=ARGOCD_NS) == "":
         return
+    dest_ns = app_get(name)["spec"].get("destination", {}).get("namespace")
     argocd("app", "delete", name, "--yes", f"--cascade={'true' if cascade else 'false'}", check=False)
-    wait_for(lambda: kubectl("get", "application", name, "--ignore-not-found", ns=ARGOCD_NS) == "",
-             timeout=timeout, what=f"app {name} 삭제")
+    gone = lambda: kubectl("get", "application", name, "--ignore-not-found", ns=ARGOCD_NS) == ""
+    try:
+        wait_for(gone, timeout=20, what=f"app {name} 삭제")
+    except AssertionError:
+        # 남아 있는 훅의 hook-finalizer 가 cascade 삭제를 막는다 (05장). 떼어 주면 바로 끝난다
+        if dest_ns:
+            strip_hook_finalizers(dest_ns)
+        wait_for(gone, timeout=timeout, what=f"app {name} 삭제")
 
 
 # ---------------------------------------------------------------- Gitea
@@ -279,6 +286,16 @@ def repo(request, gitea, tmp_path_factory):
     gitea.delete_repo(name)
 
 
+def strip_hook_finalizers(ns):
+    """남아 있는 훅 리소스의 argocd.argoproj.io/hook-finalizer 를 뗀다. 앱을 지워도 훅은 안 지워지고,
+    finalizer 가 남은 Job 이 있으면 네임스페이스 삭제가 영원히 Terminating 에 머문다."""
+    for kind in ("job", "pod"):
+        for item in get_json("get", kind, ns=ns).get("items", []):
+            if "argocd.argoproj.io/hook-finalizer" in item["metadata"].get("finalizers", []):
+                kubectl("patch", kind, item["metadata"]["name"], "--type=json", "-p",
+                        '[{"op":"remove","path":"/metadata/finalizers"}]', ns=ns, check=False)
+
+
 @pytest.fixture(scope="module")
 def ns(request):
     name = request.module.NS
@@ -286,6 +303,7 @@ def ns(request):
              timeout=180, what=f"네임스페이스 {name} 정리")
     kubectl("create", "ns", name)
     yield name
+    strip_hook_finalizers(name)
     kubectl("delete", "ns", name, "--wait=false", check=False)
 
 

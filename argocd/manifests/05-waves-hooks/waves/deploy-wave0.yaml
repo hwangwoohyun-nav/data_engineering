@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wave0
+  # sync-wave 애노테이션 없음 = wave 0
+spec:
+  replicas: 1
+  minReadySeconds: 3                      # Healthy 가 되기까지 최소 3초 → 다음 wave 가 기다리는 것을 보기 위해
+  selector:
+    matchLabels: {app: wave0}
+  template:
+    metadata:
+      labels: {app: wave0}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          readinessProbe:
+            httpGet: {path: /, port: 80}

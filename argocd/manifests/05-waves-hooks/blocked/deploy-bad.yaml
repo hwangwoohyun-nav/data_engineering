@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: never-healthy
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: never-healthy}
+  template:
+    metadata:
+      labels: {app: never-healthy}
+    spec:
+      containers:
+        - name: web
+          image: nginx:this-tag-does-not-exist
