@@ -7,6 +7,8 @@ sources:
     tables:
       - name: events
         loaded_at_field: loaded_at
+        config:
+          event_time: loaded_at     # 03장 microbatch 가 이 열로 배치 범위를 자른다
         freshness:
           warn_after: {count: 30, period: minute}
           error_after: {count: 2, period: hour}

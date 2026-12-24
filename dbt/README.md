@@ -29,7 +29,7 @@ dbt/
 |---|------|-----------|-----------|------|
 | 01 | [프로젝트 구조와 첫 모델](notes/01-project.md) | `dbt_project.yml`/`profiles.yml`/target, 모델 = SELECT 하나, `ref()`, view vs table, `dbt run`·`compile` 이 만드는 `target/compiled`·`run` SQL, `dbtRunner` | `dbt run` 은 내 SQL 을 그대로 실행하나? | ✅ |
 | 02 | [sources 와 seeds](notes/02-sources.md) | `source()`, sources yml, `dbt seed` 와 `column_types`, source freshness (`loaded_at_field`), dbt 가 EL 을 하지 않는 이유 | seed 는 데이터 로딩 도구인가? | ✅ |
-| 03 | materialization | view/table/ephemeral/incremental, `is_incremental()`, `unique_key`, `incremental_strategy` (append/delete+insert/merge), `--full-refresh`, `on_schema_change`, microbatch | incremental 모델은 두 번째 run 에서 무슨 SQL 을 실행하나? | ⬜ |
+| 03 | [materialization](notes/03-materialization.md) | view/table/ephemeral/incremental, `is_incremental()`, `unique_key`, `incremental_strategy` (append/delete+insert/merge), `--full-refresh`, `on_schema_change`, microbatch | incremental 모델은 두 번째 run 에서 무슨 SQL 을 실행하나? | ✅ |
 | 04 | 데이터 테스트 | generic (unique/not_null/accepted_values/relationships), singular, 커스텀 generic, `severity`/`warn_if`/`error_if`, `store_failures`, `dbt build` 의 실패 전파 | 테스트가 실패하면 하류 모델은 돌아가나? | ⬜ |
 | 05 | 단위 테스트 (unit tests) | `unit_tests:` yml, given/expect, 입력 mock, 데이터 테스트와의 차이, 모델을 고치기 전 회귀 테스트 | 데이터 없이 모델 로직만 검증하려면? | ⬜ |
 | 06 | Jinja, macro, 패키지 | `{{ }}`/`{% %}`, `var()`/`env_var()`, 매크로 정의·호출, `run_query`/`execute`, `adapter.dispatch`, `dbt deps` 와 `packages.yml` (dbt_utils) | Jinja 는 언제 평가되나 (parse vs run)? | ⬜ |
@@ -50,3 +50,4 @@ dbt/
 |---|------|--------|
 | 01 | [프로젝트 구조와 첫 모델](notes/01-project.md) | [test_01_project.py](tests/test_01_project.py) |
 | 02 | [sources 와 seeds](notes/02-sources.md) | [test_02_sources.py](tests/test_02_sources.py) |
+| 03 | [materialization](notes/03-materialization.md) | [test_03_materialization.py](tests/test_03_materialization.py) |

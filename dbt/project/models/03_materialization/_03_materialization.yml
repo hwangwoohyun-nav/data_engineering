@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: eph_paid_orders
+    description: "ephemeral: DB 에 안 만들고 참조하는 쪽의 CTE 로 들어간다."
+  - name: paid_order_totals
+    description: "ephemeral 모델을 ref 하는 table."
+  - name: events_inc
+    description: "incremental delete+insert. unique_key 로 갱신 행을 교체."
+  - name: events_inc_append
+    description: "incremental append. 갱신 행이 중복으로 쌓인다."
+  - name: events_inc_merge
+    description: "incremental merge (DuckDB MERGE INTO)."
+  - name: events_microbatch
+    description: "incremental microbatch. event_time 범위별 배치로 교체."
