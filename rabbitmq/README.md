@@ -2,7 +2,7 @@
 
 한 줄 요약: **메시지 브로커**. producer 가 exchange 에 보낸 메시지를 binding 규칙으로 queue 에 라우팅하고, consumer 가 가져가 ack 하면 지운다 (Kafka 의 "로그에 쌓고 오프셋으로 읽기" 와 반대 모델). 작업 큐/이벤트 알림/서비스 간 비동기 호출에 쓰이고, 4.x 부터 quorum queue(Raft) 와 stream(재읽기 가능한 로그) 이 중심이라 데이터 파이프라인의 입구로도 쓰이기에 배운다.
 
-- 버전: 브로커 `rabbitmq:4.4.2-management` (Erlang/OTP 29, 메타데이터 저장소 Khepri, `docker-compose.yml` 로 고정), 클라이언트 `pika 1.5.2` (AMQP 0-9-1), `rstream 1.1.2` (Streams 프로토콜, 08장), `paho-mqtt 2.2.0` 과 `rabbitmq-amqp-python-client 1.0.3`(AMQP 1.0, qpid-proton 0.40 은 sdist 라 `uv tool install cmake swig` 필요) (13장), 관리 API 는 `requests` (`pyproject.toml`/uv.lock 으로 고정), Python 3.12
+- 버전: 브로커 `rabbitmq:4.4.2-management` (Erlang/OTP 29, 메타데이터 저장소 Khepri, `docker-compose.yml` 로 고정), 클라이언트 `pika 1.5.2` (AMQP 0-9-1), `rstream 1.1.2` (Streams 프로토콜, 08장), `paho-mqtt 2.2.0` 과 `rabbitmq-amqp-python-client 1.0.3`(AMQP 1.0, qpid-proton 0.40 은 sdist 라 `uv tool install cmake swig` 필요) (13장), `confluent-kafka 2.16.2` (14장 비교), 관리 API 는 `requests` (`pyproject.toml`/uv.lock 으로 고정), Python 3.12
 - 브로커 띄우기: `docker compose up -d --wait` (AMQP `127.0.0.1:19672`, 관리 UI/API `http://127.0.0.1:19680`, Prometheus `:19692`, Stream `:19552`, MQTT `:19883`). 계정은 `.env`(`.env.example` 참고) 또는 기본 `learn`/`learn-rabbit-pw0`. 내리기: `docker compose down -v`
 - 11장은 3 노드 클러스터도 필요: `docker compose -f docker-compose.cluster.yml up -d --wait` (AMQP `127.0.0.1:29672~29674`, 관리 API `:29680~29682`, 단일 노드와 동시에 띄운다). 없으면 그 장만 skip
 - 테스트: `uv sync && uv run pytest` (브로커가 없으면 skip). 테스트는 `learn-` 접두어 + uuid 큐/익스체인지를 만들고 끝나면 지운다.
@@ -28,7 +28,7 @@
 | 11 | [클러스터와 고가용성](notes/11-clustering.md) | 3 노드 compose, `cluster_status`, quorum 큐 복제/리더 위치, 노드 kill → 리더 선출·소비 계속, classic 큐는 노드와 함께 사라짐, 클라이언트 재연결, Khepri 메타데이터, 노드 복귀 재동기화 | 리더 노드가 죽으면 소비자는 무엇을 보나? | ✅ |
 | 12 | [운영과 모니터링](notes/12-operations.md) | 관리 API(queues/connections/channels/consumers), 메모리 high watermark 낮춰 알람 → publisher 차단(`connection.blocked`), 디스크 알람, Prometheus 메트릭, `rabbitmq-diagnostics`, 연결 강제 종료, 큐 purge, 메시지 rate | 메모리 알람이 뜨면 consumer 도 막히나? | ✅ |
 | 13 | [AMQP 1.0 과 MQTT](notes/13-amqp1-mqtt.md) | 4.x 네이티브 AMQP 1.0 (주소 `/queues/`, `/exchanges/`), 0-9-1 과 같은 큐 공유, MQTT 플러그인(paho) 토픽 → `amq.topic` 라우팅, QoS, MQTT 구독 큐 종류 | MQTT 로 보낸 메시지를 AMQP 로 받을 수 있나? | ✅ |
-| 14 | [Shovel, Federation, Kafka 와 비교](notes/14-shovel-federation-kafka.md) | 동적 shovel 로 큐 간/클러스터 간 이동, federation upstream, Kafka 와 모델 비교(큐 삭제 vs 로그 보존, competing consumer vs consumer group, stream 으로 재읽기), 선택 기준 | 같은 "pub/sub" 인데 Kafka 와 무엇이 다른가? | ⬜ |
+| 14 | [Shovel, Federation, Kafka 와 비교](notes/14-shovel-federation-kafka.md) | 동적 shovel 로 큐 간/클러스터 간 이동, federation upstream, Kafka 와 모델 비교(큐 삭제 vs 로그 보존, competing consumer vs consumer group, stream 으로 재읽기), 선택 기준 | 같은 "pub/sub" 인데 Kafka 와 무엇이 다른가? | ✅ |
 
 ## 노트
 
@@ -48,3 +48,4 @@
 | 11 | [클러스터와 고가용성](notes/11-clustering.md) | [test_11_clustering.py](tests/test_11_clustering.py) (3 노드 클러스터, 노드 kill) |
 | 12 | [운영과 모니터링](notes/12-operations.md) | [test_12_operations.py](tests/test_12_operations.py) (알람 on/off) |
 | 13 | [AMQP 1.0 과 MQTT](notes/13-amqp1-mqtt.md) | [test_13_amqp1_mqtt.py](tests/test_13_amqp1_mqtt.py) (qpid-proton 빌드(cmake/swig)) |
+| 14 | [Shovel, Federation, Kafka 와 비교](notes/14-shovel-federation-kafka.md) | [test_14_shovel_federation_kafka.py](tests/test_14_shovel_federation_kafka.py) (3 노드 클러스터, Kafka 없으면 비교 skip) |

@@ -12,6 +12,7 @@ dependencies = [
     "pytest==9.0.2",
     "python-qpid-proton==0.40.0",
     "rabbitmq-amqp-python-client==1.0.3",
+    "confluent-kafka==2.16.2",
 ]
 
 [tool.pytest.ini_options]
