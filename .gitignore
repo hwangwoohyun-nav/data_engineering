@@ -55,3 +55,9 @@ hadoop/jars/*.part
 
 # Argo CD 주제: argocd CLI 로그인 정보 (argocd/.argocd/config)
 .argocd/
+
+# Prometheus + Grafana 주제: 테스트가 넣고 빼는 file_sd 타깃/규칙 파일, 로컬 산출물(promtool 입력, 스냅샷)
+prometheus-grafana/config/prometheus/targets/*.json
+prometheus-grafana/config/prometheus/rules/learn-*.yml
+prometheus-grafana/config/node-exporter/textfile/*.prom
+prometheus-grafana/.prom/
