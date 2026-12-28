@@ -108,8 +108,11 @@ def test_node_failure_quorum_and_auto_heal(n1, bucket):
         requests.get(f"http://127.0.0.1:{CLUSTER_PORTS[1]}/minio/health/live", timeout=3)
     docker("kill", CLUSTER_CONTAINERS[2])
     wait_for(lambda: info()["backend"]["offlineDisks"] == 4, timeout=60, interval=2, what="4 드라이브 offline")
+    wait_for(lambda: health()[0] == 503, timeout=60, interval=2, what="쓰기 쿼럼 상실 인지")
     assert hashlib.md5(n1.get_object(Bucket=bucket, Key="big.bin")["Body"].read()).hexdigest() == BIG_MD5
-    assert code(n1.put_object, Bucket=bucket, Key="w2.bin", Body=b"x") == "SlowDownWrite"
+    # kill 직후의 쓰기는 죽은 노드와의 연결 타임아웃을 기다리느라 수십 초 걸릴 수 있다 → 긴 read_timeout
+    slow = boto_client(port=CLUSTER_PORTS[0], read_timeout=180)
+    assert code(slow.put_object, Bucket=bucket, Key="w2.bin", Body=b"x") == "SlowDownWrite"
     assert code(n1.list_objects_v2, Bucket=bucket) == "OK"
     assert health()[0] == 503 and health("cluster/read")[0] == 200                                               # 쓰기 쿼럼 깨짐 / 읽기는 가능
     docker("start", CLUSTER_CONTAINERS[1])
