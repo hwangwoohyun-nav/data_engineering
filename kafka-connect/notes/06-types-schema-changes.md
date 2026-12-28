@@ -31,7 +31,7 @@
 - `DEFAULT`(`relreplident = 'd'`): UPDATE 의 `before = null`, DELETE 의 `before` 는 키만 값(02장). `ALTER TABLE ... REPLICA IDENTITY FULL` 뒤엔 UPDATE/DELETE 모두 `before` 가 변경 전 행 전체다. 대가는 WAL 크기(postgres 12장: 1.5배). before 가 필요한 소비자(감사, 변경 열 계산, JDBC sink 의 키 변경 추적) 가 있으면 FULL.
 
 ### TOAST
-- 약 2KB 를 넘는 값은 TOAST 테이블에 따로 저장되고, **그 열을 안 바꾼 UPDATE 의 WAL 에는 그 값이 없다**. Debezium 은 `after.big = "__debezium_unavailable_value"`(`unavailable.value.placeholder` 로 변경 가능) 를 넣는다. 소비자(특히 upsert 하는 sink) 가 이 문자열을 진짜 값으로 쓰면 데이터가 깨진다 → placeholder 면 기존 값을 유지하도록 처리하거나(JDBC sink 는 그렇게 한다) `REPLICA IDENTITY FULL` 로 old tuple 에서 채운다. FULL 이면 `before.big` 도 `after.big` 도 실제 값이었다. 스냅샷은 SELECT 라 항상 전체 값.
+- 약 2KB 를 넘는 값은 TOAST 테이블에 따로 저장되고, **그 열을 안 바꾼 UPDATE 의 WAL 에는 그 값이 없다**. Debezium 은 `after.big = "__debezium_unavailable_value"`(`unavailable.value.placeholder` 로 변경 가능) 를 넣는다. 소비자(특히 upsert 하는 sink) 가 이 문자열을 진짜 값으로 쓰면 데이터가 깨진다 — **Debezium JDBC sink 도 그대로 써 버린다** (09장에서 확인) → placeholder 면 기존 값을 유지하도록 소비자가 처리하거나 `REPLICA IDENTITY FULL` 로 old tuple 에서 채운다. FULL 이면 `before.big` 도 `after.big` 도 실제 값이었다. 스냅샷은 SELECT 라 항상 전체 값.
 
 ### 열 추가/삭제
 - `ALTER TABLE ADD COLUMN b int DEFAULT 7` 뒤 첫 이벤트부터 스키마에 `b`(`default: 7` 포함) 가 있고, `DROP COLUMN a` 뒤엔 빠진다. pgoutput 이 `Relation` 메시지로 열 목록을 다시 보내므로 재시작 없이 따라간다. 컨버터가 Avro 면 레지스트리에 새 버전이 등록된다 (호환성 규칙에 걸릴 수 있다).

@@ -44,3 +44,4 @@
 | 06 | [데이터 타입과 스키마 변경](notes/06-types-schema-changes.md) | [test_06_types_schema_changes.py](tests/test_06_types_schema_changes.py) |
 | 07 | [SMT: 메시지 변형과 라우팅](notes/07-smt.md) | [test_07_smt.py](tests/test_07_smt.py) |
 | 08 | [MySQL 커넥터: binlog, GTID, 스키마 히스토리](notes/08-mysql-connector.md) | [test_08_mysql_connector.py](tests/test_08_mysql_connector.py) |
+| 09 | [JDBC Sink: PG → Kafka → PG 복제](notes/09-jdbc-sink.md) | [test_09_jdbc_sink.py](tests/test_09_jdbc_sink.py) |

@@ -300,6 +300,27 @@ def pg(connect, request):
     delete_artifacts(tag)
 
 
+def delete_groups(prefix):
+    """이름이 prefix 로 시작하는 소비자 그룹(비어 있는 것) 을 지운다."""
+    a = admin()
+    names = [g.group_id for g in a.list_consumer_groups().result(timeout=10).valid if g.group_id.startswith(prefix)]
+    if names:
+        for f in a.delete_consumer_groups(names, request_timeout=20).values():
+            try:
+                f.result(timeout=30)
+            except Exception:
+                pass
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _cleanup_reader_groups():
+    yield
+    try:
+        delete_groups("learn-reader-")
+    except Exception:
+        pass
+
+
 def delete_topics(tag):
     """이름에 tag 가 든 토픽을 지운다 (커넥터가 만든 데이터/heartbeat/트랜잭션 토픽)."""
     a = admin()
@@ -544,5 +565,44 @@ def mysql_connector(my, tables=None, prefix=None, server_id=None, **extra):
     }
     if tables is not None:
         conf["table.include.list"] = ",".join(f"{tag}.{t}" for t in tables)
+    conf.update({k.replace("__", "."): v for k, v in extra.items()})
+    return conf
+
+
+# ---------------------------------------------------------------- 싱크 PostgreSQL (09장)
+@pytest.fixture(scope="module")
+def sink(connect, request):
+    """싱크 DB 의 모듈 전용 스키마. 원천 `pg` 와 같은 PgSchema API."""
+    import psycopg
+    try:
+        conn = psycopg.connect(host=PG_HOST, port=SINK_PORT, dbname="sinkdb", user="postgres", password=PG_PASSWORD, autocommit=True, connect_timeout=5)
+    except Exception as e:
+        pytest.skip(f"싱크 PostgreSQL 이 {PG_HOST}:{SINK_PORT} 에 없다: {e}")
+    schema = unique(module_num(request))
+    with conn.cursor() as cur:
+        cur.execute(f"CREATE SCHEMA {schema}")
+    s = PgSchema(conn, schema)
+    yield s
+    with conn.cursor() as cur:
+        cur.execute(f"DROP SCHEMA IF EXISTS {schema} CASCADE")
+    conn.close()
+
+
+def jdbc_sink(topics, sink_schema, **extra):
+    """Debezium JDBC sink 설정. 토픽 → sinkdb.<sink_schema>.<table>."""
+    conf = {
+        "connector.class": "io.debezium.connector.jdbc.JdbcSinkConnector",
+        "tasks.max": "1",
+        "topics": ",".join(topics) if isinstance(topics, (list, tuple)) else topics,
+        "connection.url": f"jdbc:postgresql://{SINK_INTERNAL['hostname']}:{SINK_INTERNAL['port']}/sinkdb",
+        "connection.username": "postgres",
+        "connection.password": PG_PASSWORD,
+        "insert.mode": "upsert",
+        "delete.enabled": "true",
+        "primary.key.mode": "record_key",
+        "schema.evolution": "basic",
+        "collection.name.format": f"{sink_schema}.${{source.table}}" if "collection.name.format" not in {k.replace("__", ".") for k in extra} else None,
+    }
+    conf = {k: v for k, v in conf.items() if v is not None}
     conf.update({k.replace("__", "."): v for k, v in extra.items()})
     return conf
