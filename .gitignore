@@ -5,7 +5,6 @@
 *.kubeconfig
 *.pem
 *.key
-
 # Python
 .venv/
 __pycache__/
@@ -13,12 +12,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-
 # 편집기/OS
 .idea/
 .vscode/
 .DS_Store
-
 # Airflow 로컬 메타데이터 (airflow/.airflow), Spark 로컬 warehouse/tmp (spark/.spark), Flink 로컬 체크포인트 (flink/.flink)
 .airflow/
 .flink/
@@ -27,40 +24,37 @@ logs/
 spark-warehouse/
 metastore_db/
 derby.log
-
 # dbt 로컬 산출물 (dbt/project 아래)
 target/
 dbt_packages/
 *.duckdb
 *.duckdb.wal
 !.env.example
-
 # Flink 커넥터 jar (테스트가 Maven Central 에서 받는다), Trino HMS 용 AWS SDK 번들 (trino/jars/download.sh)
 flink/jars/*.jar
 trino/jars/*.jar
 trino/jars/*.part
 trino/.trino/
-
 # Databricks 주제: 로컬 CLI 바이너리, 로컬 산출물(mock 서버 상태, bundle, MLflow 런)
 databricks/.cli/
 .databricks/
 .presto/
 mlruns/
 mlartifacts/
-
 # Hadoop 주제: 컨테이너 바인드 마운트(NameNode/DataNode/NodeManager 데이터), 추가 jar
 hadoop/.hadoop/
 hadoop/jars/*.jar
 hadoop/jars/*.part
-
 # Argo CD 주제: argocd CLI 로그인 정보 (argocd/.argocd/config)
 .argocd/
-
 # Prometheus + Grafana 주제: 테스트가 넣고 빼는 file_sd 타깃/규칙 파일, 로컬 산출물(promtool 입력, 스냅샷)
 prometheus-grafana/config/prometheus/targets/*.json
 prometheus-grafana/config/prometheus/rules/learn-*.yml
 prometheus-grafana/config/node-exporter/textfile/*.prom
 prometheus-grafana/.prom/
-
 # Prefect 주제: 로컬 서버(SQLite)/프로필/결과 저장소 (prefect/.prefect)
 .prefect/
+
+# Dagster 주제: 로컬 인스턴스 저장소(dg dev 의 DAGSTER_HOME), dg 텔레메트리 id, 테스트가 만드는 DuckDB/파이프 산출물
+dagster/.dagster/
+dagster/.dg/
