@@ -460,3 +460,30 @@ def _cleanup_stale_files():
     for p in RULES_DIR.glob("learn-*.yml"):
         p.unlink()
     yield
+
+
+# ---------------------------------------------------------------- promtool 단위 테스트 (결정적 PromQL 검증)
+
+def promql_test(workdir: Path, input_series, tests, interval="1m", rule_files=None, alert_tests=None, name="case"):
+    """promtool test rules 로 PromQL/규칙을 결정적으로 검증한다.
+    input_series: [{"series": 'a{k="x"}', "values": "0+1x10"}], tests: [{"expr": ..., "eval_time": "2m", "exp_samples": [{"labels": '{k="x"}', "value": 3}]}].
+    returncode 0 이면 기대와 일치. 실패 출력은 stdout 에 온다."""
+    workdir.mkdir(parents=True, exist_ok=True)
+    workdir.chmod(0o755)
+    doc = {"evaluation_interval": interval, "tests": [{"interval": interval, "input_series": input_series}]}
+    if rule_files:
+        doc["rule_files"] = rule_files
+    if tests:
+        doc["tests"][0]["promql_expr_test"] = tests
+    if alert_tests:
+        doc["tests"][0]["alert_rule_test"] = alert_tests
+    path = workdir / f"{name}.yml"
+    path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True))
+    return promtool("test", "rules", f"/t/{path.name}", workdir=workdir, check=False)
+
+
+def expect(workdir, input_series, expr, eval_time, samples, **kw):
+    """promql_test 한 건. samples: [(labels, value), ...]. 틀리면 promtool 출력으로 실패한다."""
+    r = promql_test(workdir, input_series, [{"expr": expr, "eval_time": eval_time,
+                                             "exp_samples": [{"labels": l, "value": v} for l, v in samples]}], **kw)
+    assert r.returncode == 0, f"{expr} @ {eval_time}\n{r.stdout}{r.stderr}"
