@@ -41,7 +41,7 @@
 
 ### 집계 함수 결합자와 근사 함수
 - 결합자: `-If`(`countIf(dur > 990)`), `-Array`(`sumArray`), `-State`/`-Merge`(08장, `finalizeAggregation`), 겹쳐 쓸 수 있다(`groupArrayIf`).
-- 근사: `uniq`/`uniqCombined`/`uniqHLL12` 는 10만 유니크에서 2% 안, `uniqExact` 가 정확. `quantile` 은 표본(reservoir) 기반 근사라 `quantileExact` 와 다르다. `topK`, `argMax/argMin`, `any/anyLast`.
+- 근사: `uniq`/`uniqCombined`/`uniqHLL12` 는 10만 유니크에서 2% 안, `uniqExact` 가 정확. `quantile` 은 표본(reservoir) 기반 근사(Float64 반환) 라 `quantileExact`(열 타입 반환) 와 어긋날 수 있다 (10만 행 중앙값에서 우연히 같은 적도 있어 "다르다" 로 단정하지 않는다). `topK`, `argMax/argMin`, `any/anyLast`.
 - `GROUP BY ROLLUP/CUBE/GROUPING SETS`, `WITH TOTALS`.
 
 ### 쿼리 캐시

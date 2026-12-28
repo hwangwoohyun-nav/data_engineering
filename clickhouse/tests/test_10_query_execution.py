@@ -119,7 +119,9 @@ def test_combinators_and_approximate_functions(ch, h):
     assert q1(ch, "SELECT finalizeAggregation(uniqState(number)) FROM numbers(10)") == 10
     exact, u, comb, hll = (q1(ch, f"SELECT {f}(uid) FROM h") for f in ["uniqExact", "uniq", "uniqCombined", "uniqHLL12"])
     assert exact == 100000 and all(abs(v - exact) / exact < 0.02 for v in [u, comb, hll])        # 근사 함수는 2% 안
-    assert q1(ch, "SELECT quantile(0.5)(dur) FROM h") != q1(ch, "SELECT quantileExact(0.5)(dur) FROM h")   # 기본 quantile 은 표본 기반 근사
+    approx, exact_q = q(ch, "SELECT quantile(0.5)(dur), quantileExact(0.5)(dur) FROM h")[0]
+    assert exact_q == 500 and abs(approx - 500) < 10                                               # 기본 quantile 은 표본(reservoir) 기반 근사라 어긋날 수 있다 (우연히 같을 수도)
+    assert q(ch, "SELECT toTypeName(quantile(0.5)(dur)), toTypeName(quantileExact(0.5)(dur)) FROM h") == [("Float64", "UInt32")]
     assert q(ch, "SELECT argMax(url, dur), topK(1)(url) FROM h")[0][0] == "/p/999"
     assert q(ch, "SELECT uid % 2 AS p, url = '/p/1' AS u, count() FROM h GROUP BY ROLLUP(p, u) ORDER BY p, u") == [(0, 0, 1000000), (0, 0, 1000000), (0, 0, 2000000), (1, 0, 998000), (1, 0, 1000000), (1, 1, 2000)]
 
