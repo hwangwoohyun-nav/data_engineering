@@ -5,6 +5,7 @@
 ## 핵심 개념
 
 ### 파트 이름과 system.parts
+- (05장 보강) 26.2 부터 `async_insert` 가 기본이라 200ms 안에 겹치는 동시 INSERT 는 서버가 모아 파트 하나로 쓴다. 이 장의 "INSERT 한 번 = 파트 하나" 는 순차 INSERT(또는 `async_insert = 0`) 기준이다.
 - 이름은 `<파티션id>_<최소블록>_<최대블록>_<레벨>`. 파티션이 없는 테이블의 파티션 id 는 `all`. INSERT 5번 → `all_1_1_0 … all_5_5_0`. 블록 번호는 테이블 안에서 단조 증가한다.
 - 머지 결과는 덮는 블록 범위와 올라간 레벨로 이름이 정해진다: `all_1_5_1`. 레벨은 "몇 번 머지를 거쳤나".
 - `system.parts` 의 `active`, `rows`, `level`, `part_type`, `path`, `bytes_on_disk`, `marks` 로 상태를 본다. `system.part_log` 는 `NewPart` → `MergePartsStart`/`MergeParts`(`merged_from` 배열) → `RemovePart` 이력.
