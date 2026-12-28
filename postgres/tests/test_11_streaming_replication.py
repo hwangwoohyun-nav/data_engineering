@@ -137,23 +137,25 @@ def test_recovery_min_apply_delay(conn, sb):
 def test_physical_slot_retains_wal_while_standby_is_down(admin, conn, sb):
     nwal_before = q1(admin, "SELECT count(*) FROM pg_ls_waldir() WHERE name ~ '^[0-9A-F]{24}$'")
     compose("stop", "postgres-standby")
-    wait_for(lambda: not server_available(STANDBY_PORT), timeout=30, what="standby down")
-    wait_for(lambda: q(admin, "SELECT 1 FROM pg_replication_slots WHERE slot_name = 'standby1' AND NOT active"), timeout=30, what="slot inactive")
-    before = rows(admin, "SELECT restart_lsn, safe_wal_size FROM pg_replication_slots WHERE slot_name = 'standby1'")[0]
-    run(conn, "CREATE TABLE wal11 AS SELECT i, repeat('w', 200) pad FROM generate_series(1, 300000) i")                    # ≈ 70MB 의 WAL
-    run(conn, "DROP TABLE wal11")
-    run(admin, "CHECKPOINT")
-    run(admin, "CHECKPOINT")                                                                                                # 두 번째 체크포인트가 지난 세그먼트를 정리(재활용) 하려 시도한다
-    after = rows(admin, "SELECT restart_lsn, safe_wal_size, wal_status, active FROM pg_replication_slots WHERE slot_name = 'standby1'")[0]
-    assert after["restart_lsn"] == before["restart_lsn"] and after["active"] is False and after["wal_status"] == "reserved"   # standby 가 없으니 restart_lsn 이 멈춘다
-    assert before["safe_wal_size"] - after["safe_wal_size"] > 60_000_000                                                     # max_slot_wal_keep_size(1GB) 까지 남은 여유가 줄어든다
-    retained = q1(admin, "SELECT pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) FROM pg_replication_slots WHERE slot_name = 'standby1'")
-    assert retained > 60_000_000
-    nwal_after = q1(admin, "SELECT count(*) FROM pg_ls_waldir() WHERE name ~ '^[0-9A-F]{24}$'")
-    oldest = q1(admin, "SELECT min(name) FROM pg_ls_waldir() WHERE name ~ '^[0-9A-F]{24}$'")
-    assert oldest <= q1(admin, "SELECT pg_walfile_name(restart_lsn) FROM pg_replication_slots WHERE slot_name = 'standby1'")   # 슬롯의 restart_lsn 세그먼트부터는 체크포인트가 지워도 안 지운다
-    assert nwal_after >= nwal_before                                                                                         # (여유 세그먼트가 미리 있으면 개수는 안 늘 수도 있다)
-    compose("start", "postgres-standby")
+    try:
+        wait_for(lambda: not server_available(STANDBY_PORT), timeout=30, what="standby down")
+        wait_for(lambda: q(admin, "SELECT 1 FROM pg_replication_slots WHERE slot_name = 'standby1' AND NOT active"), timeout=30, what="slot inactive")
+        before = rows(admin, "SELECT restart_lsn, safe_wal_size FROM pg_replication_slots WHERE slot_name = 'standby1'")[0]
+        run(conn, "CREATE TABLE wal11 AS SELECT i, repeat('w', 200) pad FROM generate_series(1, 300000) i")                    # ≈ 70MB 의 WAL
+        run(conn, "DROP TABLE wal11")
+        run(admin, "CHECKPOINT")
+        run(admin, "CHECKPOINT")                                                                                                # 두 번째 체크포인트가 지난 세그먼트를 정리(재활용) 하려 시도한다
+        after = rows(admin, "SELECT restart_lsn, safe_wal_size, wal_status, active FROM pg_replication_slots WHERE slot_name = 'standby1'")[0]
+        assert after["restart_lsn"] == before["restart_lsn"] and after["active"] is False and after["wal_status"] == "reserved"   # standby 가 없으니 restart_lsn 이 멈춘다
+        assert before["safe_wal_size"] - after["safe_wal_size"] > 60_000_000                                                     # max_slot_wal_keep_size(1GB) 까지 남은 여유가 줄어든다
+        retained = q1(admin, "SELECT pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) FROM pg_replication_slots WHERE slot_name = 'standby1'")
+        assert retained > 60_000_000
+        nwal_after = q1(admin, "SELECT count(*) FROM pg_ls_waldir() WHERE name ~ '^[0-9A-F]{24}$'")
+        oldest = q1(admin, "SELECT min(name) FROM pg_ls_waldir() WHERE name ~ '^[0-9A-F]{24}$'")
+        assert oldest <= q1(admin, "SELECT pg_walfile_name(restart_lsn) FROM pg_replication_slots WHERE slot_name = 'standby1'")   # 슬롯의 restart_lsn 세그먼트부터는 체크포인트가 지워도 안 지운다
+        assert nwal_after > 0 and nwal_before > 0                                                                               # 세그먼트 개수는 재활용/정리 때문에 늘 수도 줄 수도 있어 비교하지 않는다
+    finally:
+        compose("start", "postgres-standby")                                                                                # 실패해도 standby 는 되살린다 (뒤 테스트가 쓴다)
     wait_server(STANDBY_PORT, timeout=120)
     wait_streaming(admin)
     sb2 = connect(sb.info.dbname, port=STANDBY_PORT)

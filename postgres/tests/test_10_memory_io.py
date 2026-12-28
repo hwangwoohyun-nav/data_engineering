@@ -15,6 +15,7 @@ def setup(conn):
     run(conn, "SET max_parallel_workers_per_gather = 0")                                                 # 병렬 워커가 읽으면 I/O 가 'background worker' 로 집계돼 내 백엔드 통계에서 빠진다
     run(conn, "SET max_parallel_maintenance_workers = 0")                                                # 병렬 인덱스 빌드는 메모리가 충분해도 공유 temp 파일을 쓴다
     run(conn, "CREATE TABLE small AS SELECT i, repeat('x', 100) pad FROM generate_series(1, 60000) i")          # ≈ 8MB
+    run(conn, "ALTER TABLE small SET (autovacuum_enabled = false)")                                             # 체크포인트 직후 autovacuum 이 페이지를 다시 더럽히지 않게
     run(conn, "CREATE TABLE big AS SELECT i, (random() * 1000000)::int rnd, repeat('x', 100) pad FROM generate_series(1, 500000) i")   # ≈ 65MB > shared_buffers/4
     run(conn, "CREATE INDEX big_rnd ON big (rnd)")
     run(conn, "VACUUM ANALYZE small")

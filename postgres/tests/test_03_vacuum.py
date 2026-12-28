@@ -35,12 +35,13 @@ def vacuum(conn, table, opts="VERBOSE"):
 # ---- dead tuple 과 공간 회수 ----
 
 def test_delete_half_keeps_file_size_vacuum_reuses_space(conn):
-    run(conn, "CREATE TABLE t03 (id int, v int)")
+    run(conn, "CREATE TABLE t03 (id int, v int) WITH (autovacuum_enabled = false)")        # 수동 VACUUM 을 보는 테스트라 autovacuum(naptime 5s) 이 먼저 치우지 않게
     run(conn, "INSERT INTO t03 SELECT i, i FROM generate_series(1, 100000) i")
     pages = size_pages(conn, "t03")
     assert pages == 443                                                                  # 100000 / 226
     run(conn, "DELETE FROM t03 WHERE id <= 50000")                                        # 앞쪽 절반 (페이지 0~221)
-    wait_for(lambda: stat(conn, "t03")["n_dead_tup"] >= 50000, timeout=10, what="stats")  # 통계는 비동기로 모인다
+    run(conn, "SELECT pg_stat_force_next_flush()")
+    wait_for(lambda: stat(conn, "t03")["n_dead_tup"] >= 50000, timeout=10, what="stats")  # 통계는 트랜잭션 끝에 비동기로 모인다
     assert size_pages(conn, "t03") == pages                                               # DELETE 는 파일을 줄이지 않는다
     dead = q1(conn, "SELECT dead_tuple_count FROM pgstattuple('t03')")
     assert dead == 50000 and q1(conn, "SELECT round(dead_tuple_percent) FROM pgstattuple('t03')") == 44   # 튜플 바이트 기준 (헤더/라인 포인터 때문에 50 이 아님)
