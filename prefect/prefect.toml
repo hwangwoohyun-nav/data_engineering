@@ -1,0 +1,22 @@
+# 이 디렉터리에서 실행하는 prefect(서버/CLI/테스트) 에 적용되는 프로젝트 설정 (환경 변수 > .env > prefect.toml > pyproject.toml > 프로필 > 기본값).
+# 서버 백그라운드 서비스 주기를 학습용으로 줄인다 (기본: 스케줄러 60초, 늦은 실행 판정 15초). 클라이언트에는 영향이 없다.
+[server.services.scheduler]
+loop_seconds = 5
+min_runs = 3
+
+[server.services.late_runs]
+loop_seconds = 5
+after_seconds = 5
+
+[server.services.pause_expirations]
+loop_seconds = 5
+
+[server.services.cancellation_cleanup]
+loop_seconds = 5
+
+[server.services.foreman]
+loop_seconds = 5
+inactivity_heartbeat_multiple = 2
+fallback_heartbeat_interval_seconds = 5
+deployment_last_polled_timeout_seconds = 15
+work_queue_last_polled_timeout_seconds = 15

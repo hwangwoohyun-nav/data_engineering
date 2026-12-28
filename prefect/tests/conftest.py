@@ -2,7 +2,7 @@
 
 - 서버: `LEARN_PREFECT_API_URL` 이 있으면 그 서버, 없으면 127.0.0.1:14200 이 살아 있는지 보고, 없으면 세션 동안
   `prefect server start`(SQLite) 를 직접 띄우고 끝나면 내린다. 실제 운영 서버에 절대 돌리지 않는다.
-- 서버 설정은 학습용으로 스케줄러 주기/늦은 실행 판정을 5초로 줄인다 (`SERVER_ENV`).
+- 서버 설정은 학습용으로 스케줄러 주기/늦은 실행 판정을 5초로 줄인다 (`prefect.toml`, 서버를 cwd=ROOT 로 띄워 읽게 한다).
 - 이름은 `unique(prefix)` → `learn-<prefix>-<8자리>` 로 만들고, 서버에 만든 리소스(배포/워크풀/블록…) 는 만든 테스트가 지운다.
 - `api()` 는 REST, `client` 는 SyncPrefectClient, `prefect_cli()` 는 venv 의 `prefect` CLI 를 subprocess 로 돌린다.
 - 비동기(스케줄러, 워커 폴링, 자동화) 는 `wait_for` 로 기다린다.
@@ -33,20 +33,7 @@ os.environ["PREFECT_PROFILES_PATH"] = str(HOME / "profiles.toml")
 os.environ["PREFECT_LOCAL_STORAGE_PATH"] = str(HOME / "storage")
 os.environ.setdefault("PREFECT_LOGGING_TO_API_BATCH_INTERVAL", "0.5")   # 로그가 API 에 빨리 보이게
 
-SERVER_ENV = {
-    "PREFECT_HOME": str(HOME),
-    "PREFECT_SERVER_SERVICES_SCHEDULER_LOOP_SECONDS": "5",
-    "PREFECT_SERVER_SERVICES_SCHEDULER_MIN_RUNS": "3",
-    "PREFECT_SERVER_SERVICES_LATE_RUNS_LOOP_SECONDS": "5",
-    "PREFECT_SERVER_SERVICES_LATE_RUNS_AFTER_SECONDS": "5",
-    "PREFECT_SERVER_SERVICES_PAUSE_EXPIRATIONS_LOOP_SECONDS": "5",
-    "PREFECT_SERVER_SERVICES_CANCELLATION_CLEANUP_LOOP_SECONDS": "5",
-    "PREFECT_SERVER_SERVICES_FOREMAN_LOOP_SECONDS": "5",
-    "PREFECT_SERVER_SERVICES_FOREMAN_INACTIVITY_HEARTBEAT_MULTIPLE": "2",
-    "PREFECT_SERVER_SERVICES_FOREMAN_FALLBACK_HEARTBEAT_INTERVAL_SECONDS": "5",
-    "PREFECT_SERVER_SERVICES_FOREMAN_DEPLOYMENT_LAST_POLLED_TIMEOUT_SECONDS": "15",
-    "PREFECT_SERVER_SERVICES_FOREMAN_WORK_QUEUE_LAST_POLLED_TIMEOUT_SECONDS": "15",
-}
+SERVER_ENV = {"PREFECT_HOME": str(HOME)}      # 서비스 주기 등 서버 설정은 prefect.toml (cwd=ROOT 로 띄운다)
 
 
 def healthy(url=API_URL, timeout=2):
@@ -131,7 +118,7 @@ def task_runs(flow_run_id):
 
 def prefect_cli(*args, env=None, check=True, timeout=180, cwd=ROOT, input=None):
     r = subprocess.run([str(BIN / "prefect"), *args], capture_output=True, text=True, timeout=timeout,
-                       env={**os.environ, **(env or {})}, cwd=cwd, input=input)
+                       env={**os.environ, "COLUMNS": "250", **(env or {})}, cwd=cwd, input=input)   # rich 표가 잘리지 않게
     assert not check or r.returncode == 0, f"prefect {' '.join(args)} -> {r.returncode}\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}"
     return r
 
