@@ -77,6 +77,7 @@ services:
       CONNECT_OFFSET_FLUSH_TIMEOUT_MS: 5000
       CONNECT_SCHEDULED_REBALANCE_MAX_DELAY_MS: 10000   # 기본 5분. 워커가 죽은 뒤 태스크 재배치를 10초 안에 관찰 (12장)
       ENABLE_DEBEZIUM_SCRIPTING: "true"          # Filter/ContentBasedRouter SMT (Groovy) (07장)
+      ENABLE_APICURIO_CONVERTERS: "true"         # /kafka/external_libs/apicurio 의 Avro/JSON Schema 컨버터를 모든 플러그인 디렉터리에 심링크 (03장)
       ENABLE_JOLOKIA: "true"
       HEAP_OPTS: -Xms512m -Xmx1g
     healthcheck:

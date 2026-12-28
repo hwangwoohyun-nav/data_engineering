@@ -15,7 +15,7 @@
 
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
-| 00 | [환경: Connect 워커, REST API, 원천 DB](notes/00-setup.md) | compose 스택(브로커·워커·Apicurio Registry·원천 PG/MySQL·싱크 PG), 워커 `GET /`(version/commit/kafka_cluster_id), Connect 내부 토픽 3개(config/offset/status 는 compacted), `/connector-plugins`(Debezium 소스 + JDBC sink + SMT/컨버터), 원천 PG `wal_level=logical`·슬롯 0개, MySQL `binlog_format=ROW`/GTID ON, Debezium 사용자 권한 | Connect 워커는 자기 상태(설정/오프셋) 를 어디에 저장하나? | ⬜ |
+| 00 | [환경: Connect 워커, REST API, 원천 DB](notes/00-setup.md) | compose 스택(브로커·워커·Apicurio Registry·원천 PG/MySQL·싱크 PG), 워커 `GET /`(version/commit/kafka_cluster_id), Connect 내부 토픽 3개(config/offset/status 는 compacted), `/connector-plugins`(Debezium 소스 + JDBC sink + SMT/컨버터), 원천 PG `wal_level=logical`·슬롯 0개, MySQL `binlog_format=ROW`/GTID ON, Debezium 사용자 권한 | Connect 워커는 자기 상태(설정/오프셋) 를 어디에 저장하나? | ✅ |
 | 01 | [Kafka Connect 모델: 커넥터, 태스크, 워커, 생명주기](notes/01-connect-model.md) | connector(설정·태스크 분배) vs task(실제 I/O), `tasks.max`, 상태 모델(RUNNING/PAUSED/STOPPED/FAILED/UNASSIGNED), `pause`(태스크 유지·idle) vs `stop`(태스크 해제) vs `resume`, `restart?includeTasks`, 설정 검증 `PUT /connector-plugins/{class}/config/validate`(오류 필드), `PUT /config` 로 변경(= 재시작), 토픽 자동 생성 `topic.creation.*`(브로커 auto.create 가 꺼져 있어도), `/connectors/{n}/topics`, 삭제해도 토픽/오프셋은 남음, 잘못된 클래스명 400 | pause 와 stop 은 무엇이 다르고 각각 오프셋은 어떻게 되나? | ⬜ |
 | 02 | [Debezium PostgreSQL 커넥터: 슬롯, publication, 스냅샷→스트리밍, 엔벨로프](notes/02-postgres-connector.md) | 커넥터 생성만으로 `pg_replication_slots`(pgoutput, active) 와 publication(`filtered` 모드) 이 생김, 초기 스냅샷(`op=r`, `source.snapshot=first/true/last`) → 스트리밍(`c/u/d`), 엔벨로프(`before/after/source{lsn,txId,ts_ms}/op/ts_ms/ts_us/ts_ns`), 토픽 `prefix.schema.table`, 키 = PK 열, DELETE → `op=d` + tombstone(null value) 두 레코드, 트랜잭션 롤백은 안 나옴, 포함 안 한 테이블은 publication 밖 | 행 하나를 DELETE 하면 Kafka 레코드가 몇 개 나오나? | ⬜ |
 | 03 | [컨버터와 스키마: JSON, Avro, Apicurio Registry](notes/03-converters.md) | JsonConverter `schemas.enable=true` 가 레코드마다 schema 를 붙임(크기), 커넥터 단위 `key/value.converter` 오버라이드, Avro(`io.apicurio.registry.utils.converter.AvroConverter`) + Apicurio Registry(artifact `topic-key`/`topic-value`, ID 를 헤더로 vs `as-confluent` wire format(magic byte + id) → confluent-kafka 로 읽기), Debezium 논리 타입 이름(`io.debezium.time.*`, `org.apache.kafka.connect.data.Decimal`), 키 스키마, `schemas.enable=false` JSON 은 타입 정보가 사라짐 | Avro 로 바꾸면 레코드 크기가 얼마나 줄고 무엇을 잃나? | ⬜ |
@@ -35,3 +35,4 @@
 
 | # | 노트 | 테스트 |
 |---|------|--------|
+| 00 | [환경: Connect 워커, REST API, 원천 DB](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
