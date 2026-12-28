@@ -112,7 +112,7 @@ def test_debezium_and_connect_task_metrics_via_jmx(connect, four, pg):
     st = jmx(worker, f"kafka.connect:type=connector-task-metrics,connector={name},task=0")
     assert st["status"] == "running"
     src = jmx(worker, f"kafka.connect:type=source-task-metrics,connector={name},task=0")
-    assert src["source-record-poll-total"] >= 2 and src["source-record-write-total"] >= 2                # 커넥터가 넘긴 수 / Kafka 에 쓴 수 (SMT 필터링 차이)
+    assert src["source-record-poll-total"] >= 1 and src["source-record-write-total"] >= 1                # 커넥터가 넘긴 수 / Kafka 에 쓴 수 (SMT 필터링 차이). 앞 테스트에서 태스크가 옮겨졌으면 카운터는 새 인스턴스 것
     assert src["source-record-active-count"] >= 0                                                       # 아직 커밋 안 된 레코드 수
     assert jmx(worker, f"kafka.connect:type=connector-metrics,connector={name}")["status"] == "running"
     other = 2 if worker == 1 else 1
@@ -131,9 +131,12 @@ def test_debezium_and_connect_task_metrics_via_jmx(connect, four, pg):
 def test_dynamic_log_level_cluster_scope(connect, two):
     logger = "io.debezium.connector.postgresql"
     from conftest import ConnectError
-    with pytest.raises(ConnectError) as e:
-        connect.get(f"/admin/loggers/{logger}")
-    assert e.value.status == 404                                                                        # 명시적으로 레벨을 준 적 없는 로거는 목록에 없다 (부모 레벨 상속)
+    try:
+        before = connect.get(f"/admin/loggers/{logger}")["level"]                                       # 이전 실행이 한 번이라도 PUT 했으면 남아 있다 (INFO 로 되돌려도 목록에 남는다)
+    except ConnectError as e:
+        assert e.status == 404                                                                          # 명시적으로 레벨을 준 적 없는 로거는 목록에 없다 (부모 레벨 상속)
+        before = None
+    assert before in (None, "INFO")
     assert any(k.startswith("io.debezium") for k in connect.get("/admin/loggers"))                      # 하지만 PUT 하면 그 이름으로 만들어진다
     r = connect.put(f"/admin/loggers/{logger}?scope=cluster", {"level": "DEBUG"})
     assert r is None                                                                                    # scope=cluster 는 204 (워커들이 config 토픽으로 전파받는다)
