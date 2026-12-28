@@ -1,0 +1,101 @@
+# Prometheus Operator CRD 실습. Prometheus CR 하나 + ServiceMonitor 3개(정상/셀렉터 불일치/포트 이름 불일치) + PodMonitor + PrometheusRule.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus-learn
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prometheus-learn
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, endpoints]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus-learn
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: prometheus-learn}
+subjects: [{kind: ServiceAccount, name: prometheus-learn, namespace: __NS__}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Prometheus
+metadata:
+  name: learn
+spec:
+  image: prom/prometheus:v3.17.0          # 기본 이미지(quay.io/prometheus/prometheus) 대신 kind 에 넣어 둔 것
+  version: v3.17.0
+  replicas: 1
+  retention: 1h
+  scrapeInterval: 5s
+  evaluationInterval: 5s
+  serviceAccountName: prometheus-learn
+  serviceMonitorSelector: {matchLabels: {learn: "15"}}   # 이 레이블이 없는 ServiceMonitor 는 무시된다
+  podMonitorSelector: {matchLabels: {learn: "15"}}
+  ruleSelector: {matchLabels: {learn: "15"}}
+  # serviceMonitorNamespaceSelector 를 안 적으면(nil) 자기 네임스페이스만 본다. {} 면 모든 네임스페이스.
+  resources: {requests: {memory: 128Mi}}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: learn-app
+  labels: {learn: "15"}
+spec:
+  selector: {matchLabels: {app: learn-app}}              # Service 의 레이블 (Pod 레이블이 아니다)
+  endpoints:
+    - port: metrics                                      # Service 의 포트 "이름"
+      interval: 5s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: learn-nolabel                                    # learn=15 레이블이 없다 → Prometheus 가 선택하지 않는다
+spec:
+  selector: {matchLabels: {app: learn-app}}
+  endpoints: [{port: metrics}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: learn-wrongport
+  labels: {learn: "15"}
+spec:
+  selector: {matchLabels: {app: learn-noscrape}}         # 이 Service 의 포트 이름은 http 다 → 잡은 생기지만 타깃은 0
+  endpoints: [{port: metrics}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: learn-app-pods
+  labels: {learn: "15"}
+spec:
+  selector: {matchLabels: {app: learn-app}}              # Pod 레이블
+  podMetricsEndpoints:
+    - port: metrics                                      # 컨테이너 포트 이름
+      interval: 5s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: learn-rules
+  labels: {learn: "15"}
+spec:
+  groups:
+    - name: learn-15
+      interval: 5s
+      rules:
+        - record: learn:k8s_app_pods:count
+          expr: count(learn_k8s_app_info{job="learn-app"})
+        - alert: LearnAppDown
+          expr: absent(up{job="learn-app"} == 1)
+          for: 1m
+          labels: {severity: warning}
