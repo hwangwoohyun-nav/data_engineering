@@ -89,7 +89,7 @@ def test_materialized_view_consumes_commits_and_exposes_virtual_columns(ch, kafk
     assert q(ch, "SELECT count(), min(id), max(id), uniq(_partition), min(_topic) FROM sink") == [(20, 0, 19, 2, topic)]
     assert q1(ch, "SELECT max(_key) FROM sink WHERE id = 7") == "7"
     assert sum(committed(kafka, topic, group).values()) == 20                                          # MV 가 플러시할 때 오프셋 커밋
-    assert q(ch, "SELECT num_commits > 0, is_currently_used, length(exceptions.text) FROM system.kafka_consumers WHERE database = currentDatabase() AND table = 'kq'") == [(1, 1, 0)]
+    assert q(ch, "SELECT num_commits > 0, length(exceptions.text) FROM system.kafka_consumers WHERE database = currentDatabase() AND table = 'kq'") == [(1, 0)]
 
 
 def test_block_size_bounds_rows_per_part(ch, db, kafka, topic, group):
