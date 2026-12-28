@@ -89,7 +89,8 @@ def test_copy_and_sdk_version_listing(s3, b3, bucket):
     assert [o.is_latest for o in objs] == ["true", "false", "false"] and all(o.version_id for o in objs)   # minio-py 는 문자열로 준다
     s3.remove_object(bucket, "src")
     objs = list(s3.list_objects(bucket, prefix="src", include_version=True))
-    assert objs[0].is_delete_marker and objs[0].is_latest
+    # 응답 XML 이 Version 들 다음에 DeleteMarker 를 두므로 마커는 목록 끝에 온다 (최신인데도 첫 번째가 아니다)
+    assert [o.is_delete_marker for o in objs] == [False, False, False, True] and objs[-1].is_latest == "true"
 
 
 def test_suspend_writes_null_version_only(b3, bucket):

@@ -7,7 +7,7 @@
 - **DELETE 의 두 얼굴**: `DeleteObject(Key)` → delete marker(`x-amz-delete-marker: true`, 마커도 VersionId 를 갖는다). 이후 GET/HEAD 는 404, 일반 목록에서 사라지지만 `ListObjectVersions` 엔 `DeleteMarkers` 로 보인다. 마커 자체를 `VersionId` 로 GET 하면 405 `MethodNotAllowed`. `DeleteObject(Key, VersionId=마커)` 가 복구이고, `DeleteObject(Key, VersionId=데이터 버전)` 은 영구 삭제라 최신을 지우면 그 아래 버전이 최신이 된다 (`test_delete_creates_marker_and_versions_survive`).
 - **연속 DELETE**: AWS 는 호출마다 마커를 더 쌓지만 MinIO 는 최신이 이미 마커면 **같은 마커를 돌려준다**(마커 1개). 반복 삭제로 마커가 불어나는 일이 없다.
 - **디스크**: 버전이 늘어도 `xl.meta` 는 하나이고 그 안의 `Versions` 배열(최신이 앞, null 버전은 VersionID 0) 에 쌓인다. 인라인되지 않는 크기는 버전마다 자기 DDir(`part.1`) 을 가져 **모든 버전이 용량을 차지** 하고(`mc ls --versions`), 버전을 영구 삭제하면 DDir 도 사라진다 (`test_large_versions_have_separate_data_dirs`). 오래된 버전 정리는 ILM(06장).
-- **버전을 원본으로 복사**: `CopySource={"VersionId": …}` 로 옛 내용을 새 최신 버전으로 되살린다(버전은 하나 더 는다). minio-py `list_objects(include_version=True)` 는 버전/마커를 모두 주고 `is_latest` 는 **문자열** `"true"/"false"`, `is_delete_marker` 는 bool (`test_copy_and_sdk_version_listing`).
+- **버전을 원본으로 복사**: `CopySource={"VersionId": …}` 로 옛 내용을 새 최신 버전으로 되살린다(버전은 하나 더 는다). minio-py `list_objects(include_version=True)` 는 버전/마커를 모두 주고 `is_latest` 는 **문자열** `"true"/"false"`, `is_delete_marker` 는 bool. 응답 XML 이 `Version` 들 뒤에 `DeleteMarker` 를 두므로 **최신인 마커가 목록 끝** 에 온다 (`test_copy_and_sdk_version_listing`).
 - **Suspended**: 새 쓰기는 VersionId 없이 **null 버전 하나를 덮어쓰고** 기존 uuid 버전들은 그대로 남는다. DELETE 는 null 버전을 지우고 null delete marker 를 놓는데, MinIO 는 이때 응답에 `x-amz-delete-marker`/`x-amz-version-id` 헤더를 주지 않는다(목록으로만 보인다) (`test_suspend_writes_null_version_only`). Object Lock 버킷은 Suspended 도 안 된다(05장).
 - **ExcludedPrefixes(MinIO 확장)**: `mc version enable --excluded-prefixes tmp/,logs/ --exclude-folders` 로 특정 prefix 를 버저닝에서 뺀다(최대 10개). 그 아래는 덮어쓰기/진짜 삭제가 되고 다른 prefix 는 버저닝된다. boto3 의 표준 `GetBucketVersioning` 응답엔 이 필드가 안 보인다 (`test_excluded_prefixes_minio_extension`). Spark/Hadoop 의 `_temporary`, 스트리밍 체크포인트처럼 버전이 쌓이면 곤란한 경로에 쓴다.
 - **버저닝 없는 버킷**: 모든 객체가 `VersionId="null"` 이고 `VersionId="null"` 로 GET 할 수 있다. 다른 id 는 `NoSuchVersion`/`InvalidArgument` (`test_unversioned_bucket_has_null_version_id_everywhere`).
@@ -22,8 +22,8 @@
   **실제**: MinIO 는 같은 마커 id 를 돌려주고 마커는 1개다. (`test_delete_creates_marker_and_versions_survive`)
 - **오해**: Suspended 버킷의 DELETE 응답에도 `x-amz-delete-marker: true` 와 `VersionId: null` 이 온다.
   **실제**: 응답 헤더엔 아무것도 없고 목록에서만 `null` 마커가 보인다. (`test_suspend_writes_null_version_only`)
-- **오해**: minio-py 의 `Object.is_latest` 는 bool 이다.
-  **실제**: `"true"/"false"` 문자열이다 (`is_delete_marker` 는 bool). (`test_copy_and_sdk_version_listing`)
+- **오해**: minio-py 의 `Object.is_latest` 는 bool 이고, 버전 목록은 최신(마커) 이 첫 번째다.
+  **실제**: `is_latest` 는 `"true"/"false"` 문자열이고(`is_delete_marker` 는 bool), 마커는 XML 순서대로 데이터 버전들 **뒤** 에 온다. (`test_copy_and_sdk_version_listing`)
 - **오해**: `mc du --versions` 를 객체 하나에 쓸 수 있다.
   **실제**: `du` 는 폴더(prefix) 전용이다. 객체 하나의 버전별 크기는 `mc ls --versions`. (`test_large_versions_have_separate_data_dirs`)
 
