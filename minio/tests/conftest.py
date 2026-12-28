@@ -44,6 +44,7 @@ CLUSTER_PORTS, CLUSTER_CONTAINERS = [19610, 19611, 19612, 19613], ["learn-minio1
 SITE2_PORT, SITE2_CONTAINER = 19620, "learn-minio-site2"
 RUSTFS_PORT, RUSTFS_CONTAINER = 19630, "learn-minio-rustfs"
 EVENT_HOOK_PORT = 19698              # 09장 webhook 수신기 (호스트의 docker bridge 게이트웨이에 바인딩)
+AUDIT_HOOK_PORT = 19697              # 13장 audit webhook 수신기
 KAFKA_BOOTSTRAP = os.environ.get("LEARN_KAFKA_BOOTSTRAP", "127.0.0.1:19092")   # 09장 Kafka 타깃 (kafka 주제의 브로커)
 TLS_PORT, TLS_CONTAINER = 19640, "learn-minio-tls"            # 08장 HTTPS 노드 (profile tls)
 TLS_DATA_DIR = TOPIC_DIR / ".minio" / "tls-data"
@@ -350,9 +351,9 @@ HOST_BIND = _bridge_gateway()
 class Receiver:
     """webhook 수신기. POST 본문(JSON) 과 헤더를 큐에 모은다. stop()/start() 로 타깃 장애를 흉내 낸다."""
 
-    def __init__(self, port=EVENT_HOOK_PORT):
+    def __init__(self, port=EVENT_HOOK_PORT, raw_body=False):
         import queue
-        self.port, self.events, self.server = port, queue.Queue(), None
+        self.port, self.events, self.server, self.raw_body = port, queue.Queue(), None, raw_body
         self.start()
 
     def start(self):
@@ -370,6 +371,8 @@ class Receiver:
             def log_message(self, *a):
                 pass
 
+        if self.raw_body:
+            Handler.do_POST = lambda h: (events.put((dict(h.headers), h.rfile.read(int(h.headers.get("Content-Length", 0))))), h.send_response(200), h.end_headers())
         self.server = HTTPServer((HOST_BIND, self.port), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
@@ -377,6 +380,14 @@ class Receiver:
         self.server.shutdown()
         self.server.server_close()
         self.server = None
+
+    def raw(self, timeout=1):
+        """(헤더, 본문 bytes) 하나. 없으면 None."""
+        import queue
+        try:
+            return self.events.get(timeout=timeout)
+        except queue.Empty:
+            return None
 
     def drain(self, bucket, n, timeout=40):
         """bucket 의 이벤트를 n 개 모을 때까지 기다린다 (다른 버킷/옛 큐의 이벤트는 버린다)."""
@@ -439,3 +450,31 @@ def kafka_topic(server):
         pytest.skip(f"kafka_default 네트워크에 못 붙음: {r.stderr.strip()}")
     ensure_notify_target("notify_kafka", "learn", brokers="kafka:9092", topic=topic, queue_dir="/tmp/events-kafka", queue_limit="1000")
     return topic
+
+
+def json_stream(text):
+    """여러 JSON 객체가 (줄바꿈/들여쓰기 포함으로) 이어진 텍스트를 객체 리스트로 (mc admin trace, audit 배치)."""
+    if isinstance(text, bytes):
+        text = text.decode()
+    dec, i, out = json.JSONDecoder(), 0, []
+    while True:
+        j = text.find("{", i)
+        if j < 0:
+            return out
+        try:
+            obj, end = dec.raw_decode(text, j)
+            out.append(obj)
+            i = end
+        except json.JSONDecodeError:
+            i = j + 1
+
+
+@pytest.fixture(scope="session")
+def audit(server):
+    """13장: audit webhook 타깃과 수신기(본문 그대로). 설정은 서버에 남겨 둔다."""
+    rcv = Receiver(AUDIT_HOOK_PORT, raw_body=True)
+    ensure_notify_target("audit_webhook", "learn", endpoint=f"http://host.docker.internal:{AUDIT_HOOK_PORT}/audit",
+                         auth_token="audit-token", queue_dir="/tmp/audit", batch_size="1")
+    yield rcv
+    if rcv.server:
+        rcv.stop()
