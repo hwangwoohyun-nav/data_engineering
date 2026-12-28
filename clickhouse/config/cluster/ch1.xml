@@ -1,0 +1,8 @@
+<clickhouse>
+    <interserver_http_host>ch1</interserver_http_host>
+    <macros>
+        <cluster>learn_repl</cluster>
+        <shard>01</shard>
+        <replica>ch1</replica>
+    </macros>
+</clickhouse>

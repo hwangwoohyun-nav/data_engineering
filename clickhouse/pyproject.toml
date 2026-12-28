@@ -1,0 +1,21 @@
+[project]
+name = "learn-clickhouse"
+version = "0.0.0"
+description = "ClickHouse 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 docker-compose.yml 의 이미지 태그로 고정한다.
+dependencies = [
+    "clickhouse-connect==1.14.0",   # 공식 Python 클라이언트 (HTTP 프로토콜, 8123)
+    "clickhouse-driver==0.2.11",    # 네이티브 TCP 프로토콜 클라이언트 (9000). 00장 비교용
+    "requests==2.34.2",             # HTTP 인터페이스를 날것으로 호출 (00/05장)
+    "pyarrow==27.0.0",              # parquet 만들기, Arrow 로 결과 받기
+    "pandas==3.1.2",
+    "boto3==1.45.8",                # S3(RustFS) 에 파일 올리기 (14장)
+    "pyiceberg[pyarrow]==0.12.0",   # 14장 Iceberg 테이블을 pyiceberg 로 쓰고 ClickHouse 로 읽기
+    "confluent-kafka==2.16.2",      # 15장 Kafka 엔진
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

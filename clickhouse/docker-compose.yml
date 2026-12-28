@@ -1,0 +1,128 @@
+# 학습용 ClickHouse 단일 노드 + RustFS(S3 호환) + Iceberg REST 카탈로그, 그리고 16장용 2 노드 클러스터(profile `cluster`).
+#   cp .env.example .env                       # ClickHouse default 비밀번호 + RustFS 자격 증명
+#   docker compose up -d --wait                # 단일 노드 + RustFS + Iceberg REST
+#   docker compose --profile cluster up -d --wait   # 16장: Keeper 1 + ClickHouse 2 노드 추가
+#   docker compose --profile cluster down -v   # 내리기 + 데이터 삭제
+# 호스트 포트는 이 머신의 다른 주제와 겹치지 않게 1xxxx 로 옮겼다.
+#   HTTP           127.0.0.1:18123 → 8123   (clickhouse-connect, curl)
+#   네이티브 TCP   127.0.0.1:19009 → 9000   (clickhouse-driver, clickhouse-client)
+#   RustFS S3 API  127.0.0.1:19020 → 9000, 콘솔 127.0.0.1:19021 → 9001
+#   Iceberg REST   127.0.0.1:18184 → 8181
+#   클러스터 노드  ch1 127.0.0.1:18124 / ch2 127.0.0.1:18125 (HTTP)
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.12.9.19-ubuntu   # 기본 태그는 셸이 없는 최소 이미지라 ubuntu 변형(파트 디렉터리를 docker exec ls 로 본다)
+    container_name: learn-clickhouse
+    hostname: clickhouse
+    ports:
+      - "127.0.0.1:18123:8123"
+      - "127.0.0.1:19009:9000"
+    environment:
+      # 비밀번호가 없으면 default 사용자는 컨테이너 안 localhost 에만 열린다 (docker-init 가 listen_host 를 안 연다). 그래서 .env 에 둔다.
+      CLICKHOUSE_PASSWORD: ${LEARN_CH_PASSWORD:?.env 에 LEARN_CH_PASSWORD 가 필요하다 (.env.example 참고)}
+      # default 사용자로 CREATE USER/GRANT 를 할 수 있게 한다 (17장)
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - ./config/main/learn.xml:/etc/clickhouse-server/config.d/learn.xml:ro   # config.d 는 하위 디렉터리를 읽지 않는다
+      - ./data:/learn-data               # file() 테이블 함수용 (user_files_path 를 여기로 돌린다). entrypoint 가 chown 하므로 :ro 불가
+      - ./.clickhouse/backups:/backups    # 17장 BACKUP TO Disk('backups', ...)
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "-q", "SELECT 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    container_name: learn-clickhouse-rustfs
+    ports:
+      - "127.0.0.1:19020:9000"
+      - "127.0.0.1:19021:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${LEARN_S3_ACCESS_KEY:?.env 에 LEARN_S3_ACCESS_KEY 가 필요하다 (.env.example 참고)}
+      RUSTFS_SECRET_KEY: ${LEARN_S3_SECRET_KEY:?.env 에 LEARN_S3_SECRET_KEY 가 필요하다}
+    volumes:
+      - rustfs-data:/data
+
+  iceberg-rest:
+    # 14장: Iceberg REST 카탈로그 (iceberg/starrocks 주제와 같은 이미지). 웨어하우스는 위 RustFS 의 warehouse 버킷 (테스트가 만든다).
+    image: apache/iceberg-rest-fixture:1.10.1
+    container_name: learn-clickhouse-iceberg-rest
+    depends_on: [rustfs]
+    environment:
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://rustfs:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      AWS_ACCESS_KEY_ID: ${LEARN_S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${LEARN_S3_SECRET_KEY}
+      AWS_REGION: us-east-1
+    ports:
+      - "127.0.0.1:18184:8181"
+
+  # ---- 16장: 복제와 분산 (profile cluster) ----
+  keeper:
+    image: clickhouse/clickhouse-keeper:26.12.9.19
+    container_name: learn-clickhouse-keeper
+    hostname: keeper
+    profiles: [cluster]
+    volumes:
+      - ./config/cluster/keeper.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - keeper-data:/var/lib/clickhouse-keeper
+
+  ch1:
+    image: clickhouse/clickhouse-server:26.12.9.19-ubuntu   # 기본 태그는 셸이 없는 최소 이미지라 ubuntu 변형(파트 디렉터리를 docker exec ls 로 본다)
+    container_name: learn-clickhouse-ch1
+    hostname: ch1
+    profiles: [cluster]
+    depends_on: [keeper]
+    ports:
+      - "127.0.0.1:18124:8123"
+    environment:
+      CLICKHOUSE_PASSWORD: ${LEARN_CH_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - ./config/cluster/cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro
+      - ./config/cluster/ch1.xml:/etc/clickhouse-server/config.d/node.xml:ro
+      - ch1-data:/var/lib/clickhouse
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "-q", "SELECT 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  ch2:
+    image: clickhouse/clickhouse-server:26.12.9.19-ubuntu   # 기본 태그는 셸이 없는 최소 이미지라 ubuntu 변형(파트 디렉터리를 docker exec ls 로 본다)
+    container_name: learn-clickhouse-ch2
+    hostname: ch2
+    profiles: [cluster]
+    depends_on: [keeper]
+    ports:
+      - "127.0.0.1:18125:8123"
+    environment:
+      CLICKHOUSE_PASSWORD: ${LEARN_CH_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - ./config/cluster/cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro
+      - ./config/cluster/ch2.xml:/etc/clickhouse-server/config.d/node.xml:ro
+      - ch2-data:/var/lib/clickhouse
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "-q", "SELECT 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  clickhouse-data:
+  rustfs-data:
+  keeper-data:
+  ch1-data:
+  ch2-data:

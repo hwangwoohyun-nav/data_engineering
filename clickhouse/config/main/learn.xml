@@ -1,0 +1,35 @@
+<!-- 학습용 서버 설정 덮어쓰기 (config.d). 기본값은 /etc/clickhouse-server/config.xml 과 docker_related_config.xml. -->
+<clickhouse>
+    <!-- system.query_log / part_log 를 1초마다 flush 해서 테스트가 오래 기다리지 않게 한다 (기본 7.5초). -->
+    <query_log><flush_interval_milliseconds>1000</flush_interval_milliseconds></query_log>
+    <part_log><flush_interval_milliseconds>1000</flush_interval_milliseconds></part_log>
+    <query_views_log><flush_interval_milliseconds>1000</flush_interval_milliseconds></query_views_log>
+    <!-- file() 테이블 함수가 읽을 수 있는 디렉터리 (compose 가 ./data 를 마운트) -->
+    <user_files_path>/learn-data/</user_files_path>
+    <!-- 17장 BACKUP TO Disk('backups', ...) -->
+    <storage_configuration>
+        <disks>
+            <backups>
+                <type>local</type>
+                <path>/backups/</path>
+            </backups>
+        </disks>
+    </storage_configuration>
+    <backups>
+        <allowed_disk>backups</allowed_disk>
+        <allowed_path>/backups/</allowed_path>
+    </backups>
+    <!-- 16장: 단일 노드에서도 클러스터 노드를 remote()/clusterAllReplicas() 로 바라볼 수 있게 같은 클러스터 정의를 둔다 -->
+    <remote_servers>
+        <learn_repl>
+            <shard>
+                <replica><host>ch1</host><port>9000</port></replica>
+                <replica><host>ch2</host><port>9000</port></replica>
+            </shard>
+        </learn_repl>
+        <learn_shard>
+            <shard><replica><host>ch1</host><port>9000</port></replica></shard>
+            <shard><replica><host>ch2</host><port>9000</port></replica></shard>
+        </learn_shard>
+    </remote_servers>
+</clickhouse>

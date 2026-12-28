@@ -1,0 +1,23 @@
+<!-- ch1/ch2 공통: Keeper 주소와 클러스터 두 개 (learn_repl = 1 샤드 2 복제본, learn_shard = 2 샤드 1 복제본). -->
+<clickhouse>
+    <query_log><flush_interval_milliseconds>1000</flush_interval_milliseconds></query_log>
+    <zookeeper>
+        <node><host>keeper</host><port>9181</port></node>
+    </zookeeper>
+    <remote_servers>
+        <learn_repl>
+            <shard>
+                <internal_replication>true</internal_replication>
+                <replica><host>ch1</host><port>9000</port></replica>
+                <replica><host>ch2</host><port>9000</port></replica>
+            </shard>
+        </learn_repl>
+        <learn_shard>
+            <shard><replica><host>ch1</host><port>9000</port></replica></shard>
+            <shard><replica><host>ch2</host><port>9000</port></replica></shard>
+        </learn_shard>
+    </remote_servers>
+    <distributed_ddl>
+        <path>/clickhouse/task_queue/ddl</path>
+    </distributed_ddl>
+</clickhouse>
