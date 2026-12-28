@@ -30,8 +30,9 @@
 | 10 | [Erasure coding: 단일 노드 다중 드라이브](notes/10-erasure-coding.md) | `server /data{1...4}`, erasure set/parity 기본값(EC:N), STANDARD/REDUCED_REDUNDANCY, 드라이브별 `xl.meta`+`part.1` 샤드, 드라이브 삭제 뒤에도 읽기(read quorum), 쓰기 quorum, `mc admin heal`, bitrot(샤드 변조 → 체크섬 검출·복구), `mc admin info` 드라이브 상태, 용량 계산 | 4 드라이브 중 2개를 잃어도 읽히나? | ✅ |
 | 11 | [분산 클러스터: 노드 장애, heal, 확장](notes/11-distributed.md) | 4 노드×2 드라이브(`http://minio{1...4}/data{1...2}`), 같은 자격 증명/시계, 노드 1 kill → 읽기/쓰기 계속, 2 kill → 쓰기 실패(quorum) 와 읽기, 복귀 뒤 heal, 어느 노드로든 접속, 서버 풀 확장(재시작 필요) 와 `mc admin decommission`, rebalance | 노드 2개가 죽으면 무엇이 되고 무엇이 안 되나? | ✅ |
 | 12 | [버킷 복제와 사이트 복제](notes/12-replication.md) | main ↔ site2, `mc replicate add`(버저닝 필수, 원격 ARN), `x-amz-replication-status`(PENDING/COMPLETED/REPLICA), delete marker/버전 삭제 복제 옵션, 기존 객체 복제(`mc replicate resync`), 양방향 active-active 와 충돌, 사이트 복제(`mc admin replicate add`: IAM/버킷/정책 동기화) | 복제된 객체를 원본에서 지우면 대상도 지워지나? | ✅ |
-| 13 | [운영: 설정·모니터링·감사·쿼터](notes/13-operations.md) | `mc admin config get/set`(env vs config, 재시작 필요 여부), `mc admin service restart`, 헬스 체크(`/minio/health/*`), Prometheus 메트릭(v2 cluster/bucket, v3, `mc admin prometheus generate` 토큰), `mc admin trace`, 감사 로그 webhook(요청마다 JSON), 버킷 쿼터(hard), 사용량 집계와 스캐너 | 설정을 바꾸면 바로 반영되나? | |
-| 14 | [데이터 엔지니어링 연계](notes/14-data-engineering.md) | pyarrow `S3FileSystem`(endpoint_override) 로 parquet 읽고 쓰기, DuckDB httpfs(`CREATE SECRET`, `url_style=path`), polars `scan_parquet` storage_options, pyiceberg(SQL 카탈로그 + MinIO 웨어하우스) 쓰기/읽기와 메타데이터 파일 레이아웃, 파티션 디렉터리와 prefix 목록, Iceberg 커밋이 쓰는 조건부 PUT | 도구마다 path-style 설정은 어디에 두나? | |
+| 13 | [운영: 설정·모니터링·감사·쿼터](notes/13-operations.md) | `mc admin config get/set`(env vs config, 재시작 필요 여부), `mc admin service restart`, 헬스 체크(`/minio/health/*`), Prometheus 메트릭(v2 cluster/bucket, v3, `mc admin prometheus generate` 토큰), `mc admin trace`, 감사 로그 webhook(요청마다 JSON), 버킷 쿼터(hard), 사용량 집계와 스캐너 | 설정을 바꾸면 바로 반영되나? | ✅ |
+| 13 | [운영: 설정·헬스·메트릭·감사·트레이스·쿼터](notes/13-operations.md) | [test_13_operations.py](tests/test_13_operations.py) (audit webhook 첫 실행 때 재시작) |
+| 14 | [데이터 엔지니어링 연계](notes/14-data-engineering.md) | pyarrow `S3FileSystem`(endpoint_override) 로 parquet 읽고 쓰기, DuckDB httpfs(`CREATE SECRET`, `url_style=path`), polars `scan_parquet` storage_options, pyiceberg(SQL 카탈로그 + MinIO 웨어하우스) 쓰기/읽기와 메타데이터 파일 레이아웃, 파티션 디렉터리와 prefix 목록, Iceberg 커밋이 쓰는 조건부 PUT | 도구마다 path-style 설정은 어디에 두나? | ✅ |
 | 15 | [RustFS 와 비교, 마이그레이션, 선택 기준](notes/15-rustfs-comparison.md) | 같은 테스트를 RustFS 1.1 에 돌려 차이 보기(버저닝/잠금/ILM/이벤트/정책/admin API/오류 코드), `mc mirror` 로 데이터 이전, S3 호환 표면 vs 운영 표면, AIStor 와 커뮤니티 종료 뒤 선택지(RustFS/Garage/SeaweedFS/Ceph RGW) | "S3 호환" 만 보면 충분한가? | |
 
 ## 노트
@@ -51,3 +52,5 @@
 | 10 | [Erasure Coding 과 드라이브 장애](notes/10-erasure-coding.md) | [test_10_erasure_coding.py](tests/test_10_erasure_coding.py) (`--profile ec`, 드라이브 권한 chmod) |
 | 11 | [분산 클러스터: 노드 장애와 heal](notes/11-distributed.md) | [test_11_distributed.py](tests/test_11_distributed.py) (`--profile cluster`, 노드 kill/start) |
 | 12 | [버킷 복제와 양방향 복제](notes/12-replication.md) | [test_12_replication.py](tests/test_12_replication.py) (`--profile site2`, site2 kill/start) |
+| 13 | [운영: 설정·헬스·메트릭·감사·트레이스·쿼터](notes/13-operations.md) | [test_13_operations.py](tests/test_13_operations.py) (audit webhook 첫 실행 때 재시작) |
+| 14 | [데이터 엔지니어링 연계](notes/14-data-engineering.md) | [test_14_data_engineering.py](tests/test_14_data_engineering.py) |
