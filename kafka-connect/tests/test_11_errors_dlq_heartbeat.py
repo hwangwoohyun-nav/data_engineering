@@ -2,6 +2,7 @@
 
 모듈 공용: 원천 테이블 people(name NULL 한 행), filler(publication 밖), hb(heartbeat 용). DB 재시작 테스트는 마지막.
 """
+import datetime
 import json
 import time
 
@@ -43,13 +44,18 @@ def test_source_transform_error_fails_task_by_default(connectors, connect, pg, t
     assert _topic(pg, "strict", "people") not in topics() or len(consume_all(_topic(pg, "strict", "people"), quiet=2)) <= 1
 
 
+def now_iso():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def test_errors_tolerance_all_skips_bad_records_on_source(connectors, pg, tables):
+    t0 = now_iso()
     connectors.create(_conf(pg, "tolerant", ["people"], **GROOVY_NPE, **{"errors.tolerance": "all", "errors.log.enable": "true", "errors.log.include.messages": "true"}))
     ids = sorted(v["after"]["id"] for _, v in events(_topic(pg, "tolerant", "people"), 2))
     assert ids == [1, 3]                                                                                  # NULL 행은 조용히 건너뛰고 나머지는 흐른다
     time.sleep(2)
     assert len(consume_all(_topic(pg, "tolerant", "people"), quiet=2)) == 2
-    logs = conftest.connect_logs(tail=2000)
+    logs = conftest.worker_logs(since=t0)                                                               # 전체 스위트에선 로그가 길어 tail 로는 놓친다 → since
     assert "Error encountered in task" in logs and "Executing stage 'TRANSFORMATION'" in logs             # errors.log.enable: 어떤 단계(TRANSFORMATION) 에서 어떤 레코드가 버려졌는지 로그
     assert "errors.deadletterqueue" not in _conf(pg, "x", ["people"])                                      # 소스엔 DLQ 가 없다 (설정해도 무시된다)
 
@@ -105,6 +111,7 @@ def test_errant_record_reporter_sends_put_failures_to_dlq_too(connectors, connec
     topic = _topic(pg, "dlq", "people")
     sink.q(f"CREATE TABLE {sink.table('people_notnull')} (id int PRIMARY KEY, name text NOT NULL)")      # name NULL(id 2) 이 들어갈 수 없는 테이블
     dlq = f"{pg.schema}_dlq.dead2"
+    t0 = now_iso()
     name = connectors.create(jdbc_sink(topic, sink.schema, collection__name__format=f"{sink.schema}.people_notnull", schema__evolution="none", **{
         "errors.tolerance": "all", "errors.log.enable": "true",
         "errors.deadletterqueue.topic.name": dlq, "errors.deadletterqueue.topic.replication.factor": "1",
@@ -120,7 +127,7 @@ def test_errant_record_reporter_sends_put_failures_to_dlq_too(connectors, connec
     assert h["__connect.errors.class.name"] == "org.apache.kafka.connect.sink.SinkTask"
     assert h["__connect.errors.exception.message"] == "Failed to flush records for table(s) 'people_notnull'"   # 메시지는 겉 예외만; 원인(not-null) 은 stacktrace 헤더/로그에
     assert "violates not-null constraint" in h["__connect.errors.exception.stacktrace"]
-    logs = conftest.connect_logs(tail=4000)
+    logs = conftest.worker_logs(since=t0)
     assert "Batch entry 0 INSERT INTO" in logs and "Executing stage 'TASK_PUT'" in logs                   # 배치가 실패하자 한 건씩 다시 써서 범인만 골라냈다
 
 
@@ -153,5 +160,5 @@ def test_source_reconnects_after_database_restart(connectors, connect, pg, table
     assert s["tasks"][0]["state"] == "RUNNING"                                                            # FAILED 로 가지 않았다
     pg.q(f"INSERT INTO {pg.table('people')} VALUES (5, 'eve')")
     assert events(_topic(pg, "reconn", "people"), 5)[-1][1]["after"]["id"] == 5
-    logs = conftest.connect_logs(tail=3000)
+    logs = conftest.worker_logs(tail=3000)
     assert "Going to restart connector after" in logs or "retriable" in logs.lower()                      # Debezium 이 retriable 예외로 보고 스스로 재시작

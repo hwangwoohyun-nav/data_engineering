@@ -515,10 +515,16 @@ def connect_logs(container="learn-kc-connect", since=None, tail=None):
     args = ["logs"]
     if since:
         args += ["--since", since]
+        tail = tail or 50000                # since 만 주면 docker 가 로그 파일 전체를 훑어 몇 분이 걸린다 (워커 로그는 세션 동안 수백 MB). tail 을 같이 주면 뒤에서 N 줄만 본다
     if tail:
         args += ["--tail", str(tail)]
     r = subprocess.run(["docker", *args, container], capture_output=True, text=True)
     return r.stdout + r.stderr
+
+
+def worker_logs(since=None, tail=None):
+    """모든 워커(connect, 떠 있으면 connect-2) 의 로그. 태스크가 어느 워커에 배정됐는지 모를 때 (12장 scale 프로필이 떠 있으면 로그가 갈린다)."""
+    return "\n".join(connect_logs(c, since=since, tail=tail) for c in ("learn-kc-connect", "learn-kc-connect-2"))
 
 
 # ---------------------------------------------------------------- 원천 MySQL (08장)
