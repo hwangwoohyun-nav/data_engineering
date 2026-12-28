@@ -1,0 +1,43 @@
+# 10장: prefect deploy 로 쓰는 선언적 배포 정의. 루트(prefect/) 에서 `prefect deploy --prefect-file deploy/10-work-pools/prefect.yaml -n <이름>`.
+name: learn-prefect
+prefect-version: 3.9.9
+
+build: null
+push: null
+
+pull:
+- prefect.deployments.steps.set_working_directory:
+    directory: "{{ $LEARN_PROJECT_DIR }}"
+
+definitions:
+  work_pools:
+    yaml_pool: &yaml_pool
+      name: learn-10-yaml-pool
+      work_queue_name: default
+      job_variables:
+        env:
+          LEARN_ENV: "{{ $LEARN_ENV_FROM_SHELL }}"
+
+deployments:
+- name: yaml-hello
+  entrypoint: flows/10_work_pools.py:hello
+  description: prefect.yaml 로 만든 배포
+  tags: [yaml, "10"]
+  parameters:
+    name: from-yaml
+  work_pool: *yaml_pool
+  schedules:
+  - cron: "0 6 * * *"
+    timezone: Asia/Seoul
+    slug: daily-6am
+    active: false
+
+- name: yaml-slow
+  entrypoint: flows/10_work_pools.py:slow
+  work_pool:
+    <<: *yaml_pool
+    work_queue_name: slow-lane
+    job_variables:
+      env:
+        LEARN_ENV: slow
+  concurrency_limit: 1
