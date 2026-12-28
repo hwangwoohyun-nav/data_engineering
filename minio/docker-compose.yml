@@ -1,0 +1,113 @@
+# 학습용 MinIO. 이미지는 scripts/build-image.sh 로 소스에서 빌드한 learn-minio (공식 이미지는 2026 년에 내려갔다).
+#   scripts/up.sh                       # 단일 노드(단일 드라이브) 띄우기. 바인드 마운트 디렉터리를 만들고 compose up -d --wait
+#   scripts/up.sh --profile ec          # + 10장: 단일 노드 4 드라이브 (erasure coding)
+#   scripts/up.sh --profile cluster     # + 11장: 4 노드 × 2 드라이브 분산 클러스터
+#   scripts/up.sh --profile site2       # + 12장: 복제 대상 두 번째 배포
+#   scripts/up.sh --profile rustfs      # + 15장: RustFS 비교
+#   docker compose --profile '*' down   # 내리기 (데이터는 .minio/ 에 남는다. 지우려면 scripts/down.sh)
+# 호스트 포트는 다른 주제와 겹치지 않게 196xx 로 둔다: S3 19600, 콘솔 19601, ec 19605/19606, 클러스터 19610~19613, site2 19620/19621, rustfs 19630/19631.
+# 컨테이너는 호스트 uid 로 돈다(LEARN_MINIO_UID, up.sh 가 넣는다). 그래서 .minio/ 아래 파일을 호스트에서 바로 읽고 지울 수 있다.
+x-minio: &minio
+  image: learn-minio:${LEARN_MINIO_RELEASE:-RELEASE.2025-10-15T17-29-55Z}
+  user: "${LEARN_MINIO_UID:-1000}:${LEARN_MINIO_GID:-1000}"
+  environment: &minio-env
+    HOME: /tmp
+    MINIO_ROOT_USER: ${LEARN_MINIO_ROOT_USER:-learn}
+    MINIO_ROOT_PASSWORD: ${LEARN_MINIO_ROOT_PASSWORD:-learn-minio-pw0}
+    MINIO_KMS_SECRET_KEY: ${LEARN_MINIO_KMS_SECRET_KEY:-learn-key:bGVhcm4tbWluaW8ta21zLXNlY3JldC1rZXktMzJieXQ=}
+    MINIO_SCANNER_SPEED: fastest         # 06장 ILM / 사용량 집계를 빨리 보기 위해
+  extra_hosts:
+    - "host.docker.internal:host-gateway"   # 09장 webhook, 13장 감사 로그 수신기(호스트) 로 보낼 때
+  healthcheck:
+    test: ["CMD", "curl", "-sf", "http://127.0.0.1:9000/minio/health/live"]
+    interval: 3s
+    timeout: 5s
+    retries: 30
+    start_period: 5s
+
+services:
+  minio:
+    <<: *minio
+    container_name: learn-minio
+    hostname: minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    ports:
+      - "127.0.0.1:19600:9000"
+      - "127.0.0.1:19601:9001"
+    volumes:
+      - ./.minio/data:/data
+
+  # ---- 10장: 단일 노드 4 드라이브 (profile ec) ----
+  minio-ec:
+    <<: *minio
+    container_name: learn-minio-ec
+    hostname: minio-ec
+    profiles: [ec]
+    command: ["server", "/data{1...4}", "--console-address", ":9001"]
+    ports:
+      - "127.0.0.1:19605:9000"
+      - "127.0.0.1:19606:9001"
+    volumes:
+      - ./.minio/ec/d1:/data1
+      - ./.minio/ec/d2:/data2
+      - ./.minio/ec/d3:/data3
+      - ./.minio/ec/d4:/data4
+
+  # ---- 11장: 4 노드 × 2 드라이브 분산 클러스터 (profile cluster) ----
+  minio1: &node
+    <<: *minio
+    container_name: learn-minio1
+    hostname: minio1
+    profiles: [cluster]
+    command: ["server", "http://minio{1...4}/data{1...2}", "--console-address", ":9001"]
+    ports: ["127.0.0.1:19610:9000"]
+    volumes: ["./.minio/cluster/n1d1:/data1", "./.minio/cluster/n1d2:/data2"]
+  minio2:
+    <<: *node
+    container_name: learn-minio2
+    hostname: minio2
+    ports: ["127.0.0.1:19611:9000"]
+    volumes: ["./.minio/cluster/n2d1:/data1", "./.minio/cluster/n2d2:/data2"]
+  minio3:
+    <<: *node
+    container_name: learn-minio3
+    hostname: minio3
+    ports: ["127.0.0.1:19612:9000"]
+    volumes: ["./.minio/cluster/n3d1:/data1", "./.minio/cluster/n3d2:/data2"]
+  minio4:
+    <<: *node
+    container_name: learn-minio4
+    hostname: minio4
+    ports: ["127.0.0.1:19613:9000"]
+    volumes: ["./.minio/cluster/n4d1:/data1", "./.minio/cluster/n4d2:/data2"]
+
+  # ---- 12장: 복제 대상 (profile site2) ----
+  minio-site2:
+    <<: *minio
+    container_name: learn-minio-site2
+    hostname: minio-site2
+    profiles: [site2]
+    command: ["server", "/data", "--console-address", ":9001"]
+    ports:
+      - "127.0.0.1:19620:9000"
+      - "127.0.0.1:19621:9001"
+    volumes:
+      - ./.minio/site2:/data
+
+  # ---- 15장: RustFS 비교 (profile rustfs) ----
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    container_name: learn-minio-rustfs
+    hostname: rustfs
+    profiles: [rustfs]
+    environment:
+      RUSTFS_ACCESS_KEY: ${LEARN_RUSTFS_ACCESS_KEY:-learn}
+      RUSTFS_SECRET_KEY: ${LEARN_RUSTFS_SECRET_KEY:-learn-rustfs-pw0}
+    ports:
+      - "127.0.0.1:19630:9000"
+      - "127.0.0.1:19631:9001"
+    volumes:
+      - rustfs-data:/data
+
+volumes:
+  rustfs-data:

@@ -1,0 +1,21 @@
+[project]
+name = "learn-minio"
+version = "0.0.0"
+description = "MinIO 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 Dockerfile 의 MINIO_RELEASE/MC_RELEASE 로 고정한다.
+dependencies = [
+    "boto3==1.45.8",   # S3 API 전체 표면(조건부 요청, Object Lock, STS 등)
+    "confluent-kafka==2.16.2",   # 09장 Kafka 이벤트 타깃 소비
+    "duckdb==2.0.1",   # 14장 httpfs
+    "minio==7.2.20",   # 공식 Python SDK (minio-py, 저장소는 아직 활성)
+    "polars==2.2.0",   # 14장 scan_parquet(object_store)
+    "pyarrow==27.0.0",   # 14장 S3FileSystem/parquet
+    "pyiceberg[sql-sqlite]==0.12.0",   # 14장 Iceberg 웨어하우스
+    "pytest==9.0.2",
+    "requests==2.34.2",   # 헬스/메트릭 엔드포인트
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

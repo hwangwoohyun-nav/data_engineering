@@ -1,0 +1,290 @@
+"""docker-compose.yml 로 띄운 로컬 MinIO(S3 127.0.0.1:19600, 콘솔 :19601) 에 붙는 공용 픽스처.
+
+- 서버가 없으면 세션 전체를 skip 한다 (`scripts/up.sh` 안내). 프로필 서비스(ec/cluster/site2/rustfs) 가 없으면 그 장만 skip.
+- 다른 서버는 LEARN_MINIO_HOST/PORT/ROOT_USER/ROOT_PASSWORD 로 지정한다 (실제 운영 클러스터에 절대 돌리지 않는다).
+- 버킷은 `make_bucket("prefix")`(모듈 스코프) 로 `learn-<prefix>-<uuid>` 이름을 만들고 모듈이 끝나면 버전까지 전부 지운다.
+  한 모듈 안의 테스트는 상태를 공유한다.
+- 클라이언트 둘: `s3`(minio-py `Minio`, 고수준 SDK) 와 `b3`(boto3, S3 API 표면 전체). `mc()` 는 컨테이너 안의 mc 를
+  `docker exec` 로 돌리고 `--json` 출력을 파싱한다 (alias `local` = 자기 자신). `admin()` = `mc admin`.
+- 디스크 레이아웃은 바인드 마운트 `.minio/data/<bucket>/<key>/xl.meta` 를 호스트에서 바로 읽고, `xl_meta()` 가 컨테이너 안의
+  xl-meta 로 JSON 디코딩한다.
+"""
+import io
+import json
+import os
+import shutil
+import subprocess
+import time
+import uuid
+from pathlib import Path
+
+import boto3
+import pytest
+import requests
+from botocore.config import Config
+from minio import Minio
+from minio.deleteobjects import DeleteObject
+
+HOST = os.environ.get("LEARN_MINIO_HOST", "127.0.0.1")
+PORT = int(os.environ.get("LEARN_MINIO_PORT", "19600"))
+CONSOLE_PORT = int(os.environ.get("LEARN_MINIO_CONSOLE_PORT", "19601"))
+ROOT_USER = os.environ.get("LEARN_MINIO_ROOT_USER", "learn")
+ROOT_PASSWORD = os.environ.get("LEARN_MINIO_ROOT_PASSWORD", "learn-minio-pw0")
+CONTAINER = os.environ.get("LEARN_MINIO_CONTAINER", "learn-minio")
+REGION = "us-east-1"
+MINIO_RELEASE = "RELEASE.2025-10-15T17-29-55Z"
+MC_RELEASE = "RELEASE.2025-08-13T08-35-41Z"
+
+TOPIC_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = TOPIC_DIR / ".minio" / "data"          # learn-minio 의 /data
+
+# 프로필 서비스 (해당 장에서 쓴다)
+EC_PORT, EC_CONTAINER = 19605, "learn-minio-ec"
+CLUSTER_PORTS, CLUSTER_CONTAINERS = [19610, 19611, 19612, 19613], ["learn-minio1", "learn-minio2", "learn-minio3", "learn-minio4"]
+SITE2_PORT, SITE2_CONTAINER = 19620, "learn-minio-site2"
+RUSTFS_PORT, RUSTFS_CONTAINER = 19630, "learn-minio-rustfs"
+RUSTFS_USER = os.environ.get("LEARN_RUSTFS_ACCESS_KEY", "learn")
+RUSTFS_PASSWORD = os.environ.get("LEARN_RUSTFS_SECRET_KEY", "learn-rustfs-pw0")
+
+
+def unique(prefix="b"):
+    return f"learn-{prefix}-{uuid.uuid4().hex[:8]}"
+
+
+def wait_for(pred, timeout=30, interval=0.3, what="condition"):
+    """pred() 가 참(truthy)을 돌려줄 때까지 기다렸다가 그 값을 돌려준다."""
+    deadline = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < deadline:
+        last = pred()
+        if last:
+            return last
+        time.sleep(interval)
+    raise AssertionError(f"{timeout}s 안에 '{what}' 이 되지 않음. 마지막 값: {last!r}")
+
+
+def endpoint(port=PORT, host=HOST):
+    return f"http://{host}:{port}"
+
+
+def minio_client(access=ROOT_USER, secret=ROOT_PASSWORD, port=PORT, host=HOST, session_token=None, region=REGION):
+    return Minio(f"{host}:{port}", access_key=access, secret_key=secret, session_token=session_token, secure=False, region=region)
+
+
+def boto_client(service="s3", access=ROOT_USER, secret=ROOT_PASSWORD, port=PORT, host=HOST, session_token=None, **cfg):
+    config = Config(signature_version="s3v4", s3={"addressing_style": "path"}, retries={"max_attempts": 2},
+                    connect_timeout=10, read_timeout=60, **cfg)
+    return boto3.client(service, endpoint_url=endpoint(port, host), aws_access_key_id=access, aws_secret_access_key=secret,
+                        aws_session_token=session_token, region_name=REGION, config=config)
+
+
+def health(port=PORT, path="live", host=HOST, timeout=3):
+    return requests.get(f"{endpoint(port, host)}/minio/health/{path}", timeout=timeout)
+
+
+def _skip_unless_server(port, hint, host=HOST):
+    try:
+        r = health(port, host=host)
+        assert r.status_code == 200, r.status_code
+    except Exception as e:  # noqa: BLE001
+        pytest.skip(f"MinIO {host}:{port} 에 접근할 수 없음 ({type(e).__name__}: {e}). minio/ 에서 `{hint}`")
+
+
+@pytest.fixture(scope="session")
+def server():
+    _skip_unless_server(PORT, "scripts/up.sh")
+
+
+@pytest.fixture(scope="session")
+def s3(server):
+    return minio_client()
+
+
+@pytest.fixture(scope="session")
+def b3(server):
+    return boto_client()
+
+
+# ---- 버킷 ----
+def purge_bucket(name, client=None, port=PORT):
+    """버전/삭제 마커/미완료 업로드까지 전부 지우고 버킷을 삭제한다. 없으면 조용히 넘어간다."""
+    c = client or boto_client(port=port)
+    try:
+        c.head_bucket(Bucket=name)
+    except Exception:  # noqa: BLE001
+        return
+    try:
+        for up in c.list_multipart_uploads(Bucket=name).get("Uploads", []):
+            c.abort_multipart_upload(Bucket=name, Key=up["Key"], UploadId=up["UploadId"])
+    except Exception:  # noqa: BLE001
+        pass
+    paginator = c.get_paginator("list_object_versions")
+    for page in paginator.paginate(Bucket=name):
+        objs = [{"Key": v["Key"], "VersionId": v["VersionId"]} for v in page.get("Versions", []) + page.get("DeleteMarkers", [])]
+        for i in range(0, len(objs), 1000):
+            c.delete_objects(Bucket=name, Delete={"Objects": objs[i:i + 1000], "Quiet": True}, BypassGovernanceRetention=True)
+    c.delete_bucket(Bucket=name)
+
+
+@pytest.fixture(scope="module")
+def make_bucket(server):
+    """make_bucket(prefix="b", versioning=False, object_lock=False, port=PORT) -> 버킷 이름. 모듈이 끝나면 전부 지운다."""
+    made = []
+
+    def make(prefix="b", versioning=False, object_lock=False, port=PORT, client=None):
+        name = unique(prefix)
+        c = client or boto_client(port=port)
+        kw = {"ObjectLockEnabledForBucket": True} if object_lock else {}
+        c.create_bucket(Bucket=name, **kw)
+        if versioning and not object_lock:
+            c.put_bucket_versioning(Bucket=name, VersioningConfiguration={"Status": "Enabled"})
+        made.append((name, c))
+        return name
+
+    yield make
+    for name, c in reversed(made):
+        try:
+            purge_bucket(name, client=c)
+        except Exception as e:  # noqa: BLE001
+            print(f"[cleanup] {name}: {e}")
+
+
+@pytest.fixture(scope="module")
+def bucket(make_bucket):
+    return make_bucket()
+
+
+# ---- 객체 헬퍼 ----
+def put(client, bucket, key, data=b"", **kw):
+    """str/bytes 를 put_object 한다 (minio-py). kw 는 content_type/metadata/tags/sse 등."""
+    if isinstance(data, str):
+        data = data.encode()
+    return client.put_object(bucket, key, io.BytesIO(data), len(data), **kw)
+
+
+def get(client, bucket, key, **kw) -> bytes:
+    resp = client.get_object(bucket, key, **kw)
+    try:
+        return resp.read()
+    finally:
+        resp.close()
+        resp.release_conn()
+
+
+def keys(client, bucket, prefix="", recursive=True, **kw):
+    return [o.object_name for o in client.list_objects(bucket, prefix=prefix, recursive=recursive, **kw)]
+
+
+def remove_all(client, bucket, prefix=""):
+    objs = [DeleteObject(o.object_name, o.version_id) for o in client.list_objects(bucket, prefix=prefix, recursive=True, include_version=True)]
+    return [e for e in client.remove_objects(bucket, objs)]
+
+
+# ---- docker / mc ----
+def docker(*args, check=True, timeout=120, input=None) -> str:
+    if not shutil.which("docker"):
+        pytest.skip("docker 가 없어 컨테이너를 다룰 수 없음")
+    r = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=timeout, input=input)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"$ docker {' '.join(args)}\n{r.stdout}\n{r.stderr.strip()}")
+    return r.stdout
+
+
+_aliased = set()
+
+
+def ensure_alias(container=CONTAINER, alias="local", url="http://127.0.0.1:9000", user=ROOT_USER, password=ROOT_PASSWORD):
+    if (container, alias) not in _aliased:
+        docker("exec", container, "mc", "alias", "set", alias, url, user, password)
+        _aliased.add((container, alias))
+
+
+class McError(RuntimeError):
+    def __init__(self, args, out, err, code):
+        super().__init__(f"$ mc {' '.join(args)} (exit {code})\n{out}\n{err}".strip())
+        self.args_, self.out, self.err, self.code = args, out, err, code
+
+
+def mc(*args, container=CONTAINER, json_out=True, check=True, timeout=120, input=None):
+    """컨테이너 안의 mc. `--json` 이면 JSON 라인을 파싱해 목록(한 줄이면 dict) 으로 돌려주고, 아니면 stdout 문자열."""
+    ensure_alias(container)
+    cmd = ["exec", "-i", container, "mc"] + (["--json"] if json_out else []) + list(args)
+    r = subprocess.run(["docker", *cmd], capture_output=True, text=True, timeout=timeout, input=input)
+    if json_out:
+        lines = [json.loads(l) for l in r.stdout.splitlines() if l.strip()]
+        if check and (r.returncode != 0 or any(l.get("status") == "error" for l in lines)):
+            raise McError(args, r.stdout, r.stderr, r.returncode)
+        return lines[0] if len(lines) == 1 else lines
+    if check and r.returncode != 0:
+        raise McError(args, r.stdout, r.stderr, r.returncode)
+    return r.stdout
+
+
+def admin(*args, **kw):
+    return mc("admin", *args, **kw)
+
+
+def config_get(subsystem, container=CONTAINER, target=""):
+    """`mc admin config get <subsystem>[:target]` 를 {key: value} 로 돌려준다."""
+    r = admin("config", "get", "local", f"{subsystem}:{target}" if target else subsystem, container=container)
+    entries = r["config"] if isinstance(r, dict) else r[0]["config"]
+    return {kv["key"]: kv["value"] for kv in entries[0]["kv"]}
+
+
+def xl_meta(bucket, key, container=CONTAINER, data_root="/data"):
+    """객체의 xl.meta 를 xl-meta 로 JSON 디코딩한다 (단일 드라이브 기준 경로 /data/<bucket>/<key>/xl.meta)."""
+    out = docker("exec", container, "xl-meta", f"{data_root}/{bucket}/{key}/xl.meta")
+    # 출력 형식: "<path>\n{...json...}" 또는 json 만
+    start = out.index("{")
+    return json.loads(out[start:])
+
+
+def object_dir(bucket, key, data_dir=DATA_DIR) -> Path:
+    return data_dir / bucket / key
+
+
+def restart(container=CONTAINER, port=PORT, host=HOST):
+    """컨테이너를 재시작하고 ready 까지 기다린다 (설정 변경 반영용)."""
+    docker("restart", container)
+    _aliased.discard((container, "local"))
+    wait_for(lambda: _ready(port, host), timeout=60, what=f"{container} ready")
+
+
+def _ready(port=PORT, host=HOST):
+    try:
+        return health(port, "ready", host=host).status_code == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def service_restart(container=CONTAINER, port=PORT):
+    """`mc admin service restart` 뒤 ready 까지 기다린다."""
+    admin("service", "restart", "local", container=container, check=False)
+    time.sleep(1)
+    wait_for(lambda: _ready(port), timeout=60, what="service restart 뒤 ready")
+
+
+# ---- 프로필 서비스 ----
+@pytest.fixture(scope="session")
+def ec_server():
+    _skip_unless_server(EC_PORT, "scripts/up.sh --profile ec")
+    return {"port": EC_PORT, "container": EC_CONTAINER}
+
+
+@pytest.fixture(scope="session")
+def cluster():
+    for p in CLUSTER_PORTS:
+        _skip_unless_server(p, "scripts/up.sh --profile cluster")
+    return {"ports": CLUSTER_PORTS, "containers": CLUSTER_CONTAINERS}
+
+
+@pytest.fixture(scope="session")
+def site2():
+    _skip_unless_server(SITE2_PORT, "scripts/up.sh --profile site2")
+    return {"port": SITE2_PORT, "container": SITE2_CONTAINER}
+
+
+@pytest.fixture(scope="session")
+def rustfs():
+    _skip_unless_server(RUSTFS_PORT, "scripts/up.sh --profile rustfs")
+    return {"port": RUSTFS_PORT, "container": RUSTFS_CONTAINER}
