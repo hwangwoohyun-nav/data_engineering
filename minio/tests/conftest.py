@@ -43,6 +43,8 @@ EC_PORT, EC_CONTAINER = 19605, "learn-minio-ec"
 CLUSTER_PORTS, CLUSTER_CONTAINERS = [19610, 19611, 19612, 19613], ["learn-minio1", "learn-minio2", "learn-minio3", "learn-minio4"]
 SITE2_PORT, SITE2_CONTAINER = 19620, "learn-minio-site2"
 RUSTFS_PORT, RUSTFS_CONTAINER = 19630, "learn-minio-rustfs"
+EVENT_HOOK_PORT = 19698              # 09장 webhook 수신기 (호스트의 docker bridge 게이트웨이에 바인딩)
+KAFKA_BOOTSTRAP = os.environ.get("LEARN_KAFKA_BOOTSTRAP", "127.0.0.1:19092")   # 09장 Kafka 타깃 (kafka 주제의 브로커)
 TLS_PORT, TLS_CONTAINER = 19640, "learn-minio-tls"            # 08장 HTTPS 노드 (profile tls)
 TLS_DATA_DIR = TOPIC_DIR / ".minio" / "tls-data"
 TLS_CA = TOPIC_DIR / ".minio" / "certs" / "public.crt"
@@ -324,3 +326,116 @@ def tls(server):
     except Exception:  # noqa: BLE001
         pytest.skip(f"TLS 노드 없음 (https://{HOST}:{TLS_PORT}): scripts/up.sh --profile tls")
     return TLS_PORT
+
+
+# ---------------------------------------------------------------- 09장: 이벤트 알림
+
+def _bridge_gateway():
+    """컨테이너가 host.docker.internal(host-gateway) 로 닿는 호스트 IP. 수신기는 이 IP 에만 바인딩한다."""
+    if os.environ.get("LEARN_HOST_BIND"):
+        return os.environ["LEARN_HOST_BIND"]
+    try:
+        out = subprocess.run(["docker", "network", "inspect", "bridge", "-f", "{{(index .IPAM.Config 0).Gateway}}"],
+                             capture_output=True, text=True, timeout=10)
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip()
+    except Exception:  # noqa: BLE001
+        pass
+    return "0.0.0.0"
+
+
+HOST_BIND = _bridge_gateway()
+
+
+class Receiver:
+    """webhook 수신기. POST 본문(JSON) 과 헤더를 큐에 모은다. stop()/start() 로 타깃 장애를 흉내 낸다."""
+
+    def __init__(self, port=EVENT_HOOK_PORT):
+        import queue
+        self.port, self.events, self.server = port, queue.Queue(), None
+        self.start()
+
+    def start(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        events = self.events
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                events.put((dict(self.headers), json.loads(body)))
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *a):
+                pass
+
+        self.server = HTTPServer((HOST_BIND, self.port), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def stop(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.server = None
+
+    def drain(self, bucket, n, timeout=40):
+        """bucket 의 이벤트를 n 개 모을 때까지 기다린다 (다른 버킷/옛 큐의 이벤트는 버린다)."""
+        import queue
+        out, deadline = [], time.monotonic() + timeout
+        while time.monotonic() < deadline and len(out) < n:
+            try:
+                h, e = self.events.get(timeout=1)
+            except queue.Empty:
+                continue
+            if e["Records"][0]["s3"]["bucket"]["name"] == bucket:
+                out.append((h, e))
+        return out
+
+
+def _target_config(subsystem, target):
+    try:
+        return config_get(subsystem, target=target)
+    except McError:
+        return {}
+
+
+def ensure_notify_target(subsystem, target, **kv):
+    """notify_* 타깃이 원하는 값이 아니면 설정하고 서버를 재시작한다 (타깃은 재시작해야 ARN 이 생긴다). 바꿨으면 True."""
+    cur = _target_config(subsystem, target)
+    visible = {k: v for k, v in kv.items() if k != "auth_token"}          # 민감 키는 config get 에 안 나온다
+    if all(cur.get(k) == v for k, v in visible.items()):
+        return False
+    admin("config", "set", "local", f"{subsystem}:{target}", *[f"{k}={v}" for k, v in kv.items()])
+    service_restart()
+    return True
+
+
+@pytest.fixture(scope="session")
+def webhook(server):
+    """09장: webhook 타깃 `arn:minio:sqs::learn:webhook` 과 수신기. 설정은 서버에 남겨 둔다 (다음 실행은 재시작 없이 바로 쓴다)."""
+    rcv = Receiver()
+    ensure_notify_target("notify_webhook", "learn", endpoint=f"http://host.docker.internal:{EVENT_HOOK_PORT}/hook",
+                         auth_token="learn-token", queue_dir="/tmp/events", queue_limit="1000")
+    yield rcv
+    if rcv.server:
+        rcv.stop()
+
+
+@pytest.fixture(scope="session")
+def kafka_topic(server):
+    """09장: Kafka 타깃 `arn:minio:sqs::learn:kafka`. kafka 주제의 브로커(`kafka/docker-compose.yml`, 네트워크 kafka_default) 가 없으면 skip."""
+    from confluent_kafka.admin import AdminClient, NewTopic
+    topic = "learn-minio-events"
+    try:
+        admin_client = AdminClient({"bootstrap.servers": KAFKA_BOOTSTRAP})
+        md = admin_client.list_topics(timeout=5)
+    except Exception as e:  # noqa: BLE001
+        pytest.skip(f"Kafka 브로커 없음 ({KAFKA_BOOTSTRAP}): {e}")
+    if topic not in md.topics:
+        for f in admin_client.create_topics([NewTopic(topic, num_partitions=1, replication_factor=1)]).values():
+            f.result(timeout=20)
+    r = subprocess.run(["docker", "network", "connect", "kafka_default", CONTAINER], capture_output=True, text=True)
+    if r.returncode != 0 and "already exists" not in r.stderr:
+        pytest.skip(f"kafka_default 네트워크에 못 붙음: {r.stderr.strip()}")
+    ensure_notify_target("notify_kafka", "learn", brokers="kafka:9092", topic=topic, queue_dir="/tmp/events-kafka", queue_limit="1000")
+    return topic
