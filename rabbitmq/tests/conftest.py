@@ -53,12 +53,10 @@ def wait_for(pred, timeout=30, interval=0.3, what="condition"):
 
 
 def params(port=PORT, vhost=VHOST, user=USER, password=PASSWORD, host=HOST, **kw):
-    return pika.ConnectionParameters(
-        host=host, port=port, virtual_host=vhost,
-        credentials=pika.PlainCredentials(user, password),
-        # 테스트가 멈추지 않게 heartbeat/타임아웃을 짧게. blocked_connection_timeout 은 12장(알람) 에서 다시 본다
-        heartbeat=30, socket_timeout=10, connection_attempts=1, **kw,
-    )
+    # 테스트가 멈추지 않게 heartbeat/타임아웃을 짧게. blocked_connection_timeout 은 12장(알람) 에서 다시 본다
+    opts = {"heartbeat": 30, "socket_timeout": 10, "connection_attempts": 1} | kw
+    return pika.ConnectionParameters(host=host, port=port, virtual_host=vhost,
+                                     credentials=pika.PlainCredentials(user, password), **opts)
 
 
 def connect(timeout=10, **kw):
