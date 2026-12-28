@@ -1,0 +1,20 @@
+[project]
+name = "learn-prefect"
+version = "0.0.0"
+description = "Prefect 3 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+dependencies = [
+    "prefect==3.9.9",
+    "prefect-docker==0.8.1",
+    "prefect-kubernetes==0.8.4",
+    "prefect-dbt==0.8.3",
+    "dbt-core==1.12.8",
+    "dbt-duckdb==1.12.0",
+    "duckdb==2.0.1",
+    "requests==2.34.2",
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
