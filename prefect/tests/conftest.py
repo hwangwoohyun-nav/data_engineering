@@ -102,8 +102,13 @@ def wait_for(pred, timeout=30, interval=0.5, what="condition"):
 
 
 def api(method, path, url=API_URL, ok=(200, 201, 204), **kw):
-    """REST 호출. 2xx 가 아니면 본문을 포함해 실패시킨다. 204 는 None."""
-    r = requests.request(method, f"{url}{path}", timeout=30, **kw)
+    """REST 호출. 2xx 가 아니면 본문을 포함해 실패시킨다. 204 는 None.
+    SQLite 서버는 쓰기가 몰리면 가끔 503 Service Unavailable 을 돌려주므로 잠깐 쉬고 몇 번 다시 보낸다."""
+    for attempt in range(6):
+        r = requests.request(method, f"{url}{path}", timeout=30, **kw)
+        if r.status_code != 503 or 503 in ok:
+            break
+        time.sleep(0.5 * (attempt + 1))
     assert r.status_code in ok, f"{method} {path} -> {r.status_code}: {r.text[:800]}"
     return None if r.status_code == 204 or not r.content else r.json()
 

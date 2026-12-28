@@ -20,3 +20,6 @@ inactivity_heartbeat_multiple = 2
 fallback_heartbeat_interval_seconds = 5
 deployment_last_polled_timeout_seconds = 15
 work_queue_last_polled_timeout_seconds = 15
+
+[server.tasks]
+tag_concurrency_slot_wait_seconds = 1     # 태그 동시성 제한에 걸린 태스크가 다시 시도하기까지 (기본 30초)
