@@ -1,0 +1,78 @@
+# 11장: 3 노드 클러스터 (rmq1~3). 호스트 AMQP 127.0.0.1:29672~29674, 관리 API 29680~29682, Stream 29552~29554.
+#   docker compose -f docker-compose.cluster.yml up -d --wait
+#   docker compose -f docker-compose.cluster.yml down -v
+# 단일 노드(docker-compose.yml) 와 동시에 띄운다. 모든 노드가 같은 erlang cookie 와 classic_config 노드 목록을 갖는다.
+services:
+  rmq1:
+    image: rabbitmq:4.4.2-management
+    container_name: learn-rmq1
+    hostname: rmq1
+    ports:
+      - "127.0.0.1:29672:5672"
+      - "127.0.0.1:29680:15672"
+      - "127.0.0.1:29552:5552"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${LEARN_RABBITMQ_USER:-learn}
+      RABBITMQ_DEFAULT_PASS: ${LEARN_RABBITMQ_PASSWORD:-learn-rabbit-pw0}
+      RABBITMQ_ERLANG_COOKIE: learn-cluster-cookie   # 같은 쿠키여야 노드끼리 붙는다
+    volumes:
+      - ./config/cluster/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./config/cluster/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - rmq1-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+      start_period: 15s
+
+  rmq2:
+    image: rabbitmq:4.4.2-management
+    container_name: learn-rmq2
+    hostname: rmq2
+    ports:
+      - "127.0.0.1:29673:5672"
+      - "127.0.0.1:29681:15672"
+      - "127.0.0.1:29553:5552"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${LEARN_RABBITMQ_USER:-learn}
+      RABBITMQ_DEFAULT_PASS: ${LEARN_RABBITMQ_PASSWORD:-learn-rabbit-pw0}
+      RABBITMQ_ERLANG_COOKIE: learn-cluster-cookie   # 같은 쿠키여야 노드끼리 붙는다
+    volumes:
+      - ./config/cluster/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./config/cluster/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - rmq2-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+      start_period: 15s
+
+  rmq3:
+    image: rabbitmq:4.4.2-management
+    container_name: learn-rmq3
+    hostname: rmq3
+    ports:
+      - "127.0.0.1:29674:5672"
+      - "127.0.0.1:29682:15672"
+      - "127.0.0.1:29554:5552"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${LEARN_RABBITMQ_USER:-learn}
+      RABBITMQ_DEFAULT_PASS: ${LEARN_RABBITMQ_PASSWORD:-learn-rabbit-pw0}
+      RABBITMQ_ERLANG_COOKIE: learn-cluster-cookie   # 같은 쿠키여야 노드끼리 붙는다
+    volumes:
+      - ./config/cluster/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./config/cluster/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - rmq3-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+      start_period: 15s
+
+volumes:
+  rmq1-data:
+  rmq2-data:
+  rmq3-data:

@@ -1,0 +1,6 @@
+.venv/
+.pytest_cache/
+__pycache__/
+.env
+# 로컬 산출물 (definitions export 등)
+.rabbitmq/

@@ -1,0 +1,17 @@
+[project]
+name = "learn-rabbitmq"
+version = "0.0.0"
+description = "RabbitMQ 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 브로커 버전은 docker-compose.yml 의 이미지 태그로 고정한다.
+dependencies = [
+    "pika==1.5.2",          # AMQP 0-9-1 클라이언트 (BlockingConnection)
+    "requests==2.34.2",     # management HTTP API
+    "rstream==1.1.2",       # RabbitMQ Streams 프로토콜 클라이언트 (08장)
+    "paho-mqtt==2.2.0",     # MQTT 플러그인 (13장)
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

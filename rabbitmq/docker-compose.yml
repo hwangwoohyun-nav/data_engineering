@@ -1,0 +1,32 @@
+# 학습용 RabbitMQ 단일 노드 (management 플러그인 포함 이미지).
+#   docker compose up -d --wait   # 띄우기 (healthcheck 통과까지 기다림)
+#   docker compose down -v        # 내리기 + 데이터(볼륨) 삭제
+# 호스트 포트는 다른 주제와 겹치지 않게 19xxx 로 둔다: AMQP 19672, 관리 UI/API 19680, Prometheus 19692, Stream 19552, MQTT 19883.
+# 관리 UI: http://127.0.0.1:19680 (계정은 .env 또는 아래 기본값)
+services:
+  rabbitmq:
+    image: rabbitmq:4.4.2-management
+    container_name: learn-rabbitmq
+    hostname: learn-rabbitmq            # 노드 이름(rabbit@learn-rabbitmq) 과 데이터 디렉터리가 호스트명을 따른다
+    ports:
+      - "127.0.0.1:19672:5672"
+      - "127.0.0.1:19680:15672"
+      - "127.0.0.1:19692:15692"
+      - "127.0.0.1:19552:5552"
+      - "127.0.0.1:19883:1883"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${LEARN_RABBITMQ_USER:-learn}
+      RABBITMQ_DEFAULT_PASS: ${LEARN_RABBITMQ_PASSWORD:-learn-rabbit-pw0}
+    volumes:
+      - ./config/single/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./config/single/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+      start_period: 10s
+
+volumes:
+  rabbitmq-data:
