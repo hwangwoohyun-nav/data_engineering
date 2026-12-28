@@ -43,6 +43,9 @@ EC_PORT, EC_CONTAINER = 19605, "learn-minio-ec"
 CLUSTER_PORTS, CLUSTER_CONTAINERS = [19610, 19611, 19612, 19613], ["learn-minio1", "learn-minio2", "learn-minio3", "learn-minio4"]
 SITE2_PORT, SITE2_CONTAINER = 19620, "learn-minio-site2"
 RUSTFS_PORT, RUSTFS_CONTAINER = 19630, "learn-minio-rustfs"
+TLS_PORT, TLS_CONTAINER = 19640, "learn-minio-tls"            # 08장 HTTPS 노드 (profile tls)
+TLS_DATA_DIR = TOPIC_DIR / ".minio" / "tls-data"
+TLS_CA = TOPIC_DIR / ".minio" / "certs" / "public.crt"
 RUSTFS_USER = os.environ.get("LEARN_RUSTFS_ACCESS_KEY", "learn")
 RUSTFS_PASSWORD = os.environ.get("LEARN_RUSTFS_SECRET_KEY", "learn-rustfs-pw0")
 
@@ -63,23 +66,25 @@ def wait_for(pred, timeout=30, interval=0.3, what="condition"):
     raise AssertionError(f"{timeout}s 안에 '{what}' 이 되지 않음. 마지막 값: {last!r}")
 
 
-def endpoint(port=PORT, host=HOST):
-    return f"http://{host}:{port}"
+def endpoint(port=PORT, host=HOST, scheme="http"):
+    return f"{scheme}://{host}:{port}"
 
 
 def minio_client(access=ROOT_USER, secret=ROOT_PASSWORD, port=PORT, host=HOST, session_token=None, region=REGION):
     return Minio(f"{host}:{port}", access_key=access, secret_key=secret, session_token=session_token, secure=False, region=region)
 
 
-def boto_client(service="s3", access=ROOT_USER, secret=ROOT_PASSWORD, port=PORT, host=HOST, session_token=None, **cfg):
+def boto_client(service="s3", access=ROOT_USER, secret=ROOT_PASSWORD, port=PORT, host=HOST, session_token=None, tls=False, **cfg):
+    """tls=True 면 HTTPS 노드(08장) 에 자체 서명 CA 로 붙는다."""
     config = Config(signature_version="s3v4", s3={"addressing_style": "path"}, retries={"max_attempts": 2},
                     connect_timeout=10, read_timeout=60, **cfg)
-    return boto3.client(service, endpoint_url=endpoint(port, host), aws_access_key_id=access, aws_secret_access_key=secret,
-                        aws_session_token=session_token, region_name=REGION, config=config)
+    return boto3.client(service, endpoint_url=endpoint(port, host, "https" if tls else "http"), aws_access_key_id=access,
+                        aws_secret_access_key=secret, aws_session_token=session_token, region_name=REGION, config=config,
+                        verify=str(TLS_CA) if tls else None)
 
 
-def health(port=PORT, path="live", host=HOST, timeout=3):
-    return requests.get(f"{endpoint(port, host)}/minio/health/{path}", timeout=timeout)
+def health(port=PORT, path="live", host=HOST, timeout=3, scheme="http", verify=True):
+    return requests.get(f"{endpoint(port, host, scheme)}/minio/health/{path}", timeout=timeout, verify=verify)
 
 
 def _skip_unless_server(port, hint, host=HOST):
@@ -198,9 +203,13 @@ def docker(*args, check=True, timeout=120, input=None) -> str:
 _aliased = set()
 
 
-def ensure_alias(container=CONTAINER, alias="local", url="http://127.0.0.1:9000", user=ROOT_USER, password=ROOT_PASSWORD):
+def ensure_alias(container=CONTAINER, alias="local", url=None, user=ROOT_USER, password=ROOT_PASSWORD):
+    """컨테이너 안 mc 에 alias 를 한 번만 등록한다. TLS 노드는 자체 서명 CA 를 mc 의 certs/CAs 에 넣고 https 로 붙는다."""
     if (container, alias) not in _aliased:
-        docker("exec", container, "mc", "alias", "set", alias, url, user, password)
+        if container == TLS_CONTAINER:
+            docker("exec", container, "sh", "-c", "mkdir -p /tmp/.mc/certs/CAs && cp /certs/public.crt /tmp/.mc/certs/CAs/learn.crt")
+            url = url or "https://127.0.0.1:9000"
+        docker("exec", container, "mc", "alias", "set", alias, url or "http://127.0.0.1:9000", user, password)
         _aliased.add((container, alias))
 
 
@@ -305,3 +314,13 @@ def site2():
 def rustfs():
     _skip_unless_server(RUSTFS_PORT, "scripts/up.sh --profile rustfs")
     return {"port": RUSTFS_PORT, "container": RUSTFS_CONTAINER}
+
+
+@pytest.fixture(scope="session")
+def tls(server):
+    """08장: HTTPS 노드. `scripts/up.sh --profile tls` 로 띄운다 (자체 서명 인증서 `.minio/certs/public.crt`)."""
+    try:
+        assert TLS_CA.is_file() and health(TLS_PORT, scheme="https", verify=str(TLS_CA)).status_code == 200
+    except Exception:  # noqa: BLE001
+        pytest.skip(f"TLS 노드 없음 (https://{HOST}:{TLS_PORT}): scripts/up.sh --profile tls")
+    return TLS_PORT

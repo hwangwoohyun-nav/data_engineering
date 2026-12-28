@@ -6,7 +6,7 @@
 
 - 버전: 서버 `RELEASE.2025-10-15T17-29-55Z`(마지막 커뮤니티 릴리스, 소스 빌드), `mc RELEASE.2025-08-13T08-35-41Z`(마지막 릴리스, 같은 이미지 안), 클라이언트 `minio 7.2.20`(minio-py) + `boto3 1.45.8`, 14장 `pyarrow 27`/`duckdb 2.0`/`polars 2.2`/`pyiceberg 0.12`, 09장 `confluent-kafka 2.16`, 15장 비교 `rustfs/rustfs:1.1.0` (`pyproject.toml`/uv.lock 으로 고정), Python 3.12
 - 서버 띄우기: `scripts/up.sh` (처음 한 번 `scripts/build-image.sh` 로 `learn-minio:<RELEASE>` 이미지를 소스에서 빌드, 2~5분). S3 `http://127.0.0.1:19600`, 콘솔(객체 브라우저만 남은 커뮤니티 콘솔) `http://127.0.0.1:19601`. 계정은 `.env`(`.env.example` 참고) 또는 기본 `learn`/`learn-minio-pw0`. 데이터는 바인드 마운트 `.minio/data`(gitignore, 컨테이너가 호스트 uid 로 돈다). 내리기: `scripts/down.sh`
-- 프로필 (해당 장만 필요, 없으면 그 장 skip): `scripts/up.sh --profile ec`(10장 4 드라이브 `:19605`), `--profile cluster`(11장 4 노드 `:19610~19613`), `--profile site2`(12장 복제 대상 `:19620`), `--profile rustfs`(15장 `:19630`)
+- 프로필 (해당 장만 필요, 없으면 그 장 skip): `scripts/up.sh --profile ec`(10장 4 드라이브 `:19605`), `--profile cluster`(11장 4 노드 `:19610~19613`), `--profile site2`(06/12장 티어·복제 대상 `:19620`), `--profile tls`(08장 HTTPS 노드 `:19640`, 자체 서명 인증서는 `scripts/make-certs.sh` 가 `.minio/certs/` 에 만든다), `--profile rustfs`(15장 `:19630`)
 - mc: 호스트에 설치하지 않고 컨테이너 안의 것을 쓴다. `docker exec learn-minio mc alias set local http://127.0.0.1:9000 learn learn-minio-pw0` 뒤 `docker exec learn-minio mc admin info local`
 - 테스트: `uv sync && uv run pytest` (서버가 없으면 skip). 테스트는 `learn-` 접두어 + uuid 버킷을 만들고 끝나면 버전까지 지운다.
 - 공식 문서(커뮤니티 문서는 내려가고 AIStor 문서로 리다이렉트된다): https://docs.min.io/community/minio-object-store/ (아카이브: https://github.com/minio/docs), S3 API: https://docs.aws.amazon.com/AmazonS3/latest/API/ , minio-py: https://minio-py.min.io/ , mc: https://github.com/minio/mc , 서버 소스: https://github.com/minio/minio/tree/RELEASE.2025-10-15T17-29-55Z
@@ -46,3 +46,4 @@
 | 05 | [Object Lock 과 보존(WORM)](notes/05-object-lock.md) | [test_05_object_lock.py](tests/test_05_object_lock.py) (보존 만료 대기 ~15초) |
 | 06 | [수명 주기(ILM) 와 티어링](notes/06-lifecycle-tiering.md) | [test_06_lifecycle_tiering.py](tests/test_06_lifecycle_tiering.py) (스캐너 대기, 티어는 `--profile site2`) |
 | 07 | [IAM: 사용자·그룹·정책·서비스 계정](notes/07-iam.md) | [test_07_iam.py](tests/test_07_iam.py) |
+| 08 | [버킷 정책·STS·서버 측 암호화](notes/08-bucket-policy-sts-sse.md) | [test_08_bucket_policy_sts_sse.py](tests/test_08_bucket_policy_sts_sse.py) (SSE-C 는 `--profile tls`) |
