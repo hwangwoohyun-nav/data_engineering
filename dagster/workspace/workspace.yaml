@@ -1,0 +1,9 @@
+# 12장: 코드 로케이션 두 개 (python_module 로 이 프로젝트, python_file 로 별도 파일). dagster-webserver -w workspace/workspace.yaml
+load_from:
+  - python_module:
+      module_name: learn_dagster.definitions
+      attribute: defs
+      location_name: learn
+  - python_file:
+      relative_path: extra_location.py
+      location_name: extra
