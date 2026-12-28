@@ -40,6 +40,10 @@ jobs:
         run: |
           cp iceberg/.env.example iceberg/.env
           docker compose -f iceberg/docker-compose.yml up -d
+      - name: start clickhouse single node + keeper/2-node cluster + RustFS + Iceberg REST (clickhouse 주제; StarRocks 비교는 skip)
+        run: |
+          cp clickhouse/.env.example clickhouse/.env
+          docker compose -f clickhouse/docker-compose.yml --profile cluster up -d --wait
       - name: run pytest in each topic
         run: |
           set -euo pipefail
