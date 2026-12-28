@@ -1,0 +1,47 @@
+# 클러스터 안에서 도는 학습용 Prefect 서버 (SQLite, emptyDir). 파드는 http://prefect-server.learn-prefect-14.svc:4200/api 로,
+# 호스트의 테스트/워커는 kubectl port-forward 로 붙는다. 이미지는 kind load 로 미리 올린다.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: learn-prefect-14
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prefect-server
+  namespace: learn-prefect-14
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: prefect-server}
+  template:
+    metadata:
+      labels: {app: prefect-server}
+    spec:
+      containers:
+        - name: server
+          image: prefecthq/prefect:3.9.9-python3.12
+          imagePullPolicy: IfNotPresent
+          command: ["prefect", "server", "start", "--host", "0.0.0.0", "--port", "4200"]
+          env:
+            - {name: PREFECT_HOME, value: /data}
+            - {name: PREFECT_SERVER_SERVICES_SCHEDULER_LOOP_SECONDS, value: "5"}
+            - {name: PREFECT_SERVER_SERVICES_LATE_RUNS_LOOP_SECONDS, value: "5"}
+            - {name: PREFECT_SERVER_SERVICES_CANCELLATION_CLEANUP_LOOP_SECONDS, value: "5"}
+          ports: [{containerPort: 4200}]
+          readinessProbe:
+            httpGet: {path: /api/health, port: 4200}
+            periodSeconds: 2
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prefect-server
+  namespace: learn-prefect-14
+spec:
+  selector: {app: prefect-server}
+  ports: [{port: 4200, targetPort: 4200}]
