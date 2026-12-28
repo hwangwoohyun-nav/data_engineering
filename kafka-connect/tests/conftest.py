@@ -481,3 +481,68 @@ def connect_logs(container="learn-kc-connect", since=None, tail=None):
         args += ["--tail", str(tail)]
     r = subprocess.run(["docker", *args, container], capture_output=True, text=True)
     return r.stdout + r.stderr
+
+
+# ---------------------------------------------------------------- 원천 MySQL (08장)
+class MySqlDb:
+    """모듈 전용 MySQL 데이터베이스. `my.db`, `my.q()`, `my.table("t")` -> 'db.t'."""
+
+    def __init__(self, conn, db):
+        self.conn = conn
+        self.db = db
+
+    def q(self, sql, params=None):
+        with self.conn.cursor() as cur:
+            cur.execute(sql, params)
+            return cur.fetchall() if cur.description else []
+
+    def q1(self, sql, params=None):
+        r = self.q(sql, params)
+        return r[0][0] if r else None
+
+    def table(self, name):
+        return f"{self.db}.{name}"
+
+
+@pytest.fixture(scope="module")
+def mysql(connect, request):
+    import pymysql
+    try:
+        conn = pymysql.connect(host="127.0.0.1", port=MYSQL_PORT, user="root", password=MYSQL_ROOT_PASSWORD, autocommit=True, connect_timeout=5)
+    except Exception as e:
+        pytest.skip(f"원천 MySQL 이 127.0.0.1:{MYSQL_PORT} 에 없다: {e}")
+    db = unique(module_num(request))
+    my = MySqlDb(conn, db)
+    my.q(f"CREATE DATABASE {db}")
+    yield my
+    tag = db.split("_", 2)[2]
+    try:
+        my.q(f"DROP DATABASE IF EXISTS {db}")
+    finally:
+        conn.close()
+    delete_topics(tag)
+    delete_artifacts(tag)
+
+
+def mysql_connector(my, tables=None, prefix=None, server_id=None, **extra):
+    """Debezium MySQL 커넥터 설정. 토픽 <prefix>.<db>.<table>, schema history 토픽 <prefix>.history."""
+    tag = my.db
+    conf = {
+        "connector.class": "io.debezium.connector.mysql.MySqlConnector",
+        "tasks.max": "1",
+        "database.hostname": MYSQL_INTERNAL["hostname"],
+        "database.port": MYSQL_INTERNAL["port"],
+        "database.user": "debezium",
+        "database.password": MYSQL_DBZ_PASSWORD,
+        "database.server.id": str(server_id or (184000 + int(uuid.uuid4().hex[:4], 16) % 1000)),
+        "topic.prefix": prefix or tag,
+        "database.include.list": tag,
+        "schema.history.internal.kafka.bootstrap.servers": "kafka:9092",
+        "schema.history.internal.kafka.topic": f"{prefix or tag}.history",
+        "topic.creation.default.replication.factor": "1",
+        "topic.creation.default.partitions": "1",
+    }
+    if tables is not None:
+        conf["table.include.list"] = ",".join(f"{tag}.{t}" for t in tables)
+    conf.update({k.replace("__", "."): v for k, v in extra.items()})
+    return conf
