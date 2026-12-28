@@ -8,3 +8,4 @@ CREATE ROLE replicator WITH REPLICATION LOGIN PASSWORD '${LEARN_PG_REPL_PASSWORD
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 SQL
 echo "host replication all all scram-sha-256" >> "$PGDATA/pg_hba.conf"
+mkdir -p /var/lib/postgresql/archive      # archive_command 의 목적지 (postgres 소유)

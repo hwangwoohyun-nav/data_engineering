@@ -132,23 +132,31 @@ def server():
         pytest.skip(f"PostgreSQL 이 {HOST}:{PORT} 에 없다: cd postgres && cp .env.example .env && docker compose up -d --wait")
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def admin(server):
-    """postgres DB 에 붙은 세션 autocommit 연결 (DB 생성/삭제, 서버 전역 조회)."""
+    """postgres DB 에 붙은 autocommit 연결 (서버 전역 조회). 서버를 죽이는 장(04/11) 이 있어 함수 스코프로 매번 새로 연다."""
     c = connect("postgres")
     yield c
     c.close()
 
 
+def wait_server(port=PORT, timeout=60):
+    """서버 재기동을 기다린다 (04/11/14장)."""
+    return wait_for(lambda: server_available(port), timeout=timeout, interval=1, what=f"server on :{port}")
+
+
 @pytest.fixture(scope="module")
-def db(admin, request):
+def db(server, request):
     """모듈 전용 데이터베이스 learn_<장>_<uuid>."""
     m = re.match(r"test_(\d+)_", request.module.__name__)
     num = m.group(1) if m else "xx"
     name = f"learn_{num}_{uuid.uuid4().hex[:8]}"
-    run(admin, f"CREATE DATABASE {name}")
+    with connect("postgres") as c:
+        run(c, f"CREATE DATABASE {name}")
     yield name
-    run(admin, f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+    wait_server()
+    with connect("postgres") as c:
+        run(c, f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
 
 
 @pytest.fixture(scope="module")

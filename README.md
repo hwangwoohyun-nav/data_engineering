@@ -26,7 +26,7 @@
 | [elasticsearch](elasticsearch/README.md) | Elasticsearch 9.6 + elasticsearch-py: 문서 CRUD/refresh, 매핑, 분석기(nori), 쿼리 DSL, BM25/relevance, 페이지네이션(PIT), 집계, 샤드/복제, bulk/세그먼트, alias/reindex/template, data stream/ILM, 벡터 검색, ES\|QL, 스냅샷/운영, Kafka 연계 | 00~15 노트+테스트 완료 |
 | [hive](hive/README.md) | Apache Hive 4.2.1 (HiveServer2 + Metastore + PostgreSQL, Tez local mode; impyla/PyHive/pymetastore): 구성 요소, 테이블/웨어하우스 레이아웃, 파일 포맷/SerDe, 타입, 적재, 파티션/버킷, ACID, HiveQL, 실행 계획/통계, 함수/뷰, Metastore 내부, Iceberg, Spark 공유, HS2 운영, dbt/Airflow 연계 | 00~14 |
 | [starrocks](starrocks/README.md) | StarRocks 4.1.9 (allin1 docker + RustFS; pymysql/SQLAlchemy/pyiceberg/ADBC): 아키텍처/MySQL 프로토콜, 테이블 키 모델 4종, 파티션/버킷, INSERT/Stream Load, FILES()/S3, Primary Key 심화, 쿼리 계획/통계, 인덱스/프루닝, 동기·비동기 MV, JSON/ARRAY/MAP/STRUCT, 트랜잭션, Routine Load(Kafka), Iceberg 외부 카탈로그, Python 연계(Arrow Flight SQL), shared-data 모드, RBAC/리소스 그룹/시스템 뷰 | 00~15 노트+테스트 완료 |
-| [postgres](postgres/README.md) | PostgreSQL 19.0 + psycopg 3.3 (docker: primary + 물리 standby + 논리 구독자): 프로세스/설정/카탈로그, 페이지·튜플·TOAST, MVCC, VACUUM, WAL/복구, 격리·잠금, 인덱스 종류, EXPLAIN/플래너/통계, 파티셔닝, 타입, 메모리/I/O, 스트리밍 복제, 논리 복제(Debezium 선행), 함수/트리거/NOTIFY/MERGE, 운영/백업/PITR/권한, 데이터 엔지니어 종합 | 00~03 |
+| [postgres](postgres/README.md) | PostgreSQL 19.0 + psycopg 3.3 (docker: primary + 물리 standby + 논리 구독자): 프로세스/설정/카탈로그, 페이지·튜플·TOAST, MVCC, VACUUM, WAL/복구, 격리·잠금, 인덱스 종류, EXPLAIN/플래너/통계, 파티셔닝, 타입, 메모리/I/O, 스트리밍 복제, 논리 복제(Debezium 선행), 함수/트리거/NOTIFY/MERGE, 운영/백업/PITR/권한, 데이터 엔지니어 종합 | 00~04 |
 
 ## 새 주제 시작
 

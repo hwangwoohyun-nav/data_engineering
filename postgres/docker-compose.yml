@@ -31,8 +31,7 @@ services:
     volumes:
       - ./config/primary.conf:/etc/postgresql/learn.conf:ro
       - ./scripts/initdb:/docker-entrypoint-initdb.d:ro   # 복제 역할·pg_hba·확장 (첫 initdb 때만 실행)
-      - pg-data:/var/lib/postgresql
-      - pg-archive:/archive                                 # 14장 PITR 용 WAL 아카이브 (archive_command)
+      - pg-data:/var/lib/postgresql                         # 데이터 + 14장 PITR 용 WAL 아카이브(/var/lib/postgresql/archive, initdb 스크립트가 만든다; 별도 볼륨은 root 소유라 archive_command 가 실패한다)
 
   postgres-standby:
     <<: *pg
@@ -63,6 +62,5 @@ services:
 
 volumes:
   pg-data:
-  pg-archive:
   pg-standby-data:
   pg-sub-data:

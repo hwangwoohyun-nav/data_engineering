@@ -4,6 +4,7 @@
 
 - 버전: 서버 `postgres:19.0` (공식 이미지, `docker-compose.yml` 로 고정; PGDATA 는 `/var/lib/postgresql/19/docker`), 클라이언트 `psycopg[binary] 3.3.11` + `psycopg-pool 3.3.4` (`pyproject.toml`/uv.lock 으로 고정), Python 3.12
 - 서버 띄우기: `cp .env.example .env && docker compose up -d --wait` (primary `127.0.0.1:15440`, 물리 standby `:15441`, 논리 구독자 `:15442`, 사용자 `postgres`/`.env` 의 `LEARN_PG_PASSWORD`, 복제 역할 `replicator`/`LEARN_PG_REPL_PASSWORD`). 내리기: `docker compose down -v`
+  - WAL 아카이브(14장 PITR) 는 데이터 볼륨 안 `/var/lib/postgresql/archive` 로 복사된다 (별도 볼륨은 root 소유라 archive_command 가 실패한다).
   - 서버 설정은 `config/primary.conf`(`-c config_file=` 로 통째로 대체; `ALTER SYSTEM` 의 `postgresql.auto.conf` 는 그 뒤에 겹친다) 와 `config/standby.conf`/`config/subscriber.conf`. 바꾸면 `docker compose restart`.
   - standby 는 `scripts/standby-entrypoint.sh` 가 첫 기동 때 `pg_basebackup -R -C -S standby1` 로 만든다. 11장이 standby 를 승격시킨 뒤엔 `docker compose rm -sf postgres-standby && docker volume rm postgres_pg-standby-data && docker compose up -d --wait postgres-standby` 로 다시 만든다 (테스트가 끝에서 자동으로 한다).
   - `scripts/initdb/01-replication.sh` 가 첫 initdb 때 `replicator` 역할과 `pg_hba` 의 replication 행, `pg_stat_statements` 확장을 만든다.
