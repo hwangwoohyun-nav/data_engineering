@@ -1,0 +1,2 @@
+# Kafka Connect/Debezium 로컬 산출물 (Debezium Server 오프셋 파일, 받은 jar 등)
+.kafka-connect/

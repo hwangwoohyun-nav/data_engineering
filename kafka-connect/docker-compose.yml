@@ -1,0 +1,209 @@
+# 학습용 Kafka Connect + Debezium 스택. 전부 127.0.0.1 에만 포트를 연다 (다른 주제와 겹치지 않는 포트).
+#   cp .env.example .env && docker compose up -d --wait --build   # 기본 스택 (브로커, Connect 워커(Dockerfile: +Groovy), Apicurio Registry, 원천 PG/MySQL, 싱크 PG)
+#   docker compose --profile scale up -d --wait              # 12장: 같은 그룹의 두 번째 워커 (:18084)
+#   docker compose --profile eos up -d --wait                # 10장: exactly-once source 를 켠 별도 Connect 클러스터 (:18086)
+#   docker compose --profile server up -d                    # 14장: Debezium Server (Kafka 없이 HTTP sink) — 테스트가 직접 띄운다
+#   docker compose --profile scale --profile eos down -v     # 내리기 + 데이터(볼륨) 삭제
+# 컨테이너 안 주소: kafka:9092, apicurio:8080, connect:8083, postgres:5432, mysql:3306, sink:5432
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: learn-kc-kafka
+    ports:
+      - "127.0.0.1:19480:19480"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,HOST://:19480,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://127.0.0.1:19480
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # 브로커가 토픽을 저절로 만들지 않는다. Debezium 토픽은 Connect 의 topic.creation.* (KIP-158) 로 커넥터가 만든다 (01장).
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 10s
+
+  # 스키마 레지스트리 (03장). Debezium 이미지는 Confluent 컨버터가 아니라 Apicurio 컨버터(io.apicurio.registry.utils.converter.AvroConverter) 를 내장하므로
+  # Apicurio Registry 를 쓴다 (in-memory 저장소). Confluent 호환 API(/apis/ccompat/v7) 도 열려 있어 confluent-kafka 의 SchemaRegistryClient 로도 읽을 수 있다.
+  apicurio:
+    image: quay.io/apicurio/apicurio-registry:3.4.1
+    container_name: learn-kc-apicurio
+    ports:
+      - "127.0.0.1:18085:8080"
+    environment:
+      QUARKUS_HTTP_CORS_ORIGINS: "*"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/apis/registry/v3/system/info > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+
+  # Kafka Connect 워커 (distributed 모드). Debezium 이미지는 커넥터 플러그인(postgres/mysql/mongodb/sqlserver/oracle/db2/vitess/spanner/informix/jdbc sink)
+  # 과 Apicurio Avro/JSON Schema 컨버터, Debezium scripting, Jolokia(JMX over HTTP) 를 포함한다. 설정은 환경 변수 → /kafka/config/connect-distributed.properties.
+  connect: &connect
+    image: learn-kc-connect:3.8.0.Final
+    build: .
+    container_name: learn-kc-connect
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18083:8083"
+      - "127.0.0.1:18778:8778"     # Jolokia: JMX 메트릭을 HTTP 로 (12장)
+    environment: &connect-env
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: learn-connect                    # 같은 GROUP_ID + 같은 내부 토픽 = 같은 Connect 클러스터
+      CONFIG_STORAGE_TOPIC: _learn_connect_configs
+      OFFSET_STORAGE_TOPIC: _learn_connect_offsets
+      STATUS_STORAGE_TOPIC: _learn_connect_statuses
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      OFFSET_FLUSH_INTERVAL_MS: 1000             # 기본 60000. 오프셋 커밋을 몇 초 안에 관찰하려고 줄였다 (05장)
+      CONNECT_OFFSET_FLUSH_TIMEOUT_MS: 5000
+      CONNECT_SCHEDULED_REBALANCE_MAX_DELAY_MS: 10000   # 기본 5분. 워커가 죽은 뒤 태스크 재배치를 10초 안에 관찰 (12장)
+      ENABLE_DEBEZIUM_SCRIPTING: "true"          # Filter/ContentBasedRouter SMT (Groovy) (07장)
+      ENABLE_JOLOKIA: "true"
+      HEAP_OPTS: -Xms512m -Xmx1g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8083/connectors > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 20s
+
+  # 12장: 같은 그룹의 두 번째 워커. 커넥터/태스크가 두 워커에 나뉘고 하나를 죽이면 옮겨간다.
+  connect-2:
+    <<: *connect
+    container_name: learn-kc-connect-2
+    profiles: ["scale"]
+    ports:
+      - "127.0.0.1:18084:8083"
+      - "127.0.0.1:18779:8778"
+
+  # 10장: exactly-once source (KIP-618) 를 켠 별도 Connect 클러스터. 워커 설정이라 기본 워커와 섞을 수 없다.
+  connect-eos:
+    <<: *connect
+    container_name: learn-kc-connect-eos
+    profiles: ["eos"]
+    ports:
+      - "127.0.0.1:18086:8083"
+      - "127.0.0.1:18780:8778"
+    environment:
+      <<: *connect-env
+      GROUP_ID: learn-connect-eos
+      CONFIG_STORAGE_TOPIC: _learn_eos_configs
+      OFFSET_STORAGE_TOPIC: _learn_eos_offsets
+      STATUS_STORAGE_TOPIC: _learn_eos_statuses
+      CONNECT_EXACTLY_ONCE_SOURCE_SUPPORT: enabled
+
+  # 원천 PostgreSQL. Debezium 은 wal_level=logical + 논리 replication slot(pgoutput) 으로 읽는다 (postgres 주제 12장과 연결).
+  postgres:
+    image: postgres:19.0
+    container_name: learn-kc-postgres
+    ports:
+      - "127.0.0.1:15450:5432"
+    environment:
+      POSTGRES_PASSWORD: ${LEARN_KC_PG_PASSWORD:?.env 에 LEARN_KC_PG_PASSWORD 가 필요하다}
+      POSTGRES_DB: inventory
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_slot_wal_keep_size=1GB
+    volumes:
+      - ./config/postgres-init:/docker-entrypoint-initdb.d:ro
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d inventory"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  # 원천 MySQL (08장). binlog ROW 포맷 + GTID. Debezium 전용 사용자는 init 스크립트가 만든다.
+  mysql:
+    image: mysql:9.7.4
+    container_name: learn-kc-mysql
+    ports:
+      - "127.0.0.1:13306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${LEARN_KC_MYSQL_ROOT_PASSWORD:?.env 에 LEARN_KC_MYSQL_ROOT_PASSWORD 가 필요하다}
+      MYSQL_DATABASE: inventory
+      LEARN_KC_MYSQL_DBZ_PASSWORD: ${LEARN_KC_MYSQL_DBZ_PASSWORD:?.env 에 LEARN_KC_MYSQL_DBZ_PASSWORD 가 필요하다}
+    command:
+      - mysqld
+      - --server-id=184054
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --binlog-row-image=FULL
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --binlog-expire-logs-seconds=86400
+    volumes:
+      - ./config/mysql-init:/docker-entrypoint-initdb.d:ro
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # 싱크 PostgreSQL (09장 JDBC sink 의 목적지). 원천과 분리해 두어야 "복제가 됐다" 를 확인할 수 있다.
+  sink:
+    image: postgres:19.0
+    container_name: learn-kc-sink
+    ports:
+      - "127.0.0.1:15451:5432"
+    environment:
+      POSTGRES_PASSWORD: ${LEARN_KC_PG_PASSWORD:?.env 에 LEARN_KC_PG_PASSWORD 가 필요하다}
+      POSTGRES_DB: sinkdb
+    volumes:
+      - sink-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sinkdb"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  # 14장: Debezium Server — Kafka Connect 없이 Debezium 엔진을 독립 실행하고 HTTP sink 로 호스트(18099) 에 보낸다.
+  debezium-server:
+    image: quay.io/debezium/server:3.8.0.Final
+    container_name: learn-kc-debezium-server
+    profiles: ["server"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LEARN_KC_PG_PASSWORD: ${LEARN_KC_PG_PASSWORD:?}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./config/debezium-server:/debezium/config:ro
+      - dbz-server-data:/debezium/data
+
+volumes:
+  kafka-data:
+  pg-data:
+  mysql-data:
+  sink-data:
+  dbz-server-data:

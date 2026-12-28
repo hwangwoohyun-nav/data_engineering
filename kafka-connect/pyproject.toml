@@ -1,0 +1,17 @@
+[project]
+name = "learn-kafka-connect"
+version = "0.0.0"
+description = "Kafka Connect + Debezium (CDC) 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. Connect 워커/Debezium/브로커/DB 버전은 docker-compose.yml 의 이미지 태그로 고정한다.
+dependencies = [
+    "requests==2.34.2",                  # Kafka Connect REST API (8083) 호출
+    "confluent-kafka[avro]==2.16.2",     # Debezium 이 낸 토픽을 읽는다. avro extra: Schema Registry 클라이언트 (03장)
+    "psycopg[binary]==3.3.11",           # 원천/싱크 PostgreSQL
+    "pymysql==1.2.4",                    # 원천 MySQL (08장)
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
