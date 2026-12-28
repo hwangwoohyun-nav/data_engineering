@@ -10,6 +10,8 @@ dependencies = [
     "rstream==1.1.2",       # RabbitMQ Streams 프로토콜 클라이언트 (08장)
     "paho-mqtt==2.2.0",     # MQTT 플러그인 (13장)
     "pytest==9.0.2",
+    "python-qpid-proton==0.40.0",
+    "rabbitmq-amqp-python-client==1.0.3",
 ]
 
 [tool.pytest.ini_options]
