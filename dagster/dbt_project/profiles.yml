@@ -1,0 +1,8 @@
+# DuckDB 파일 경로는 LEARN_DAGSTER_DBT_DB 로 바꾼다 (테스트는 tmp 를 준다). dbt 는 프로젝트 디렉터리에서 실행되므로 기본값은 dagster/.dagster/dbt.duckdb.
+learn_dagster_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('LEARN_DAGSTER_DBT_DB', '../.dagster/dbt.duckdb') }}"
+      threads: 1

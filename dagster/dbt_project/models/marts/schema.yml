@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: customers
+    description: "고객별 주문 집계"
+    columns:
+      - name: customer_id
+        description: "고객 id"
+        data_type: integer
+        data_tests: [unique, not_null]
+      - name: paid_amount
+        data_type: double
+  - name: order_summary
+    columns:
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['paid', 'refunded']     # 'pending' 이 걸린다 → warn
+              config:
+                severity: warn

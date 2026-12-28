@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: dagster                      # Dagster asset 이 만드는 테이블. asset key 는 dagster/raw_events
+    schema: main
+    tables:
+      - name: raw_events
+        columns:
+          - name: event_id
+            data_tests: [not_null]     # source 테스트: enable_source_tests_as_checks 로 asset check 가 된다

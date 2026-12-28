@@ -1,0 +1,27 @@
+# 14장: Dagster 가 오케스트레이션하는 작은 dbt 프로젝트 (DuckDB). dagster-dbt 가 manifest 를 읽어 모델을 asset 으로 만든다.
+name: learn_dagster_dbt
+version: "0.0.0"
+profile: learn_dagster_dbt
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  start_date: "2024-03-01"
+  end_date: "2024-03-02"
+
+models:
+  learn_dagster_dbt:
+    +materialized: view
+    marts:
+      +materialized: table
+      +meta:
+        dagster:
+          group: ch14_marts        # dagster-dbt 가 meta.dagster.group 을 asset group 으로 읽는다
