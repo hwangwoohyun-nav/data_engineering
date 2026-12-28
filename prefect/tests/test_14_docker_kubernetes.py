@@ -177,11 +177,9 @@ def k8s():
         pytest.skip(f"kind 컨텍스트 {KUBE_CONTEXT} 가 없다")
     kubectl("apply", "-f", str(MANIFEST))
     kubectl("-n", NS, "rollout", "status", "deploy/prefect-server", "--timeout=180s", timeout=200)
-    pf = subprocess.Popen(["kubectl", "--context", KUBE_CONTEXT, "-n", NS, "port-forward", "svc/prefect-server", f"{K8S_PORT}:4200"],
-                          stdout=open(HOME / "logs" / "k8s-port-forward.log", "w"), stderr=subprocess.STDOUT)
     worker = None
     try:
-        wait_for(lambda: healthy_k8s() or None, timeout=60, what="port-forward")
+        PF.ensure()
         env = {"PREFECT_API_URL": K8S_API, "PREFECT_WORKER_QUERY_SECONDS": "1", "PREFECT_WORKER_PREFETCH_SECONDS": "2"}
         pool = f"learn-14-k8s-{TAG}"
         prefect_cli("work-pool", "create", "--type", "kubernetes", pool, env=env)
@@ -191,8 +189,7 @@ def k8s():
     finally:
         if worker:
             stop_proc(worker)
-        pf.terminate()
-        pf.wait(timeout=10)
+        PF.stop()
         kubectl("delete", "-f", str(MANIFEST), "--ignore-not-found", "--wait=false", check=False, timeout=60)
 
 
@@ -209,8 +206,34 @@ def healthy_k8s():
         return False
 
 
+class PortForward:
+    """kubectl port-forward 는 "lost connection to pod" 로 종종 죽는다 → 쓸 때마다 살아 있는지 보고 다시 띄운다."""
+    proc = None
+
+    def ensure(self):
+        if self.proc is None or self.proc.poll() is not None:
+            self.proc = subprocess.Popen(["kubectl", "--context", KUBE_CONTEXT, "-n", NS, "port-forward", "svc/prefect-server", f"{K8S_PORT}:4200"],
+                                         stdout=open(HOME / "logs" / "k8s-port-forward.log", "a"), stderr=subprocess.STDOUT)
+            wait_for(lambda: healthy_k8s() or None, timeout=60, what="port-forward")
+
+    def stop(self):
+        if self.proc is not None:
+            self.proc.terminate()
+            self.proc.wait(timeout=10)
+            self.proc = None
+
+
+PF = PortForward()
+
+
 def k8s_api(method, path, **kw):
-    r = requests.request(method, K8S_API + path, timeout=30, **kw)
+    for attempt in range(5):
+        PF.ensure()
+        try:
+            r = requests.request(method, K8S_API + path, timeout=30, **kw)
+            break
+        except requests.ConnectionError:
+            time.sleep(1)
     assert r.status_code in (200, 201, 204, 404), f"{method} {path} -> {r.status_code}: {r.text[:300]}"
     return r.json() if r.content else None
 
@@ -219,11 +242,13 @@ def deploy_k8s(image, k8s, fn, name, **kw):
     fn = getattr(image["module"], fn)
     kw.setdefault("job_variables", {})
     kw["job_variables"] = {"namespace": NS, "image_pull_policy": "Never", "env": {"PREFECT_API_URL": IN_CLUSTER_API, **kw["job_variables"].pop("env", {})}, **kw["job_variables"]}
+    PF.ensure()
     with temporary_settings({PREFECT_API_URL: K8S_API}):
         return str(fn.deploy(name=name, work_pool_name=k8s["pool"], image=image["ref"], build=False, push=False, print_next_steps=False, **kw))
 
 
 def k8s_run(name, **params):
+    PF.ensure()
     with temporary_settings({PREFECT_API_URL: K8S_API}):
         return run_deployment(name, parameters=params, timeout=0)
 
