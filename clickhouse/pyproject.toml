@@ -13,6 +13,7 @@ dependencies = [
     "boto3==1.45.8",                # S3(RustFS) 에 파일 올리기 (14장)
     "pyiceberg[pyarrow]==0.12.0",   # 14장 Iceberg 테이블을 pyiceberg 로 쓰고 ClickHouse 로 읽기
     "confluent-kafka==2.16.2",      # 15장 Kafka 엔진
+    "pymysql==1.2.4",               # 17장 StarRocks 비교 (MySQL 프로토콜)
     "pytest==9.0.2",
 ]
 

@@ -2,11 +2,12 @@
 
 한 줄 요약: ClickHouse 는 **컬럼 저장 + 벡터화 실행 + MergeTree 스토리지 엔진** 으로 "쓴 데이터는 안 고치고(append) 빨리 읽는다" 에 올인한 분석 DB 다. INSERT 마다 디스크에 **불변 파트(part)** 가 생기고 백그라운드 **머지(merge)** 가 파트를 합치면서 중복 제거·집계·TTL 같은 일을 "나중에" 한다는 점이 다른 DB 와 가장 다르다. 정렬 키 기반 **희소 기본 인덱스**, 테이블 엔진 패밀리, Materialized View, Kafka/S3/Iceberg 연결, Keeper 기반 복제까지 배운다. StarRocks 주제와 같은 자리(실시간 OLAP) 의 정반대 설계라 비교하며 간다.
 
-- 버전: 서버 `clickhouse/clickhouse-server:26.12.9.19-ubuntu` (`docker-compose.yml` 로 고정; 기본 태그는 셸이 없는 최소 이미지라 ubuntu 변형), Keeper `clickhouse/clickhouse-keeper:26.12.9.19`, S3 호환 저장소 `rustfs/rustfs:1.1.0`, Iceberg REST `apache/iceberg-rest-fixture:1.10.1`, 클라이언트 `clickhouse-connect 1.14.0`(HTTP) / `clickhouse-driver 0.2.11`(네이티브) / `pyarrow 27` / `boto3` / `pyiceberg 0.12` / `confluent-kafka 2.16` (`pyproject.toml`/uv.lock 으로 고정), Python 3.12
-- 서버 띄우기: `cp .env.example .env && docker compose up -d --wait` (HTTP `http://127.0.0.1:18123`, 네이티브 `127.0.0.1:19009`, 사용자 `default`/`.env` 의 `LEARN_CH_PASSWORD`, RustFS S3 `http://127.0.0.1:19020`, Iceberg REST `http://127.0.0.1:18184`). 서버 설정 덮어쓰기는 `config/main/learn.xml`(config.d). 내리기: `docker compose --profile cluster down -v`
+- 버전: 서버 `clickhouse/clickhouse-server:26.12.9.19-ubuntu` (`docker-compose.yml` 로 고정; 기본 태그는 셸이 없는 최소 이미지라 ubuntu 변형), Keeper `clickhouse/clickhouse-keeper:26.12.9.19`, S3 호환 저장소 `rustfs/rustfs:1.1.0`, Iceberg REST `apache/iceberg-rest-fixture:1.10.1`, 클라이언트 `clickhouse-connect 1.14.0`(HTTP) / `clickhouse-driver 0.2.11`(네이티브) / `pyarrow 27` / `boto3` / `pyiceberg 0.12` / `confluent-kafka 2.16` / `pymysql 1.2`(17장 StarRocks 비교) (`pyproject.toml`/uv.lock 으로 고정), Python 3.12
+- 서버 띄우기: `cp .env.example .env && docker compose up -d --wait` (HTTP `http://127.0.0.1:18123`, 네이티브 `127.0.0.1:19009`, 사용자 `default`/`.env` 의 `LEARN_CH_PASSWORD`, RustFS S3 `http://127.0.0.1:19020`, Iceberg REST `http://127.0.0.1:18184`, Prometheus `http://127.0.0.1:19363/metrics`). 서버 설정 덮어쓰기는 `config/main/learn.xml`(config.d). 내리기: `docker compose --profile cluster down -v`
   - 비밀번호가 없으면 26.x 이미지의 docker-init 가 서버를 컨테이너 안 localhost 에만 열어 호스트에서 붙을 수 없다. 그래서 비밀번호를 `.env` 에 둔다.
   - 15장(Kafka 엔진)은 kafka 주제의 브로커(`kafka/docker-compose.yml`)가 떠 있어야 한다. 테스트가 컨테이너를 `kafka_default` 네트워크에 붙인다. 없으면 그 장만 skip.
-  - 16장(복제/분산)은 `docker compose --profile cluster up -d --wait` 로 Keeper 1 + 노드 2(`ch1` `127.0.0.1:18124`, `ch2` `127.0.0.1:18125`) 를 더 띄운다. 없으면 skip.
+  - 16장(복제/분산)은 `docker compose --profile cluster up -d --wait` 로 Keeper 1 + 노드 2(`ch1` `127.0.0.1:18124`, `ch2` `127.0.0.1:18125`) 를 더 띄운다. 없으면 skip. 노드 간 인증은 `.env` 의 비밀번호를 cluster secret(`config/cluster/cluster.xml`, `from_env`) 으로 쓴다.
+  - 17장의 StarRocks 비교는 starrocks 주제의 컨테이너(`127.0.0.1:19030`) 가 없으면 그 테스트만 skip.
 - 테스트: `uv sync && uv run pytest` (서버가 없으면 skip). 모듈마다 `learn_<장>_<uuid>` 데이터베이스를 만들고 끝나면 DROP 한다. 다른 서버는 `LEARN_CH_HOST`/`LEARN_CH_HTTP_PORT` (실제 운영 클러스터에 절대 돌리지 않는다).
 - 공식 문서: https://clickhouse.com/docs , SQL 레퍼런스: https://clickhouse.com/docs/sql-reference , clickhouse-connect: https://clickhouse.com/docs/integrations/python
 
@@ -33,7 +34,7 @@
 | 14 | [외부 데이터: S3, Parquet, Iceberg](notes/14-s3-iceberg.md) | `s3()` 테이블 함수로 RustFS 의 CSV/Parquet 읽기(스키마 추론, glob, `_file`/`_path` 가상 열), `INSERT INTO FUNCTION s3(...)` 로 내보내기, `S3` 엔진 테이블, `file()`/`url()`, 스키마 캐시, Parquet 필터 푸시다운(`input_format_parquet_filter_push_down`), pyiceberg 로 쓴 Iceberg 테이블을 `iceberg()`/REST 카탈로그 DB 로 읽기 | S3 의 Parquet 을 테이블로 만들지 않고 바로 조회할 수 있나? | ✅ |
 | 15 | [Kafka 엔진: 스트리밍 적재](notes/15-kafka-engine.md) | `Kafka` 엔진 테이블은 큐에서 한 번만 읽히는 스트림(직접 SELECT 하면 소비됨), MV 로 MergeTree 에 쌓는 표준 패턴, consumer group/오프셋 커밋 시점, `kafka_max_block_size`/`kafka_flush_interval_ms` 와 파트 수, 깨진 메시지 처리(`kafka_handle_error_mode = 'stream'`, `_error` 가상 열), `system.kafka_consumers`, `DETACH` 로 멈추기 | Kafka 테이블을 두 번 SELECT 하면 같은 행이 또 나오나? | ✅ |
 | 16 | [복제와 분산: Keeper, ReplicatedMergeTree, Distributed](notes/16-replication-distributed.md) | Keeper 1 + 노드 2 클러스터(`system.clusters`, `system.zookeeper`), `ReplicatedMergeTree` 와 `{shard}/{replica}` 매크로, 한쪽에 INSERT → 다른 쪽 복제(`system.replicas`, `SYSTEM SYNC REPLICA`), 복제 테이블의 삽입 블록 중복 제거, `ON CLUSTER` DDL, `Distributed` 테이블과 샤딩 키, `remote()`/`clusterAllReplicas()`, 노드 하나를 죽였다 살리면 | 복제본이 죽어 있는 동안 넣은 데이터는 살아나면 따라오나? | ✅ |
-| 17 | [운영: RBAC, quota, 백업, 그리고 StarRocks 비교](notes/17-operations.md) | SQL 기반 사용자/역할/`GRANT`/행 정책(`ROW POLICY`), settings profile 과 제약(`readonly`), quota(`QUOTA ... MAX queries`), `BACKUP/RESTORE`(Disk/S3, 증분), `system.metrics/events/asynchronous_metrics`, `SYSTEM` 명령(머지 중단/재개), StarRocks 와 같은 워크로드 비교(키 모델 vs 엔진 패밀리, 갱신 방식, 적재 지연) | 역할을 주면 바로 권한이 생기나? 백업은 무엇을 담나? | ⬜ |
+| 17 | [운영: RBAC, quota, 백업, 그리고 StarRocks 비교](notes/17-operations.md) | SQL 기반 사용자/역할/`GRANT`/행 정책(`ROW POLICY`), settings profile 과 제약(`readonly`), quota(`QUOTA ... MAX queries`), `BACKUP/RESTORE`(Disk/S3, 증분), `system.metrics/events/asynchronous_metrics`, `SYSTEM` 명령(머지 중단/재개), StarRocks 와 같은 워크로드 비교(키 모델 vs 엔진 패밀리, 갱신 방식, 적재 지연) | 역할을 주면 바로 권한이 생기나? 백업은 무엇을 담나? | ✅ |
 
 ## 노트
 | # | 노트 | 테스트 |
@@ -55,3 +56,4 @@
 | 14 | [외부 데이터: S3, Parquet, Iceberg](notes/14-s3-iceberg.md) | [test_14_s3_iceberg.py](tests/test_14_s3_iceberg.py) |
 | 15 | [Kafka 엔진: 스트리밍 적재](notes/15-kafka-engine.md) | [test_15_kafka_engine.py](tests/test_15_kafka_engine.py) |
 | 16 | [복제와 분산: Keeper, ReplicatedMergeTree, Distributed](notes/16-replication-distributed.md) | [test_16_replication_distributed.py](tests/test_16_replication_distributed.py) |
+| 17 | [운영: 접근 제어, 쿼터, 백업/복원, 모니터링, SYSTEM 명령 (+ StarRocks 비교)](notes/17-operations.md) | [test_17_operations.py](tests/test_17_operations.py) |

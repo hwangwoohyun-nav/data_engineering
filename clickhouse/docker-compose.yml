@@ -6,6 +6,7 @@
 # 호스트 포트는 이 머신의 다른 주제와 겹치지 않게 1xxxx 로 옮겼다.
 #   HTTP           127.0.0.1:18123 → 8123   (clickhouse-connect, curl)
 #   네이티브 TCP   127.0.0.1:19009 → 9000   (clickhouse-driver, clickhouse-client)
+#   Prometheus     127.0.0.1:19363 → 9363   (/metrics, 17장)
 #   RustFS S3 API  127.0.0.1:19020 → 9000, 콘솔 127.0.0.1:19021 → 9001
 #   Iceberg REST   127.0.0.1:18184 → 8181
 #   클러스터 노드  ch1 127.0.0.1:18124 / ch2 127.0.0.1:18125 (HTTP)
@@ -17,6 +18,7 @@ services:
     ports:
       - "127.0.0.1:18123:8123"
       - "127.0.0.1:19009:9000"
+      - "127.0.0.1:19363:9363"   # Prometheus /metrics (17장)
     environment:
       # 비밀번호가 없으면 default 사용자는 컨테이너 안 localhost 에만 열린다 (docker-init 가 listen_host 를 안 연다). 그래서 .env 에 둔다.
       CLICKHOUSE_PASSWORD: ${LEARN_CH_PASSWORD:?.env 에 LEARN_CH_PASSWORD 가 필요하다 (.env.example 참고)}

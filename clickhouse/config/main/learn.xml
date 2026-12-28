@@ -19,6 +19,15 @@
         <allowed_disk>backups</allowed_disk>
         <allowed_path>/backups/</allowed_path>
     </backups>
+    <!-- 17장: Prometheus 엔드포인트 (호스트 127.0.0.1:19363/metrics) -->
+    <prometheus>
+        <endpoint>/metrics</endpoint>
+        <port>9363</port>
+        <metrics>true</metrics>
+        <events>true</events>
+        <asynchronous_metrics>true</asynchronous_metrics>
+        <errors>true</errors>
+    </prometheus>
     <!-- 16장: 단일 노드에서도 클러스터 노드를 remote()/clusterAllReplicas() 로 바라볼 수 있게 같은 클러스터 정의를 둔다 -->
     <remote_servers>
         <learn_repl>
