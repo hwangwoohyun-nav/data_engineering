@@ -1,0 +1,12 @@
+# 내장 PythonScriptComponent: 스크립트를 dagster-pipes 서브프로세스로 실행한다 (13장)
+type: dagster.PythonScriptComponent
+attributes:
+  execution:
+    path: load.py
+  assets:
+    - key: ch15_script_table
+      group_name: ch15
+      deps: [ch15_shell_count]
+  checks:
+    - name: ch15_script_table_rows
+      asset: ch15_script_table

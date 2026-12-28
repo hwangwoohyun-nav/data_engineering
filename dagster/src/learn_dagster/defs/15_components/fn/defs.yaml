@@ -1,0 +1,13 @@
+# 내장 FunctionComponent + 템플릿 변수(template_vars.py) 와 UDF
+type: dagster.FunctionComponent
+template_vars_module: .template_vars
+attributes:
+  execution:
+    fn: .15_components.fn.fns.summarize   # "." 는 컴포넌트 폴더가 아니라 defs 루트(learn_dagster.defs) 기준
+  assets:
+    - key: "{{ table_prefix }}_fn_summary"
+      group_name: ch15
+      deps: [ch15_script_table]
+      tags: "{{ compliance_tags('internal', has_pii=true) }}"
+      metadata:
+        loaded_from: "{{ component_dir }}"

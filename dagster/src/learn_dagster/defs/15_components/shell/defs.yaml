@@ -1,0 +1,17 @@
+# 등록된 커스텀 컴포넌트의 인스턴스 두 개 (--- 로 구분). env 는 Jinja 스코프의 환경 변수.
+type: learn_dagster.components.shell_command.ShellCommand
+attributes:
+  script_path: count.sh
+  asset_specs:
+    - key: ch15_shell_count
+      group_name: ch15
+      description: "count.sh 가 센 줄 수"
+---
+type: learn_dagster.components.shell_command.ShellCommand
+attributes:
+  script_path: words.sh
+  shell: "{{ env.CH15_SHELL or 'sh' }}"
+  asset_specs:
+    - key: ch15_shell_words
+      group_name: ch15
+      deps: [ch15_shell_count]

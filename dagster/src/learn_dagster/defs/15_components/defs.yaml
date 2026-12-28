@@ -1,0 +1,11 @@
+# 폴더 자체가 DefsFolderComponent. 하위 컴포넌트가 만든 asset 전부에 후처리(post_processing) 를 건다.
+type: dagster.DefsFolderComponent
+attributes: {}
+post_processing:
+  assets:
+    - attributes:
+        tags:
+          chapter: "15"
+    - target: "key:ch15_shell_count"
+      attributes:
+        kinds: ["shell"]
