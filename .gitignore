@@ -61,6 +61,7 @@ prometheus-grafana/config/prometheus/targets/*.json
 prometheus-grafana/config/prometheus/rules/learn-*.yml
 prometheus-grafana/config/node-exporter/textfile/*.prom
 prometheus-grafana/.prom/
+prometheus-grafana/manifests/15-kubernetes/bundle-*.yaml
 
 # Prefect 주제: 로컬 서버(SQLite)/프로필/결과 저장소 (prefect/.prefect)
 .prefect/

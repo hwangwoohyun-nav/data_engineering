@@ -46,6 +46,8 @@
 - 블록 maxTime 은 배타 경계라 `maxTime == end*1000 + 1`. 시간 비교할 때 1ms 를 잊지 말 것.
 - `/api/v1/status/tsdb` 의 `labelValueCountByLabelName` 은 전체 head 기준이라 같은 레이블 이름(`id`) 을 다른 메트릭도 쓰면 합쳐 보인다.
 - `max-block-duration` 이 retention 의 10% 라서 retention 을 작게 잡으면 압축 단계가 줄고 블록이 많아진다.
+- 같은 시간 범위에 블록을 두 번 백필하면(테스트 재실행) 리로드 때 `Overlapping blocks found` 경고와 함께 수직 압축으로 한 블록이 되고 ULID 가 바뀐다 (`meta.json` 의 `compaction.sources` 에 원본 ULID 들이 남는다). 테스트는 기존 블록과 겹치지 않는 범위를 고른다.
+- `status/tsdb` 는 기본 `limit=10` 이라 `instance` 처럼 값이 적은 레이블은 Grafana/node_exporter 레이블에 밀려 목록에 없을 수 있다.
 
 ## 오해 → 실제
 - **오해**: `max-block-duration` 기본값은 `1d12h` 다.

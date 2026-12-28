@@ -44,15 +44,16 @@ def test_federate_adds_external_labels_and_needs_match(prom):
     r = requests.get(f"{PROM_URL}/federate", params={"match[]": ['up{job="prometheus"}', '{__name__=~"job:.*"}']}, timeout=10)
     assert r.status_code == 200 and r.headers["Content-Type"].startswith("text/plain")
     lines = [l for l in r.text.splitlines() if l and not l.startswith("#")]
-    ups = {l.split("}")[0]: l.split("}")[1].split() for l in lines if l.startswith("up{")}
-    own = 'up{instance="localhost:9090",job="prometheus",cluster="learn",replica="main"'   # 저장된 레이블 뒤에 external_labels 가 붙는다 (저장된 시계열엔 없다)
-    assert own in ups, ups
-    value, ts = ups[own]
+    (up_line,) = [l for l in lines if l.startswith("up{")]
+    own, rest = up_line.split("}")
+    assert own == 'up{instance="localhost:9090",job="prometheus",cluster="learn",replica="main"'   # 저장된 레이블 뒤에 external_labels 가 붙는다 (저장된 시계열엔 없다)
+    value, ts = rest.split()
     assert value == "1" and len(ts) == 13                                       # 원래 샘플의 ms 타임스탬프가 함께 나간다
-    assert prom.query('up{job="prometheus", instance="localhost:9090", cluster=""}')[0]["metric"].get("replica") is None
+    assert prom.query('up{job="prometheus"}')[0]["metric"].get("cluster") is None
     # 이미 replica 레이블이 있는 시계열(remote 에서 federate 해 온 것) 은 덮어쓰지 않는다
-    (other,) = [k for k in ups if 'replica="remote"' in k]
-    assert 'cluster="learn"' in other
+    r = requests.get(f"{PROM_URL}/federate", params={"match[]": 'prometheus_build_info{job="prometheus", replica="remote"}'}, timeout=10)
+    (other,) = [l for l in r.text.splitlines() if not l.startswith("#")]
+    assert 'cluster="learn"' in other and 'replica="remote"' in other and 'replica="main"' not in other
     # 집계 규칙(instance 없음) 은 instance="" 가 명시된다 → 받는 쪽이 honor_labels 로 빈 instance 를 지운다
     assert any(l.startswith('job:up:sum{job="prometheus",cluster="learn",instance="",replica="main"}') for l in lines)
     assert all('# TYPE' in l and 'untyped' in l for l in r.text.splitlines() if l.startswith("# TYPE"))  # 타입 정보는 사라진다
@@ -65,10 +66,12 @@ def test_federate_adds_external_labels_and_needs_match(prom):
 def test_federate_scrape_honor_labels_vs_exported(prom):
     # prometheus.yml: job=federate(honor_labels) 와 federate-nohonor 가 prometheus-remote:9090/federate?match[]=up{job="prometheus"} 를 긁는다
     t = prom.target("federate", "prometheus-remote:9090")
-    assert t["health"] == "up" and t["scrapeUrl"].startswith('http://prometheus-remote:9090/federate?match%5B%5D=up%7Bjob%3D%22prometheus%22%2C')
-    honored = prom.query('up{job="prometheus", replica="remote"}')
-    assert len(honored) == 1 and honored[0]["metric"] == {"__name__": "up", "cluster": "learn", "instance": "localhost:9090", "job": "prometheus", "replica": "remote"}
-    nohonor = prom.query('up{job="federate-nohonor", exported_job="prometheus"}')
+    assert t["health"] == "up" and t["scrapeUrl"].startswith('http://prometheus-remote:9090/federate?match%5B%5D=prometheus_build_info%7Bjob%3D%22prometheus%22%2C')
+    honored = prom.query('prometheus_build_info{job="prometheus", replica="remote"}')
+    assert len(honored) == 1 and {k: v for k, v in honored[0]["metric"].items() if k in ("__name__", "cluster", "instance", "job", "replica")} == \
+        {"__name__": "prometheus_build_info", "cluster": "learn", "instance": "localhost:9090", "job": "prometheus", "replica": "remote"}
+    assert len(prom.query('up{job="prometheus"}')) == 1                        # up 은 가져오지 않으므로 다른 장이 보는 up{job="prometheus"} 는 하나다
+    nohonor = prom.query('prometheus_build_info{job="federate-nohonor", exported_job="prometheus"}')
     assert nohonor and all(s["metric"]["exported_instance"] == "localhost:9090" and s["metric"]["instance"] == "prometheus-remote:9090" for s in nohonor)
     # 스크레이프 자체의 건강 상태는 별도 up 이다
     assert prom.value('up{job="federate", instance="prometheus-remote:9090"}') == 1

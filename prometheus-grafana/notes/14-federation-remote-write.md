@@ -11,11 +11,11 @@
 - job_name: federate
   honor_labels: true                      # 없으면 job/instance 가 exported_job/exported_instance 로 밀리고 instance 는 federate 서버 주소가 된다
   metrics_path: /federate
-  params: {"match[]": ['up{job="prometheus", replica=""}']}
+  params: {"match[]": ['prometheus_build_info{job="prometheus", replica=""}']}
   static_configs: [{targets: ["prometheus-remote:9090"]}]
 ```
-  → main 에 `up{job="prometheus", instance="localhost:9090", cluster="learn", replica="remote"}` 가 생기고, 스크레이프 자체의 건강은 `up{job="federate", instance="prometheus-remote:9090"}` 로 따로 있다. 계층 federation 은 보통 `{__name__=~"job:.*"}` 처럼 **집계 규칙만** 가져온다 (원본 전부를 federate 하면 카디널리티와 지연이 그대로 옮겨 온다).
-- **되먹임 함정**: main 은 `up` 을 remote 로 remote_write 하고, remote 의 `/federate` 는 그렇게 받은 `up{replica="main"}` 도 돌려준다. 그걸 다시 federate 하면 main 에 자기 복사본(`cluster`/`replica` 가 저장된) 이 생긴다. `match[]` 에 `replica=""` 를 넣어 remote 가 **직접 긁은 것만** 가져오게 했다.
+  → main 에 `prometheus_build_info{job="prometheus", instance="localhost:9090", cluster="learn", replica="remote"}` 가 생기고, 스크레이프 자체의 건강은 `up{job="federate", instance="prometheus-remote:9090"}` 로 따로 있다. (`up` 을 가져오면 main 의 `up{job="prometheus"}` 가 두 시계열이 되어 다른 장의 테스트가 깨졌다 — federation 은 **원본과 같은 이름 공간에 섞인다** 는 뜻이다.) 계층 federation 은 보통 `{__name__=~"job:.*"}` 처럼 **집계 규칙만** 가져온다 (원본 전부를 federate 하면 카디널리티와 지연이 그대로 옮겨 온다).
+- **되먹임 함정**: main 이 `up` 을 remote 로 remote_write 하면 remote 의 `/federate` 는 그렇게 받은 `up{replica="main"}` 도 돌려주고, 그걸 다시 federate 하면 main 에 자기 복사본(`cluster`/`replica` 가 저장된) 이 생긴다(실제로 겪었다). `match[]` 에 `replica=""` 를 넣어 remote 가 **직접 긁은 것만** 가져오게 한다.
 
 ### remote_write (보내는 쪽, main → prometheus-remote)
 ```yaml

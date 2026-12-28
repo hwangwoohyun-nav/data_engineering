@@ -26,10 +26,15 @@ def meta(block):
     return json.loads(docker_exec(C, "cat", f"/prometheus/{block}/meta.json").stdout)
 
 
-def aligned(hours_ago):
-    """2시간 블록 경계에 맞춘 시작 시각 (한 블록 안에 들어가도록)."""
+def aligned(hours_ago, span=3600):
+    """2시간 블록 경계에 맞춘 시작 시각 (한 블록 안에 들어가도록).
+    이전 실행이 남긴 블록과 범위가 겹치면 2시간씩 더 과거로 간다: 겹치는 블록은 수직 압축으로 합쳐져 ULID 가 바뀐다."""
     now = int(time.time())
-    return (now // 7200) * 7200 - hours_ago * 3600
+    ranges = [(meta(b)["minTime"], meta(b)["maxTime"]) for b in blocks()]
+    start = (now // 7200) * 7200 - hours_ago * 3600
+    while any(lo < (start + span) * 1000 and start * 1000 < hi for lo, hi in ranges):
+        start -= 7200
+    return start
 
 
 def backfill(prom, name, start, end, step=60, labels='k="x"'):
@@ -65,7 +70,9 @@ def test_data_dir_layout_and_wal(prom):
 def test_status_tsdb_and_cardinality(prom, metrics_app):
     st = prom.get("/api/v1/status/tsdb")
     assert set(st["headStats"]) >= {"numSeries", "numLabelPairs", "chunkCount", "minTime", "maxTime"}
-    assert {x["name"] for x in st["seriesCountByMetricName"]} and {x["name"] for x in st["labelValueCountByLabelName"]} >= {"__name__", "instance"}
+    assert len(st["seriesCountByMetricName"]) == 10 and "__name__" in {x["name"] for x in st["labelValueCountByLabelName"]}   # 기본 limit 10
+    st = prom.get("/api/v1/status/tsdb", limit=50)
+    assert {x["name"] for x in st["labelValueCountByLabelName"]} >= {"__name__", "instance", "job"}   # instance 는 Grafana/node_exporter 레이블에 밀려 10위 밖일 수 있다
     before = prom.value('prometheus_tsdb_head_series{job="prometheus"}')
     g = Gauge("learn_card_explode", "x", ["id"], registry=metrics_app.registry)
     for _ in range(2000):
@@ -152,12 +159,12 @@ def test_snapshot_includes_head(prom):
 
 def test_retention_deletes_old_blocks(prom):
     """retention 2d: 3일 전 블록을 넣으면 다음 리로드 때 통째로 삭제된다 (블록 단위)."""
-    now = int(time.time())
     before = prom.value('prometheus_tsdb_time_retentions_total{job="prometheus"}')
-    (blk,) = backfill(prom, "learn_old", now - 3 * 86400, now - 3 * 86400 + 600)
+    start = aligned(72)                                                         # 2h 경계에 맞춰야 블록이 하나만 생긴다
+    (blk,) = backfill(prom, "learn_old", start, start + 600)
     wait_for(lambda: blk not in blocks(), timeout=120, what="old block deleted")
     prom.wait_value('prometheus_tsdb_time_retentions_total{job="prometheus"}', lambda v: v > before, timeout=30)
-    assert prom.query("learn_old", time_=now - 3 * 86400 + 300) == []
+    assert prom.query("learn_old", time_=start + 300) == []
 
 
 def test_out_of_order_sample_is_rejected_but_scrape_succeeds(prom, metrics_app):
