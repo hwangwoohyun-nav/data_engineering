@@ -48,3 +48,4 @@
 | 07 | [Alertmanager: 라우팅, 그룹핑, 억제, 침묵](notes/07-alertmanager.md) | [test_07_alertmanager.py](tests/test_07_alertmanager.py) |
 | 08 | [TSDB: 블록, WAL, 카디널리티, 백필](notes/08-tsdb.md) | [test_08_tsdb.py](tests/test_08_tsdb.py) |
 | 09 | [Pushgateway 와 exporter](notes/09-pushgateway-exporters.md) | [test_09_pushgateway_exporters.py](tests/test_09_pushgateway_exporters.py) |
+| 10 | [Grafana 설정, 프로비저닝, 인증/권한](notes/10-grafana-setup.md) | [test_10_grafana_setup.py](tests/test_10_grafana_setup.py) |
