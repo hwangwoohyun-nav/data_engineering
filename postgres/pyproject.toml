@@ -1,0 +1,14 @@
+[project]
+name = "learn-postgres"
+version = "0.0.0"
+description = "PostgreSQL 내부 구조 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+dependencies = [
+    "psycopg[binary]==3.3.11",
+    "psycopg-pool==3.3.4",
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

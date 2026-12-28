@@ -1,0 +1,68 @@
+# PostgreSQL 19.0 학습용 클러스터 (primary 1 + 물리 standby 1 + 논리 복제 구독자 1).
+#   cp .env.example .env
+#   docker compose up -d --wait            # 세 노드 전부 (standby 는 primary 의 pg_basebackup 으로 자기 데이터를 만든다)
+#   docker compose down -v                 # 내리기 + 데이터 삭제
+# 호스트 포트는 이 머신의 다른 주제(trino 15432, hive/presto 15434) 와 겹치지 않게 1544x 로 둔다.
+#   primary     127.0.0.1:15440 → 5432   (00~10, 13~15장)
+#   standby     127.0.0.1:15441 → 5432   (11장 스트리밍 복제, hot standby 읽기 전용)
+#   subscriber  127.0.0.1:15442 → 5432   (12장 논리 복제 구독자, 양방향 실험용으로 wal_level=logical)
+x-pg: &pg
+  image: postgres:19.0
+  environment: &pg-env
+    POSTGRES_PASSWORD: ${LEARN_PG_PASSWORD:?.env 에 LEARN_PG_PASSWORD 가 필요하다 (.env.example 참고)}
+    LEARN_PG_REPL_PASSWORD: ${LEARN_PG_REPL_PASSWORD:?.env 에 LEARN_PG_REPL_PASSWORD 가 필요하다}
+    TZ: Asia/Seoul
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U postgres"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+    start_period: 5s
+  shm_size: 256mb
+
+services:
+  postgres:
+    <<: *pg
+    container_name: learn-postgres
+    hostname: postgres
+    ports:
+      - "127.0.0.1:15440:5432"
+    command: ["postgres", "-c", "config_file=/etc/postgresql/learn.conf"]
+    volumes:
+      - ./config/primary.conf:/etc/postgresql/learn.conf:ro
+      - ./scripts/initdb:/docker-entrypoint-initdb.d:ro   # 복제 역할·pg_hba·확장 (첫 initdb 때만 실행)
+      - pg-data:/var/lib/postgresql
+      - pg-archive:/archive                                 # 14장 PITR 용 WAL 아카이브 (archive_command)
+
+  postgres-standby:
+    <<: *pg
+    container_name: learn-postgres-standby
+    hostname: postgres-standby
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:15441:5432"
+    entrypoint: ["/scripts/standby-entrypoint.sh"]        # 데이터가 없으면 pg_basebackup -R 로 primary 를 복제한 뒤 기동
+    command: ["postgres", "-c", "config_file=/etc/postgresql/learn.conf"]
+    volumes:
+      - ./config/standby.conf:/etc/postgresql/learn.conf:ro
+      - ./scripts/standby-entrypoint.sh:/scripts/standby-entrypoint.sh:ro
+      - pg-standby-data:/var/lib/postgresql
+
+  postgres-sub:
+    <<: *pg
+    container_name: learn-postgres-sub
+    hostname: postgres-sub
+    ports:
+      - "127.0.0.1:15442:5432"
+    command: ["postgres", "-c", "config_file=/etc/postgresql/learn.conf"]
+    volumes:
+      - ./config/subscriber.conf:/etc/postgresql/learn.conf:ro
+      - ./scripts/initdb:/docker-entrypoint-initdb.d:ro
+      - pg-sub-data:/var/lib/postgresql
+
+volumes:
+  pg-data:
+  pg-archive:
+  pg-standby-data:
+  pg-sub-data:

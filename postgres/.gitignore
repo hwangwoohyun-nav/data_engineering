@@ -1,0 +1,2 @@
+# PostgreSQL 로컬 산출물 (pg_dump 파일, 아카이브 복사본 등)
+.postgres/
