@@ -18,7 +18,7 @@
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
 | 00 | [환경: 소스 빌드와 단일 노드](notes/00-setup.md) | 커뮤니티 에디션 종료 상황(아카이브·이미지 삭제·410), Makefile 과 같은 플래그로 소스 빌드, `minio server` 기동/루트 계정/`.minio.sys`, 헬스 엔드포인트(live/ready/cluster 와 quorum 헤더), `mc alias`/`mc admin info`, minio-py 와 boto3 연결(path-style, region, 서명 오류 종류), 콘솔 | "S3 호환" 은 정확히 무엇이 같은가? | ✅ |
-| 01 | [객체 모델과 디스크 레이아웃](notes/01-object-model.md) | 버킷/키/플랫 네임스페이스, prefix·delimiter 로 "폴더" 흉내(CommonPrefixes), 버킷 이름 규칙, 객체 = 데이터+메타데이터(Content-Type/`x-amz-meta-*`/태그), ETag=MD5, 덮어쓰기 원자성, `<bucket>/<key>/xl.meta`(xl-meta 로 디코딩), 작은 객체 인라인 vs `part.1`, 0 바이트 "폴더" 객체 | 폴더는 존재하나? ETag 는 항상 MD5 인가? | |
+| 01 | [객체 모델과 디스크 레이아웃](notes/01-object-model.md) | 버킷/키/플랫 네임스페이스, prefix·delimiter 로 "폴더" 흉내(CommonPrefixes), 버킷 이름 규칙, 객체 = 데이터+메타데이터(Content-Type/`x-amz-meta-*`/태그), ETag=MD5, 덮어쓰기 원자성, `<bucket>/<key>/xl.meta`(xl-meta 로 디코딩), 작은 객체 인라인 vs `part.1`, 0 바이트 "폴더" 객체 | 폴더는 존재하나? ETag 는 항상 MD5 인가? | ✅ |
 | 02 | [업로드·다운로드 경로](notes/02-upload-download.md) | 단일 PUT vs multipart(5MiB 최소 파트, ETag `-N`, 파트 목록/abort, 미완료 업로드 목록), SDK 의 자동 분할(part_size), 범위 GET(206), 조건부 GET(If-Match/If-None-Match → 304/412) 과 조건부 PUT(If-None-Match: * → 412), 체크섬(CRC32C/SHA256), presigned URL(GET/PUT, 만료 뒤 403), POST policy 업로드 | multipart 로 올린 객체의 ETag 는 왜 다른가? | |
 | 03 | [복사·삭제·일괄 작업과 mc](notes/03-copy-delete-mc.md) | CopyObject(서버 측, 메타데이터 COPY/REPLACE, 5GiB 넘으면 compose), DeleteObjects(최대 1000, Quiet), 없는 키 삭제도 204, 목록 페이지네이션(MaxKeys/ContinuationToken/StartAfter, 사전순), `mc cp/mirror/rm --recursive`, `mc find/du/stat/tree`, `mc` 의 멱등 재실행 | 없는 객체를 지우면 404 인가? | |
 | 04 | [버전 관리](notes/04-versioning.md) | 버저닝 Enabled/Suspended, VersionId, delete marker(DELETE 는 지우지 않는다), 특정 버전 GET/DELETE(영구 삭제), null 버전, `list_object_versions`(IsLatest), 접두어 제외(ExcludedPrefixes, MinIO 확장), 디스크의 버전 저장(xl.meta 안 Versions), 용량 | 버저닝 버킷에서 DELETE 하면 데이터가 사라지나? | |
@@ -39,3 +39,4 @@
 | # | 노트 | 테스트 |
 |---|------|--------|
 | 00 | [환경: 소스 빌드와 단일 노드](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
+| 01 | [객체 모델과 디스크 레이아웃](notes/01-object-model.md) | [test_01_object_model.py](tests/test_01_object_model.py) |

@@ -119,10 +119,15 @@ def purge_bucket(name, client=None, port=PORT):
     except Exception:  # noqa: BLE001
         pass
     paginator = c.get_paginator("list_object_versions")
-    for page in paginator.paginate(Bucket=name):
-        objs = [{"Key": v["Key"], "VersionId": v["VersionId"]} for v in page.get("Versions", []) + page.get("DeleteMarkers", [])]
-        for i in range(0, len(objs), 1000):
-            c.delete_objects(Bucket=name, Delete={"Objects": objs[i:i + 1000], "Quiet": True}, BypassGovernanceRetention=True)
+    for _round in range(10):     # 객체 "a" 가 "a/..." 를 목록에서 가리므로(01장) 비어 보일 때까지 반복한다
+        deleted = 0
+        for page in paginator.paginate(Bucket=name):
+            objs = [{"Key": v["Key"], "VersionId": v["VersionId"]} for v in page.get("Versions", []) + page.get("DeleteMarkers", [])]
+            for i in range(0, len(objs), 1000):
+                c.delete_objects(Bucket=name, Delete={"Objects": objs[i:i + 1000], "Quiet": True}, BypassGovernanceRetention=True)
+            deleted += len(objs)
+        if deleted == 0:
+            break
     c.delete_bucket(Bucket=name)
 
 
