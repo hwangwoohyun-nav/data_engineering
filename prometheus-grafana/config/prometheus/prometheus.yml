@@ -86,6 +86,16 @@ scrape_configs:
       - files: ["/etc/prometheus/targets/limit-*.json"]
         refresh_interval: 1s
 
+  # 05장: 고전 히스토그램을 스크레이프 시점에 네이티브 히스토그램(NHCB, custom buckets) 으로 바꿔 저장. targets/nhcb-*.json
+  - job_name: learn-nhcb
+    scrape_interval: 1s
+    scrape_timeout: 1s
+    scrape_native_histograms: true
+    convert_classic_histograms_to_nhcb: true
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/nhcb-*.json"]
+        refresh_interval: 1s
+
   - job_name: pushgateway
     honor_labels: true           # 푸시한 job/instance 레이블을 보존한다 (09장)
     static_configs:
