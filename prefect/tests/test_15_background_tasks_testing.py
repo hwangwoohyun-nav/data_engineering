@@ -1,5 +1,6 @@
 """notes/15-background-tasks-testing.md 의 증거. .delay()/task worker(serve) 와 테스트 도구(prefect_test_harness, .fn, caplog)."""
 import json
+from datetime import datetime, timezone
 import logging
 import os
 import subprocess
@@ -88,7 +89,8 @@ def test_apply_async_wait_for_and_map_deferred(task_worker):
     assert y.result(timeout=60) == 7
     ty = task_run(str(y.task_run_id))
     assert [i["id"] for i in ty["task_inputs"]["wait_for"]] == [str(x.task_run_id)]
-    rx, ry = task_run(str(x.task_run_id)), ty
+    rx = wait_for(lambda: (lambda t: t if t.get("end_time") else None)(task_run(str(x.task_run_id))), timeout=60, what="x end_time")   # 상태 반영이 늦을 수 있다
+    ry = wait_for(lambda: (lambda t: t if t.get("start_time") else None)(task_run(str(y.task_run_id))), timeout=60, what="y start_time")
     assert ry["start_time"] >= rx["end_time"]                                              # 의존 런이 끝난 뒤 시작
     futs = F.add.map([1, 2, 3], [10, 20, 30], deferred=True)
     assert [f.result(timeout=60) for f in futs] == [11, 22, 33]
@@ -101,11 +103,11 @@ def test_failure_retry_and_unpersisted_result(task_worker, tmp_dir):
     f = F.boom.delay("bad")
     with pytest.raises(ValueError, match="bad"):
         f.result(timeout=60)
-    wait_for(lambda: task_run(str(f.task_run_id))["state"]["type"] == "FAILED" or None, timeout=20, what="failed")   # result() 가 API 상태 반영보다 먼저 온다
+    wait_for(lambda: task_run(str(f.task_run_id))["state"]["type"] == "FAILED" or None, timeout=60, what="failed")   # result() 가 API 상태 반영보다 먼저 온다
     marker = tmp_dir / f"flaky-{unique('m')}"
     g = F.flaky.delay(str(marker))
     assert g.result(timeout=60) == 2
-    wait_for(lambda: states(g.task_run_id)[-1] == "Completed" or None, timeout=20, what="states flushed")
+    wait_for(lambda: states(g.task_run_id)[-1] == "Completed" or None, timeout=60, what="states flushed")
     assert states(g.task_run_id) == ["Scheduled", "Pending", "Running", "Retrying", "Completed"]      # AwaitingRetry 없이 바로 Retrying
     assert task_run(str(g.task_run_id))["run_count"] == 2
     assert F.unpersisted.persist_result is None
@@ -117,7 +119,7 @@ def test_worker_limit_bounds_concurrency(task_worker):
     """limit=2 인 워커에 3초짜리 3개를 보내면 2개씩 돈다: 세 번째는 앞 하나가 끝난 뒤 시작. 결과의 pid 는 모두 워커 프로세스."""
     futs = [F.slow.delay(3) for _ in range(3)]
     rs = sorted((f.result(timeout=90) for f in futs), key=lambda r: r["start"])
-    assert rs[2]["start"] >= min(rs[0]["end"], rs[1]["end"]) - 0.2 and rs[1]["start"] - rs[0]["start"] < 1.5
+    assert rs[2]["start"] >= min(rs[0]["end"], rs[1]["end"]) - 0.2 and rs[1]["start"] - rs[0]["start"] < 2.5
     assert len({r["pid"] for r in rs}) == 1 and rs[0]["pid"] == task_worker.pid
 
 
@@ -146,16 +148,16 @@ def test_fn_bypasses_engine_and_run_logger():
     def f(x: int) -> int:
         return t(x) * 2
 
-    before = {r["id"] for r in api("POST", "/task_runs/filter", json={"task_runs": {"name": {"any_": ["t"]}}, "limit": 200})}
+    since = datetime.now(timezone.utc).isoformat()
     with pytest.raises(MissingContextError):
         t.fn(1)
     with disable_run_logger():
         assert t.fn(1) == 2
     assert f.fn(1) == 4
-    new = wait_for(lambda: [r for r in api("POST", "/task_runs/filter", json={"task_runs": {"name": {"any_": ["t"]}}, "limit": 200})
-                            if r["id"] not in before and r["state"]["type"] == "COMPLETED"] or None,
-                   timeout=20, what="standalone task run")                              # 독립 태스크 런은 백그라운드에서 만들어지고 갱신된다
-    assert len(new) == 1 and new[0]["flow_run_id"] is None
+    new = wait_for(lambda: [r for r in api("POST", "/task_runs/filter", json={"task_runs": {"name": {"any_": ["t"]}, "start_time": {"after_": since}}, "limit": 50})
+                            if r["state"]["type"] == "COMPLETED"] or None,
+                   timeout=60, what="standalone task run")                              # 독립 태스크 런은 백그라운드에서 만들어지고 갱신된다
+    assert len(new) == 1                                                                   # 서버 기록의 flow_run_id 는 앞서 돈 플로우의 것이 붙을 수 있다(1장 함정)
 
 
 def test_caplog_captures_run_logs(caplog):

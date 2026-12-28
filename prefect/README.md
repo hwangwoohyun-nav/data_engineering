@@ -6,7 +6,9 @@
 - 설치/실행: `uv sync && uv run pytest`
 - 서버: 테스트가 `tests/conftest.py` 에서 로컬 Prefect 서버(`prefect server start`, `http://127.0.0.1:14200`, SQLite) 를 세션 동안 띄우고 끝나면 내린다. 모든 로컬 상태는 `.prefect/`(gitignore, `PREFECT_HOME`) 아래에 둔다. `~/.prefect` 를 건드리지 않는다.
   - 이미 14200 에 서버가 있으면 그것을 쓴다. UI 로 보고 싶을 때: `scripts/server.sh up` → http://127.0.0.1:14200 (내리기 `scripts/server.sh down`). 다른 서버는 `LEARN_PREFECT_API_URL` 로 지정한다 (실제 운영 서버에 절대 돌리지 않는다).
-  - 14장(Docker/Kubernetes 워커) 은 컨테이너가 호스트의 서버에 붙어야 하므로 docker 브리지 IP(`172.17.0.1`) 에 바인딩한 별도 서버를 그 장에서 띄운다. docker / kind `kind-learn` 이 없으면 그 장만 skip.
+  - 14장(Docker/Kubernetes 워커): Docker 컨테이너는 `network_mode: host` 로 이 서버에 붙고, Kubernetes 파드는 kind `kind-learn` 안에 띄운 Prefect 서버(`manifests/14-docker-kubernetes/prefect-server.yaml`, 호스트에선 `kubectl port-forward` 14201) 에 붙는다. 이미지는 `flow.deploy(image=…)` 가 `.dockerignore` 기준으로 굽고 `kind load` 로 올린다. docker 가 없으면 그 장 전체, kind 가 없으면 k8s 부분만 skip.
+  - 15장 태스크 워커는 `flows/15_background_tasks.py` 를 subprocess 로 띄운다. 16장은 `dbt_project/`(DuckDB, profiles.yml 포함) 를 prefect-dbt 로 돌린다.
+- 상태: 00~16 노트+테스트 완료 (2026-12-29)
 - 공식 문서: https://docs.prefect.io/v3/ (API 레퍼런스 https://reference.prefect.io/)
 
 ## 노트
@@ -27,6 +29,6 @@
 | 11 | [Blocks, Variables, Secrets](notes/11-blocks-variables.md) | [flows/11_blocks_variables.py](flows/11_blocks_variables.py) | [test_11_blocks_variables.py](tests/test_11_blocks_variables.py) |
 | 12 | [이벤트와 자동화(Automation), 배포 트리거](notes/12-events-automations.md) | [flows/12_events_automations.py](flows/12_events_automations.py) | [test_12_events_automations.py](tests/test_12_events_automations.py) |
 | 13 | [Assets: materialize, 의존성, 메타데이터, 리니지](notes/13-assets.md) | [flows/13_assets.py](flows/13_assets.py) | [test_13_assets.py](tests/test_13_assets.py) |
-| 14 | [Docker / Kubernetes 워커](notes/14-docker-kubernetes.md) | [flows/14_docker_kubernetes.py](flows/14_docker_kubernetes.py) | [test_14_docker_kubernetes.py](tests/test_14_docker_kubernetes.py) (docker / kind 없으면 skip) |
-| 15 | [백그라운드 태스크, 취소, 테스트 전략](notes/15-background-tasks-testing.md) | [flows/15_background_tasks_testing.py](flows/15_background_tasks_testing.py) | [test_15_background_tasks_testing.py](tests/test_15_background_tasks_testing.py) |
-| 16 | [통합: prefect-dbt, Airflow 와 비교](notes/16-dbt-airflow.md) | [flows/16_dbt_airflow.py](flows/16_dbt_airflow.py) | [test_16_dbt_airflow.py](tests/test_16_dbt_airflow.py) |
+| 14 | [Docker / Kubernetes 워커](notes/14-docker-kubernetes.md) | [flows/14_docker_kubernetes.py](flows/14_docker_kubernetes.py), [manifests/14-docker-kubernetes/](manifests/14-docker-kubernetes/) | [test_14_docker_kubernetes.py](tests/test_14_docker_kubernetes.py) (docker / kind 없으면 skip) |
+| 15 | [백그라운드 태스크(delay/serve), 테스트 도구](notes/15-background-tasks-testing.md) | [flows/15_background_tasks.py](flows/15_background_tasks.py) | [test_15_background_tasks_testing.py](tests/test_15_background_tasks_testing.py) |
+| 16 | [통합: prefect-dbt, Airflow 와 비교](notes/16-dbt-airflow.md) | [flows/16_dbt_airflow.py](flows/16_dbt_airflow.py), [dbt_project/](dbt_project/) | [test_16_dbt_airflow.py](tests/test_16_dbt_airflow.py) |

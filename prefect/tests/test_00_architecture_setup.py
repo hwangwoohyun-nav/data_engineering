@@ -118,7 +118,7 @@ def test_flow_run_is_recorded_on_the_server():
     f = api("GET", f"/flows/{fr['flow_id']}")
     assert f["name"] == "learn-hello-flow"
     assert fr["deployment_id"] is None and fr["work_pool_name"] is None        # 배포 없이 직접 호출한 런
-    assert fr["name"] in prefect_cli("flow-run", "ls", "--limit", "5").stdout
+    assert fr["name"] in prefect_cli("flow-run", "ls", "--flow-name", "learn-hello-flow", "--state-type", "COMPLETED", "--limit", "5").stdout   # 서버를 재사용하면 다른 장의 예약 런이 앞에 올 수 있어 걸러 본다
 
 
 def test_sqlite_database_layout():

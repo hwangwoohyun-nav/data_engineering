@@ -33,6 +33,7 @@ future 를 다른 태스크/서브플로우 인자로 주면 **값으로 해석*
 - 지원 함수: 동기/비동기, 인스턴스/클래스/정적 메서드, 제너레이터.
 
 ## 헷갈렸던 점 / 함정
+- **독립 태스크 런(플로우 밖 호출) 의 서버 기록에 엉뚱한 flow_run_id 가 붙는다(3.9.9)**: 클라이언트 쪽 `state.state_details.flow_run_id` 는 None 이지만, 같은 프로세스에서 앞서 플로우가 한 번이라도 돌았으면 태스크 런 이벤트의 related 에 그 flow-run 이 캐시로 붙고(12장 참고) 서버의 TaskRunRecorder 가 거기서 flow_run_id 를 채운다. "플로우 없는 런" 을 서버 기록으로 판정하지 말 것.
 - **task run 기록은 최종 일관성**이다. 클라이언트가 이벤트로 보내고 서버의 `TaskRunRecorder` 가 적으므로 플로우가 끝난 직후 `/task_runs/filter` 가 비어 있을 수 있다. 테스트 헬퍼 `task_runs(id, n=…)`/`task_run(id)` 는 보일 때까지 기다린다. flow run 은 동기 API 호출이라 바로 보인다.
 - 태스크를 **직접 호출**해 받은 값(평범한 int) 을 다음 태스크에 넘기면 `task_inputs` 가 비어 lineage 가 없다. UI 의 태스크 그래프 의존선을 원하면 `.submit()` 의 future 를 넘기거나 `wait_for=` 를 쓴다.
 - 서브플로우에 future 를 넘기면 실행엔 값이 들어가지만 서버에 기록된 자식 런의 `parameters` 는 `{"x": "<PrefectConcurrentFuture>"}` 처럼 해석 전 표현이다.

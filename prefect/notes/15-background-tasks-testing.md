@@ -15,7 +15,7 @@
 
 ### 테스트 도구
 - **`prefect_test_harness(server_startup_timeout=30)`**: 임시 디렉터리 SQLite + 서브프로세스 API 서버를 **임의의 빈 포트** 에 띄우고 `PREFECT_API_URL` 을 덮는다. 안에서 돈 런은 임시 서버에만 있고 나가면 설정이 복원된다(세션 픽스처로 쓰면 테스트 전체가 격리된 서버를 쓴다). 문서의 "8000~9000 포트" 는 현재 동작과 다르다.
-- **`.fn()`**: 태스크/플로우의 원래 함수를 엔진 없이 부른다(런 없음). `get_run_logger()` 는 `MissingContextError` → `with disable_run_logger():`. 단 `flow.fn()` 안에서 부른 태스크는 평소대로 엔진을 거쳐 **플로우 없는 독립 태스크 런** 이 생긴다(백그라운드에서 만들어지니 바로 조회하면 Pending 일 수 있다).
+- **`.fn()`**: 태스크/플로우의 원래 함수를 엔진 없이 부른다(런 없음). `get_run_logger()` 는 `MissingContextError` → `with disable_run_logger():`. 단 `flow.fn()` 안에서 부른 태스크는 평소대로 엔진을 거쳐 **플로우 없는 독립 태스크 런** 이 생긴다(백그라운드에서 만들어지니 바로 조회하면 Pending 일 수 있고, 서버 기록의 flow_run_id 엔 앞서 돈 플로우가 붙을 수 있다 — 1장 함정).
 - **`caplog`**: `prefect.flow_runs`/`prefect.task_runs` 로거가 root 로 전파되므로 pytest `caplog.at_level(INFO)` 로 잡힌다.
 - `prefect.testing.utilities`: `get_most_recent_flow_run(flow_name=)`(async), `assert_uses_result_storage(state, storage)`(async, client 주입), `assert_uses_result_serializer(state, serializer, client)`(async, client 직접 전달), `assert_blocks_equal`, `exceptions_equal`.
 

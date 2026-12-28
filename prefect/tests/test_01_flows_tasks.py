@@ -7,7 +7,7 @@ import pytest
 from prefect import flow, task
 from prefect.exceptions import ParameterTypeError
 from prefect.futures import PrefectFuture, PrefectFutureList
-from conftest import api, flow_run, flow_run_states, load_flows, task_run, task_runs
+from conftest import api, flow_run, flow_run_states, load_flows, task_run, task_runs, wait_for
 
 F = load_flows("01_flows_tasks")
 
@@ -105,8 +105,9 @@ def test_task_outside_flow_and_task_calling_task():
     """Prefect 3 에서는 태스크를 플로우 밖에서 불러도 되고(flow_run_id 없는 task run), 태스크가 태스크를 불러도 된다."""
     state = F.add(1, 2, return_state=True)
     assert state.result() == 3
-    tr = task_run(state.state_details.task_run_id)                        # 비동기 기록이라 기다린다
-    assert tr["flow_run_id"] is None and tr["state"]["type"] == "COMPLETED"
+    assert state.state_details.flow_run_id is None                        # 클라이언트 쪽엔 flow run 이 없다
+    tr = wait_for(lambda: (lambda t: t if (t.get("state") or {}).get("type") == "COMPLETED" else None)(task_run(state.state_details.task_run_id, timeout=60)), timeout=90, what="standalone completed")   # 기록 직후엔 state 가 None 일 수 있다
+    assert tr["flow_run_id"] is None or api("GET", f"/flow_runs/{tr['flow_run_id']}")["flow_id"] != tr.get("flow_id")   # 함정: 같은 프로세스에서 앞서 플로우가 돌았으면 서버 기록엔 그 런 id 가 붙는다 (이벤트 related 캐시)
 
     state = F.learn_nested_tasks_flow(return_state=True)
     assert state.result() == 3

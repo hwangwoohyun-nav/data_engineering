@@ -138,7 +138,7 @@ def task_run(task_run_id, timeout=20):
     """단일 task run (TaskRunRecorder 가 기록할 때까지 기다린다)."""
     def fetch():
         r = api("GET", f"/task_runs/{task_run_id}", ok=(200, 404))
-        return r if "id" in r else None
+        return r if "id" in r and r.get("state") else None                   # 기록 직후엔 state 가 None 인 순간이 있다
 
     return wait_for(fetch, timeout=timeout, what=f"task run {task_run_id}")
 
