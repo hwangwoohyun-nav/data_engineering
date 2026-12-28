@@ -229,6 +229,18 @@ def admin(*args, **kw):
     return mc("admin", *args, **kw)
 
 
+def container_file(path, content, container=CONTAINER):
+    """컨테이너 안에 파일을 쓴다 (mc 가 읽을 정책 JSON 등)."""
+    docker("exec", "-i", container, "sh", "-c", f"cat > {path}", input=content if isinstance(content, str) else json.dumps(content))
+    return path
+
+
+def policy_create(name, document, container=CONTAINER):
+    """IAM 정책을 만든다. document 는 dict."""
+    container_file(f"/tmp/{name}.json", document, container=container)
+    return admin("policy", "create", "local", name, f"/tmp/{name}.json", container=container)
+
+
 def config_get(subsystem, container=CONTAINER, target=""):
     """`mc admin config get <subsystem>[:target]` 를 {key: value} 로 돌려준다."""
     r = admin("config", "get", "local", f"{subsystem}:{target}" if target else subsystem, container=container)
