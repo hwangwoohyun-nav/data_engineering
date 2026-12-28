@@ -112,8 +112,34 @@ def flow_run(flow_run_id):
     return api("GET", f"/flow_runs/{flow_run_id}")
 
 
-def task_runs(flow_run_id):
-    return api("POST", "/task_runs/filter", json={"flow_runs": {"id": {"any_": [str(flow_run_id)]}}, "sort": "EXPECTED_START_TIME_ASC"})
+def task_runs(flow_run_id, n=None, timeout=20):
+    """flow run 의 task run 목록 (expected_start_time 순). task run 은 클라이언트가 이벤트로 보내고 서버의 TaskRunRecorder 가
+    비동기로 기록하므로(최종 일관성) n 을 주면 그 수가 전부 종료 상태로 보일 때까지 기다린다."""
+    def fetch():
+        return api("POST", "/task_runs/filter", json={"flow_runs": {"id": {"any_": [str(flow_run_id)]}}, "sort": "EXPECTED_START_TIME_ASC"})
+
+    if n is None:
+        return fetch()
+
+    def settled():
+        r = fetch()
+        done = [t for t in r if t["state"] and t["state"]["type"] not in ("PENDING", "RUNNING")]
+        return r if len(done) >= n else None
+
+    return wait_for(settled, timeout=timeout, what=f"{n} task runs of {flow_run_id}")
+
+
+def task_run(task_run_id, timeout=20):
+    """단일 task run (TaskRunRecorder 가 기록할 때까지 기다린다)."""
+    def fetch():
+        r = api("GET", f"/task_runs/{task_run_id}", ok=(200, 404))
+        return r if "id" in r else None
+
+    return wait_for(fetch, timeout=timeout, what=f"task run {task_run_id}")
+
+
+def flow_run_states(flow_run_id):
+    return [s["type"] for s in api("GET", f"/flow_run_states/?flow_run_id={flow_run_id}")]
 
 
 def prefect_cli(*args, env=None, check=True, timeout=180, cwd=ROOT, input=None):
@@ -158,3 +184,17 @@ def tmp_dir(tmp_path_factory):
     d = tmp_path_factory.mktemp("learn")
     yield d
     shutil.rmtree(d, ignore_errors=True)
+
+
+def load_flows(stem):
+    """flows/<stem>.py 를 모듈로 import 한다 (이름이 숫자로 시작하므로 importlib). 같은 stem 은 한 번만 로드한다."""
+    import importlib.util
+
+    name = f"flows_{stem}"
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, FLOWS / f"{stem}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
