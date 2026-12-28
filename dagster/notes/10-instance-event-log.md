@@ -32,6 +32,7 @@
 | 버전 추적 없음 | code_version/data_version 태그와 stale 판정 |
 
 ## 헷갈렸던 점 / 함정
+- `local_artifact_storage.base_dir` 를 옮겨도 컴퓨트 로그는 따라오지 않는다. `compute_logs` 를 따로 주지 않으면 `DAGSTER_HOME/storage/<run>/compute_logs` 에 쓰여 레포 안 `instance/` 폴더에 로그가 쌓였다 (`instance/dagster.yaml` 의 `compute_logs.config.base_dir`).
 - `local_temp(dir)` 의 dir 은 미리 존재해야 한다(`base_dir should be a directory`).
 - `CachingStaleStatusResolver` 는 1.13 에서 `loading_context` 가 필수다(`LoadingContextForTest(instance)`). stale cause 의 `key` 는 `AssetKeyPartitionKey` 라 `.asset_key` 로 본다. 비공개 API.
 - 모듈 스코프 인스턴스는 앞 테스트의 materialization 을 물려받으므로 stale 판정 테스트는 새 인스턴스에서 한다.

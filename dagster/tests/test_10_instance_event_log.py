@@ -51,6 +51,7 @@ def test_dagster_home_layout_and_default_storages(tmp_path, monkeypatch):
 def test_dagster_yaml_configures_the_instance(tmp_path, monkeypatch):
     data = tmp_path / "data"
     monkeypatch.setenv("LEARN_DAGSTER_DATA", str(data))
+    monkeypatch.setenv("LEARN_DAGSTER_COMPUTE_LOGS", str(data / "storage"))                       # 컴퓨트 로그는 DAGSTER_HOME 기준이라 따로 옮긴다
     with dg.DagsterInstance.from_config(str(TOPIC / "instance")) as inst:
         assert (inst.run_coordinator._max_concurrent_runs, inst.run_coordinator._tag_concurrency_limits) == (3, [{"key": "team", "value": "data", "limit": 1}])
         assert (inst.telemetry_enabled, inst.run_monitoring_enabled, inst.run_retries_enabled, inst.run_retries_max_retries, inst.freshness_enabled) == (False, True, True, 2, False)

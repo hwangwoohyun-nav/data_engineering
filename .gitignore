@@ -69,3 +69,4 @@ prometheus-grafana/manifests/15-kubernetes/bundle-*.yaml
 # Dagster 주제: 로컬 인스턴스 저장소(dg dev 의 DAGSTER_HOME), dg 텔레메트리 id, 테스트가 만드는 DuckDB/파이프 산출물
 dagster/.dagster/
 dagster/.dg/
+dagster/instance/storage/

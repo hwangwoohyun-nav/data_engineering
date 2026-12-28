@@ -1,5 +1,5 @@
 # 10장: 학습용 인스턴스 설정 예시. DAGSTER_HOME 을 이 폴더로 두거나 DagsterInstance.from_config(이 폴더) 로 읽는다.
-# 값은 env: 로 환경 변수에서 가져올 수 있다 (테스트가 LEARN_DAGSTER_DATA 를 tmp 로 준다).
+# 값은 env: 로 환경 변수에서 가져올 수 있다 (테스트가 LEARN_DAGSTER_DATA·LEARN_DAGSTER_COMPUTE_LOGS 를 tmp 로 준다).
 storage:
   sqlite:
     base_dir:
@@ -10,6 +10,12 @@ local_artifact_storage:
   config:
     base_dir:
       env: LEARN_DAGSTER_DATA
+compute_logs:                      # 없으면 DAGSTER_HOME/storage/<run>/compute_logs 에 쓴다 (local_artifact_storage 를 옮겨도 따라오지 않는다)
+  module: dagster._core.storage.local_compute_log_manager
+  class: LocalComputeLogManager
+  config:
+    base_dir:
+      env: LEARN_DAGSTER_COMPUTE_LOGS
 run_coordinator:
   module: dagster._core.run_coordinator
   class: QueuedRunCoordinator
