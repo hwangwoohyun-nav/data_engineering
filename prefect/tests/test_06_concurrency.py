@@ -98,9 +98,10 @@ def test_global_concurrency_limit_and_rate_limit():
     missing = unique("missing")
     F.learn_global_limit(missing, 2)
     assert F.ACTIVE["max"] == 2                                                           # 없는 제한: 경고만 내고 진행
-    with pytest.raises(Exception) as e:
-        F.learn_global_limit(missing, 1, strict=True)
-    assert missing in str(e.value) or "not found" in str(e.value).lower() or "404" in str(e.value)
+    s = F.learn_global_limit(missing, 1, strict=True, return_state=True)
+    assert s.is_completed()                                                               # 플로우는 float 을 반환하므로 태스크가 실패해도 COMPLETED (02장 규칙)
+    (tr,) = task_runs(s.state_details.flow_run_id, n=1)
+    assert tr["state"]["type"] == "FAILED" and "must be created before acquiring slots" in tr["state"]["message"]
 
     rl = unique("rl")
     api("POST", "/v2/concurrency_limits/", json={"name": rl, "limit": 1, "slot_decay_per_second": 2.0})
