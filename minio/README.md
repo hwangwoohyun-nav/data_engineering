@@ -48,3 +48,4 @@
 | 07 | [IAM: 사용자·그룹·정책·서비스 계정](notes/07-iam.md) | [test_07_iam.py](tests/test_07_iam.py) |
 | 08 | [버킷 정책·STS·서버 측 암호화](notes/08-bucket-policy-sts-sse.md) | [test_08_bucket_policy_sts_sse.py](tests/test_08_bucket_policy_sts_sse.py) (SSE-C 는 `--profile tls`) |
 | 09 | [이벤트 알림](notes/09-events.md) | [test_09_events.py](tests/test_09_events.py) (webhook 수신기는 bridge 게이트웨이에 바인딩, Kafka 는 kafka 주제 브로커 없으면 skip) |
+| 10 | [Erasure Coding 과 드라이브 장애](notes/10-erasure-coding.md) | [test_10_erasure_coding.py](tests/test_10_erasure_coding.py) (`--profile ec`, 드라이브 권한 chmod) |
