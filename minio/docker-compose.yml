@@ -124,6 +124,7 @@ services:
     environment:
       RUSTFS_ACCESS_KEY: ${LEARN_RUSTFS_ACCESS_KEY:-learn}
       RUSTFS_SECRET_KEY: ${LEARN_RUSTFS_SECRET_KEY:-learn-rustfs-pw0}
+      RUSTFS_SSE_S3_MASTER_KEY: ${LEARN_RUSTFS_SSE_S3_MASTER_KEY:-bGVhcm4tbWluaW8ta21zLXNlY3JldC1rZXktMzJieXQ=}   # 15장 SSE-S3 비교용 32바이트 키(base64, 없으면 SSE-S3 거부)
     ports:
       - "127.0.0.1:19630:9000"
       - "127.0.0.1:19631:9001"

@@ -33,7 +33,7 @@
 | 13 | [운영: 설정·모니터링·감사·쿼터](notes/13-operations.md) | `mc admin config get/set`(env vs config, 재시작 필요 여부), `mc admin service restart`, 헬스 체크(`/minio/health/*`), Prometheus 메트릭(v2 cluster/bucket, v3, `mc admin prometheus generate` 토큰), `mc admin trace`, 감사 로그 webhook(요청마다 JSON), 버킷 쿼터(hard), 사용량 집계와 스캐너 | 설정을 바꾸면 바로 반영되나? | ✅ |
 | 13 | [운영: 설정·헬스·메트릭·감사·트레이스·쿼터](notes/13-operations.md) | [test_13_operations.py](tests/test_13_operations.py) (audit webhook 첫 실행 때 재시작) |
 | 14 | [데이터 엔지니어링 연계](notes/14-data-engineering.md) | pyarrow `S3FileSystem`(endpoint_override) 로 parquet 읽고 쓰기, DuckDB httpfs(`CREATE SECRET`, `url_style=path`), polars `scan_parquet` storage_options, pyiceberg(SQL 카탈로그 + MinIO 웨어하우스) 쓰기/읽기와 메타데이터 파일 레이아웃, 파티션 디렉터리와 prefix 목록, Iceberg 커밋이 쓰는 조건부 PUT | 도구마다 path-style 설정은 어디에 두나? | ✅ |
-| 15 | [RustFS 와 비교, 마이그레이션, 선택 기준](notes/15-rustfs-comparison.md) | 같은 테스트를 RustFS 1.1 에 돌려 차이 보기(버저닝/잠금/ILM/이벤트/정책/admin API/오류 코드), `mc mirror` 로 데이터 이전, S3 호환 표면 vs 운영 표면, AIStor 와 커뮤니티 종료 뒤 선택지(RustFS/Garage/SeaweedFS/Ceph RGW) | "S3 호환" 만 보면 충분한가? | |
+| 15 | [RustFS 와 비교, 마이그레이션, 선택 기준](notes/15-rustfs-comparison.md) | 같은 테스트를 RustFS 1.1 에 돌려 차이 보기(버저닝/잠금/ILM/이벤트/정책/admin API/오류 코드), `mc mirror` 로 데이터 이전, S3 호환 표면 vs 운영 표면, AIStor 와 커뮤니티 종료 뒤 선택지(RustFS/Garage/SeaweedFS/Ceph RGW) | "S3 호환" 만 보면 충분한가? | ✅ |
 
 ## 노트
 
@@ -54,3 +54,4 @@
 | 12 | [버킷 복제와 양방향 복제](notes/12-replication.md) | [test_12_replication.py](tests/test_12_replication.py) (`--profile site2`, site2 kill/start) |
 | 13 | [운영: 설정·헬스·메트릭·감사·트레이스·쿼터](notes/13-operations.md) | [test_13_operations.py](tests/test_13_operations.py) (audit webhook 첫 실행 때 재시작) |
 | 14 | [데이터 엔지니어링 연계](notes/14-data-engineering.md) | [test_14_data_engineering.py](tests/test_14_data_engineering.py) |
+| 15 | [RustFS 와 비교](notes/15-rustfs-comparison.md) | [test_15_rustfs_comparison.py](tests/test_15_rustfs_comparison.py) (`--profile rustfs`) |

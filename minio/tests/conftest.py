@@ -79,7 +79,7 @@ def minio_client(access=ROOT_USER, secret=ROOT_PASSWORD, port=PORT, host=HOST, s
 
 def boto_client(service="s3", access=ROOT_USER, secret=ROOT_PASSWORD, port=PORT, host=HOST, session_token=None, tls=False, **cfg):
     """tls=True 면 HTTPS 노드(08장) 에 자체 서명 CA 로 붙는다."""
-    config = Config(signature_version="s3v4", s3={"addressing_style": "path"}, retries={"max_attempts": 2},
+    config = Config(signature_version="s3v4", s3={"addressing_style": "path"}, retries=cfg.pop("retries", {"max_attempts": 2}),
                     connect_timeout=10, read_timeout=cfg.pop("read_timeout", 60), **cfg)
     return boto3.client(service, endpoint_url=endpoint(port, host, "https" if tls else "http"), aws_access_key_id=access,
                         aws_secret_access_key=secret, aws_session_token=session_token, region_name=REGION, config=config,
