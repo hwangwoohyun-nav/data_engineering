@@ -283,15 +283,20 @@ class PgSchema:
 
 
 @pytest.fixture(scope="module")
-def pg(connect, request):
+def pg(connect, connectors, request):
+    """connectors 에 의존해 두어 커넥터 삭제(슬롯 해제) 가 스키마/슬롯 정리보다 먼저 돌게 한다."""
     if not pg_available():
         pytest.skip(f"원천 PostgreSQL 이 {PG_HOST}:{PG_PORT} 에 없다")
     schema = unique(module_num(request))
     conn = pg_connect()
     q(conn, f"CREATE SCHEMA {schema}")
-    yield PgSchema(conn, schema)
+    s = PgSchema(conn, schema)
+    yield s
+    tag = schema.split("_", 2)[2]           # uuid 부분. 이 모듈이 만든 슬롯/publication/토픽/스키마 아티팩트는 이름에 uuid 를 품는다
+    conn = s.conn                           # 테스트가 DB 를 재시작하고 s.conn 을 갈아 끼웠을 수 있다 (11장)
+    if conn.closed or conn.broken:
+        conn = pg_connect()
     try:
-        tag = schema.split("_", 2)[2]       # uuid 부분. 이 모듈이 만든 슬롯/publication/토픽/스키마 아티팩트는 이름에 uuid 를 품는다
         _drop_slots_and_pubs(conn, tag)
         q(conn, f"DROP SCHEMA IF EXISTS {schema} CASCADE")
     finally:
@@ -345,11 +350,23 @@ def delete_artifacts(tag):
 
 
 def _drop_slots_and_pubs(conn, tag):
-    for (slot, active, pid) in q(conn, "SELECT slot_name, active, active_pid FROM pg_replication_slots WHERE slot_name LIKE %s", (f"%{tag}%",)):
-        if active and pid:
-            q(conn, "SELECT pg_terminate_backend(%s)", (pid,))
-        wait_for(lambda: not q1(conn, "SELECT active FROM pg_replication_slots WHERE slot_name = %s", (slot,)), timeout=30, what=f"slot {slot} inactive")
-        q(conn, "SELECT pg_drop_replication_slot(%s)", (slot,))
+    """tag 가 든 슬롯/publication 을 지운다. 커넥터를 지운 직후엔 태스크가 아직 걸려 있거나(재시도 대기 중이면 stop 이 느리다) 바로 재접속할 수 있어
+    active 백엔드를 끊고 drop 을 성공할 때까지 반복한다."""
+    deadline = time.monotonic() + 120
+    while True:
+        rows = q(conn, "SELECT slot_name, active, active_pid FROM pg_replication_slots WHERE slot_name LIKE %s", (f"%{tag}%",))
+        if not rows:
+            break
+        for (slot, active, pid) in rows:
+            if active and pid:
+                q(conn, "SELECT pg_terminate_backend(%s)", (pid,))
+            try:
+                q(conn, "SELECT pg_drop_replication_slot(%s)", (slot,))
+            except psycopg.Error:
+                pass
+        if time.monotonic() > deadline:
+            raise AssertionError(f"슬롯을 지우지 못했다: {rows}")
+        time.sleep(1)
     for (pub,) in q(conn, "SELECT pubname FROM pg_publication WHERE pubname LIKE %s", (f"%{tag}%",)):
         q(conn, f"DROP PUBLICATION IF EXISTS {pub}")
 
