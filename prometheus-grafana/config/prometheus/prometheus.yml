@@ -24,6 +24,9 @@ remote_write:                  # 14장: learn_* 와 up 만 두 번째 Prometheus
         regex: "learn_.*|up"
         action: keep
 
+otlp:                          # 14장: OTLP 수신(--web.enable-otlp-receiver). 리소스 속성은 기본적으로 target_info 에만 들어가고, 여기 적은 것만 메트릭 레이블로 승격된다
+  promote_resource_attributes: ["deployment.environment.name"]
+
 scrape_configs:
   - job_name: prometheus
     static_configs:
@@ -130,6 +133,21 @@ scrape_configs:
       - targets: ["grafana:3000"]
 
   - job_name: prometheus-remote
+    static_configs:
+      - targets: ["prometheus-remote:9090"]
+
+  # 14장 federation: prometheus-remote 의 /federate 에서 up{job="prometheus"} 를 가져온다. honor_labels 가 있어야 원래 job/instance 가 남는다.
+  - job_name: federate
+    honor_labels: true
+    metrics_path: /federate
+    params:
+      "match[]": ['up{job="prometheus", replica=""}']   # replica="" : remote 가 직접 긁은 것만. 안 그러면 main 이 remote_write 로 보낸 복사본을 다시 받아 오는 되먹임이 생긴다
+    static_configs:
+      - targets: ["prometheus-remote:9090"]
+  - job_name: federate-nohonor    # 비교용: honor_labels 없이 federate 하면 job/instance 가 exported_* 로 밀린다
+    metrics_path: /federate
+    params:
+      "match[]": ['up{job="prometheus", replica=""}']   # replica="" : remote 가 직접 긁은 것만. 안 그러면 main 이 remote_write 로 보낸 복사본을 다시 받아 오는 되먹임이 생긴다
     static_configs:
       - targets: ["prometheus-remote:9090"]
 
