@@ -176,3 +176,19 @@ def tx(db):
         c.rollback()
     finally:
         c.close()
+
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def compose(*args, check=True):
+    """postgres/ 디렉터리에서 docker compose 를 실행한다 (11장 standby 중지/재생성, 12장 구독자)."""
+    return subprocess.run(["docker", "compose", *args], cwd=HERE, capture_output=True, text=True, check=check)
+
+
+def recreate_standby(timeout=180):
+    """승격 등으로 못 쓰게 된 standby 를 지우고 pg_basebackup 으로 다시 만든다."""
+    compose("rm", "-sf", "postgres-standby")
+    subprocess.run(["docker", "volume", "rm", "-f", "postgres_pg-standby-data"], capture_output=True, text=True, check=True)
+    compose("up", "-d", "--wait", "postgres-standby")
+    wait_server(STANDBY_PORT, timeout=timeout)
