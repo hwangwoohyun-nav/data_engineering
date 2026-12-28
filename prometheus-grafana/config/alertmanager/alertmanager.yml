@@ -1,0 +1,39 @@
+# 학습용 Alertmanager. 모든 receiver 는 테스트가 호스트(172.17.0.1:19099) 에 띄우는 webhook 수신기로 간다 (07장).
+# 바꾸면 `curl -X POST http://127.0.0.1:19093/-/reload`.
+global:
+  resolve_timeout: 1m
+
+route:
+  receiver: default
+  group_by: [alertname, job]
+  group_wait: 2s          # 기본 30s. 첫 알림을 모으는 시간
+  group_interval: 5s      # 기본 5m. 같은 그룹에 새 알림이 생겼을 때 다시 보내기까지
+  repeat_interval: 1m     # 기본 4h. 변화가 없어도 다시 보내는 주기
+  routes:
+    - matchers: ['team="db"']
+      receiver: db-team
+      continue: true      # 매치돼도 다음 형제 라우트를 계속 본다
+    - matchers: ['severity="critical"']
+      receiver: critical
+    - matchers: ['severity="info"']
+      receiver: blackhole
+
+receivers:
+  - name: default
+    webhook_configs:
+      - url: http://host.docker.internal:19099/hook/default
+        send_resolved: true
+  - name: db-team
+    webhook_configs:
+      - url: http://host.docker.internal:19099/hook/db-team
+        send_resolved: true
+  - name: critical
+    webhook_configs:
+      - url: http://host.docker.internal:19099/hook/critical
+        send_resolved: true
+  - name: blackhole      # 설정이 없는 receiver = 버린다
+
+inhibit_rules:
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: [alertname, instance]

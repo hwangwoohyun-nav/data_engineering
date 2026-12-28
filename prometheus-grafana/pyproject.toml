@@ -1,0 +1,18 @@
+[project]
+name = "learn-prometheus-grafana"
+version = "0.0.0"
+description = "Prometheus + Grafana 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 docker-compose.yml 의 이미지 태그로 고정한다.
+dependencies = [
+    "prometheus-client==0.27.0",                     # 공식 Python 클라이언트: 메트릭 노출(/metrics), Pushgateway, 포맷 파서
+    "requests==2.34.2",                              # Prometheus/Alertmanager/Grafana HTTP API
+    "pyyaml==6.0.5",                                 # 규칙 파일/promtool 단위 테스트 YAML 생성, 설정 파일 읽기
+    "opentelemetry-sdk==1.46.2",                     # 14장 OTLP → Prometheus
+    "opentelemetry-exporter-otlp-proto-http==1.46.2",
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

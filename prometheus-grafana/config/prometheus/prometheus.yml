@@ -1,0 +1,133 @@
+# 학습용 Prometheus(main) 설정. 설정을 바꾸면 `curl -X POST http://127.0.0.1:19090/-/reload` (재시작 불필요, 플래그만 재시작).
+# 테스트는 이 파일을 고치지 않는다. 타깃은 file_sd(targets/*.json), 규칙은 rules/learn-*.yml 로 넣고 뺀다.
+global:
+  scrape_interval: 5s          # 기본 15s. 학습용으로 짧게
+  scrape_timeout: 5s
+  evaluation_interval: 5s      # 규칙 평가 주기 (06장)
+  external_labels:             # 이 서버가 내보내는 모든 시계열에 붙는 레이블 (federation/remote_write/Alertmanager 에서 보인다)
+    cluster: learn
+    replica: main
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+remote_write:                  # 14장: learn_* 와 up 만 두 번째 Prometheus 로 보낸다
+  - url: http://prometheus-remote:9090/api/v1/write
+    name: to-remote
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: "learn_.*|up"
+        action: keep
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # 테스트가 띄우는 prometheus_client 앱 (호스트). targets/app-*.json
+  - job_name: learn-app
+    scrape_interval: 1s
+    scrape_timeout: 1s
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/app-*.json"]
+        refresh_interval: 1s
+
+  # 02장 relabel 실험. targets/relabel-*.json
+  - job_name: learn-relabel
+    scrape_interval: 1s
+    scrape_timeout: 1s
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/relabel-*.json"]
+        refresh_interval: 1s
+    relabel_configs:
+      - source_labels: [drop_me]          # 타깃 레이블 drop_me="yes" 면 스크레이프 대상에서 뺀다
+        regex: "yes"
+        action: drop
+      - source_labels: [name]             # name 레이블이 있으면 instance 로 쓴다 (기본은 __address__)
+        regex: "(.+)"
+        target_label: instance
+      - action: labelmap                  # __meta_filepath → filepath (메타 레이블은 기본적으로 버려진다)
+        regex: "__meta_(filepath)"
+      - source_labels: [team, env]        # 두 레이블을 합쳐 새 레이블
+        separator: "/"
+        target_label: owner
+      - regex: "tmp_.*"                   # tmp_ 로 시작하는 레이블 제거
+        action: labeldrop
+    metric_relabel_configs:
+      - source_labels: [__name__]         # 스크레이프한 메트릭 중 learn_secret_* 는 저장하지 않는다
+        regex: "learn_secret_.*"
+        action: drop
+      - source_labels: [old]              # 레이블 이름 바꾸기 = replace + labeldrop
+        regex: "(.+)"
+        target_label: new
+      - regex: "old"
+        action: labeldrop
+
+  # 02장 honor_labels. targets/honor-*.json
+  - job_name: learn-honor
+    scrape_interval: 1s
+    scrape_timeout: 1s
+    honor_labels: true
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/honor-*.json"]
+        refresh_interval: 1s
+
+  # 02장 sample_limit. targets/limit-*.json
+  - job_name: learn-limit
+    scrape_interval: 1s
+    scrape_timeout: 1s
+    sample_limit: 5
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/limit-*.json"]
+        refresh_interval: 1s
+
+  - job_name: pushgateway
+    honor_labels: true           # 푸시한 job/instance 레이블을 보존한다 (09장)
+    static_configs:
+      - targets: ["pushgateway:9091"]
+
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  # 09장 blackbox: multi-target exporter 패턴. targets/blackbox-*.json 의 주소가 probe 대상이 되고 실제 스크레이프는 blackbox:9115 로 간다.
+  - job_name: blackbox-http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/blackbox-*.json"]
+        refresh_interval: 1s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
+
+  - job_name: grafana
+    static_configs:
+      - targets: ["grafana:3000"]
+
+  - job_name: prometheus-remote
+    static_configs:
+      - targets: ["prometheus-remote:9090"]
+
+  - job_name: prometheus-agent
+    static_configs:
+      - targets: ["prometheus-agent:9090"]
+
+  # 항상 죽어 있는 타깃: up == 0 과 TargetDown 알림 관찰용 (02/06/07장)
+  - job_name: learn-down
+    static_configs:
+      - targets: ["host.docker.internal:1"]

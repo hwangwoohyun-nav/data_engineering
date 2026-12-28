@@ -1,0 +1,182 @@
+# 학습용 Prometheus + Grafana 스택. 모두 한 compose 로 띄운다.
+#   cp .env.example .env            # Grafana admin 비밀번호
+#   docker compose up -d --wait
+#   docker compose down -v          # 내리기 + 데이터(TSDB/Grafana DB) 삭제
+# 호스트 포트는 이 머신의 다른 주제와 겹치지 않게 1xxxx 로 옮겼다 (모두 127.0.0.1 에만 바인딩).
+#   Prometheus(main)   127.0.0.1:19090 → 9090
+#   Prometheus(remote) 127.0.0.1:19095 → 9090   remote_write 수신 전용 (14장)
+#   Prometheus(agent)  127.0.0.1:19096 → 9090   --agent 모드 (14장)
+#   Alertmanager       127.0.0.1:19093 → 9093
+#   Pushgateway        127.0.0.1:19091 → 9091
+#   node_exporter      127.0.0.1:19100 → 9100
+#   blackbox_exporter  127.0.0.1:19115 → 9115
+#   Grafana            127.0.0.1:13000 → 3000
+# 컨테이너 → 호스트(테스트가 띄우는 /metrics 앱, webhook 수신기) 는 `host.docker.internal`(= docker bridge 게이트웨이 172.17.0.1) 로 간다.
+# 테스트는 그 IP 에만 바인딩한 서버를 띄우고 file_sd(targets/*.json) 로 Prometheus 에 등록한다.
+x-host: &host
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: learn-prometheus
+    hostname: prometheus
+    <<: *host
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+      - --web.enable-lifecycle              # POST /-/reload, /-/quit
+      - --web.enable-admin-api              # snapshot, delete_series, clean_tombstones (08장)
+      - --web.enable-otlp-receiver          # POST /api/v1/otlp/v1/metrics (14장)
+      - --web.enable-remote-write-receiver  # POST /api/v1/write (14장 비교용)
+      - --enable-feature=exemplar-storage   # 05장 exemplar
+      - --log.level=info
+    ports:
+      - "127.0.0.1:19090:9090"
+    volumes:
+      - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./config/prometheus/rules:/etc/prometheus/rules:ro       # 테스트가 learn-*.yml 을 넣고 /-/reload 한다
+      - ./config/prometheus/targets:/etc/prometheus/targets:ro   # file_sd. 테스트가 *.json 을 넣고 뺀다
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # remote_write 수신 전용 Prometheus (14장). 스크레이프는 자기 자신만.
+  prometheus-remote:
+    image: prom/prometheus:v3.17.0
+    container_name: learn-prometheus-remote
+    hostname: prometheus-remote
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+      - --web.enable-lifecycle
+      - --web.enable-admin-api
+      - --web.enable-remote-write-receiver
+    ports:
+      - "127.0.0.1:19095:9090"
+    volumes:
+      - ./config/prometheus/remote.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-remote-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # agent 모드 Prometheus (14장): 로컬 TSDB/쿼리 없이 스크레이프 → remote_write 만 한다.
+  prometheus-agent:
+    image: prom/prometheus:v3.17.0
+    container_name: learn-prometheus-agent
+    hostname: prometheus-agent
+    <<: *host
+    command:
+      - --agent
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.agent.path=/prometheus
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:19096:9090"
+    volumes:
+      - ./config/prometheus/agent.yml:/etc/prometheus/prometheus.yml:ro
+      - ./config/prometheus/targets:/etc/prometheus/targets:ro
+      - prometheus-agent-data:/prometheus
+    depends_on:
+      prometheus-remote:
+        condition: service_healthy
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    container_name: learn-alertmanager
+    hostname: alertmanager
+    <<: *host
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --log.level=info
+    ports:
+      - "127.0.0.1:19093:9093"
+    volumes:
+      - ./config/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9093/-/ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  pushgateway:
+    image: prom/pushgateway:v1.11.5
+    container_name: learn-pushgateway
+    hostname: pushgateway
+    ports:
+      - "127.0.0.1:19091:9091"
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: learn-node-exporter
+    hostname: node-exporter
+    command:
+      - --path.rootfs=/host
+      - --collector.textfile.directory=/textfile   # 09장 textfile collector
+    pid: host
+    ports:
+      - "127.0.0.1:19100:9100"
+    volumes:
+      - /:/host:ro,rslave
+      - ./config/node-exporter/textfile:/textfile:ro
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.30.0
+    container_name: learn-blackbox
+    hostname: blackbox
+    <<: *host
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    ports:
+      - "127.0.0.1:19115:9115"
+    volumes:
+      - ./config/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    container_name: learn-grafana
+    hostname: grafana
+    <<: *host
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${LEARN_GRAFANA_PASSWORD:?.env 에 LEARN_GRAFANA_PASSWORD 가 필요하다 (.env.example 참고)}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 1s
+      GF_UNIFIED_ALERTING_MIN_INTERVAL: 10s      # 알림 규칙 평가 간격 하한 (기본값과 같음, 명시)
+      GF_LOG_LEVEL: info
+    ports:
+      - "127.0.0.1:13000:3000"
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+
+volumes:
+  prometheus-data:
+  prometheus-remote-data:
+  prometheus-agent-data:
+  alertmanager-data:
+  grafana-data:

@@ -1,0 +1,29 @@
+# 데이터소스 프로비저닝 (10장). 파일에서 온 데이터소스는 UI/API 로 못 지운다(readOnly).
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prom-main
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 5s            # 이 데이터소스의 최소 step (scrape_interval 과 맞춘다) → $__rate_interval 계산에 쓰인다
+      httpMethod: POST
+      exemplarTraceIdDestinations:
+        - name: trace_id
+  - name: Prometheus-remote
+    uid: prom-remote
+    type: prometheus
+    access: proxy
+    url: http://prometheus-remote:9090
+    jsonData:
+      timeInterval: 5s
+  - name: Alertmanager
+    uid: am-main
+    type: alertmanager
+    access: proxy
+    url: http://alertmanager:9093
+    jsonData:
+      implementation: prometheus
+      handleGrafanaManagedAlerts: false

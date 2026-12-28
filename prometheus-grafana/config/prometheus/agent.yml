@@ -1,0 +1,15 @@
+# agent 모드 Prometheus (14장). learn-app 타깃을 긁어 prometheus-remote 로 보낸다. rule_files/alerting 은 agent 모드에서 쓸 수 없다.
+global:
+  scrape_interval: 1s
+  scrape_timeout: 1s
+  external_labels:
+    cluster: learn
+    replica: agent
+remote_write:
+  - url: http://prometheus-remote:9090/api/v1/write
+    name: agent-to-remote
+scrape_configs:
+  - job_name: learn-app
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/app-*.json"]
+        refresh_interval: 1s

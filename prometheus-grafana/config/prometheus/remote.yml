@@ -1,0 +1,10 @@
+# remote_write 수신 전용 Prometheus. 자기 자신만 스크레이프한다 (14장).
+global:
+  scrape_interval: 5s
+  external_labels:
+    cluster: learn
+    replica: remote
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

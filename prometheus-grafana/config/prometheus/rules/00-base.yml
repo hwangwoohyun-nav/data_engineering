@@ -1,0 +1,14 @@
+# 기본 규칙. 테스트는 learn-*.yml 을 이 디렉터리에 추가하고 /-/reload 한다 (gitignore).
+groups:
+  - name: learn-base
+    interval: 5s
+    rules:
+      - record: job:up:sum          # 레코딩 규칙 이름 관례 level:metric:operations
+        expr: sum by (job) (up)
+      - alert: TargetDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.job }}/{{ $labels.instance }} 가 {{ $value }} (30초 이상 스크레이프 실패)"

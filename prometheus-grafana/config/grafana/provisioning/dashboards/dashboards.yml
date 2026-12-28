@@ -1,0 +1,12 @@
+# 대시보드 프로비저닝 (10장). /var/lib/grafana/dashboards/*.json 을 폴더 "Learn" 에 올린다.
+apiVersion: 1
+providers:
+  - name: learn
+    folder: Learn
+    folderUid: learn
+    type: file
+    updateIntervalSeconds: 5
+    allowUiUpdates: false        # UI 에서 저장하면 거부된다 (파일이 원본)
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

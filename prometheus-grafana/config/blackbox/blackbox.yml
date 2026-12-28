@@ -1,0 +1,17 @@
+# blackbox_exporter 모듈 (09장). /probe?module=<이름>&target=<주소>
+modules:
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      valid_status_codes: []     # 비우면 2xx
+      follow_redirects: true
+      preferred_ip_protocol: ip4
+  http_post_2xx:
+    prober: http
+    http:
+      method: POST
+  tcp_connect:
+    prober: tcp
+  icmp:
+    prober: icmp
