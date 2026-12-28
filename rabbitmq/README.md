@@ -24,7 +24,7 @@
 | 07 | [Dead letter, TTL, 길이 제한](notes/07-dlx-ttl-limits.md) | `x-dead-letter-exchange`/routing-key, 큐 TTL vs 메시지 `expiration`, `x-death` 헤더 누적, `x-max-length`/`x-max-length-bytes` 와 `overflow`(drop-head/reject-publish), `x-expires` 로 큐 자동 삭제, TTL+DLX 로 지연 재시도 | 메시지 expiration 은 큐 머리에서만 지워지나? | ✅ |
 | 08 | [Streams](notes/08-streams.md) | `x-queue-type=stream`, AMQP 로 읽을 땐 prefetch 필수 + `x-stream-offset`(first/last/next/숫자/timestamp), 재읽기(ack 는 커서 아님), `rstream` 프로토콜 클라이언트, retention(`x-max-age`/`x-max-length-bytes` 세그먼트 단위), filtering, super stream 파티션 | 스트림의 메시지는 ack 하면 사라지나? | ✅ |
 | 09 | [우선순위, single active consumer, 순서 보장](notes/09-priority-sac.md) | `x-max-priority` 와 priority 속성, consumer priority(`x-priority`), `x-single-active-consumer` 로 순서 유지하며 failover, 한 채널 안 순서 보장과 재큐잉으로 깨지는 경우, exclusive consumer | consumer 2명이면 순서는 어떻게 되나? | ✅ |
-| 10 | [가상 호스트, 사용자, 권한, 정책](notes/10-vhosts-permissions-policies.md) | vhost 격리, 사용자/태그, configure/write/read 정규식 권한과 403 ACCESS_REFUSED, topic 권한, policy 로 큐 속성 주입(큐 arguments 와 우선순위), operator policy, 정의 export/import | 정책과 큐 argument 가 충돌하면 누가 이기나? | ⬜ |
+| 10 | [가상 호스트, 사용자, 권한, 정책](notes/10-vhosts-permissions-policies.md) | vhost 격리, 사용자/태그, configure/write/read 정규식 권한과 403 ACCESS_REFUSED, topic 권한, policy 로 큐 속성 주입(큐 arguments 와 우선순위), operator policy, 정의 export/import | 정책과 큐 argument 가 충돌하면 누가 이기나? | ✅ |
 | 11 | [클러스터와 고가용성](notes/11-clustering.md) | 3 노드 compose, `cluster_status`, quorum 큐 복제/리더 위치, 노드 kill → 리더 선출·소비 계속, classic 큐는 노드와 함께 사라짐, 클라이언트 재연결, Khepri 메타데이터, 노드 복귀 재동기화 | 리더 노드가 죽으면 소비자는 무엇을 보나? | ⬜ |
 | 12 | [운영과 모니터링](notes/12-operations.md) | 관리 API(queues/connections/channels/consumers), 메모리 high watermark 낮춰 알람 → publisher 차단(`connection.blocked`), 디스크 알람, Prometheus 메트릭, `rabbitmq-diagnostics`, 연결 강제 종료, 큐 purge, 메시지 rate | 메모리 알람이 뜨면 consumer 도 막히나? | ⬜ |
 | 13 | [AMQP 1.0 과 MQTT](notes/13-amqp1-mqtt.md) | 4.x 네이티브 AMQP 1.0 (주소 `/queues/`, `/exchanges/`), 0-9-1 과 같은 큐 공유, MQTT 플러그인(paho) 토픽 → `amq.topic` 라우팅, QoS, MQTT 구독 큐 종류 | MQTT 로 보낸 메시지를 AMQP 로 받을 수 있나? | ⬜ |
@@ -44,3 +44,4 @@
 | 07 | [Dead letter, TTL, 길이 제한](notes/07-dlx-ttl-limits.md) | [test_07_dlx_ttl_limits.py](tests/test_07_dlx_ttl_limits.py) |
 | 08 | [Streams](notes/08-streams.md) | [test_08_streams.py](tests/test_08_streams.py) |
 | 09 | [우선순위, single active consumer, 순서 보장](notes/09-priority-sac.md) | [test_09_priority_sac.py](tests/test_09_priority_sac.py) |
+| 10 | [가상 호스트, 사용자, 권한, 정책](notes/10-vhosts-permissions-policies.md) | [test_10_vhosts_permissions_policies.py](tests/test_10_vhosts_permissions_policies.py) |
