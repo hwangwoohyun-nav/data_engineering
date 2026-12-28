@@ -16,7 +16,7 @@
 
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
-| 00 | [환경: 서버, 프로토콜, system 테이블](notes/00-setup.md) | 단일 노드 컨테이너와 설정 파일 구조(config.d/users.d, `system.server_settings`), HTTP(8123) vs 네이티브 TCP(9000) 프로토콜과 두 Python 클라이언트, `FORMAT` 으로 결과 모양 바꾸기, 쿼리 파라미터, `system.databases/tables/columns`, 첫 테이블 | HTTP 와 네이티브 프로토콜은 결과가 어떻게 다르게 오나? | ⬜ |
+| 00 | [환경: 서버, 프로토콜, system 테이블](notes/00-setup.md) | 단일 노드 컨테이너와 설정 파일 구조(config.d/users.d, `system.server_settings`), HTTP(8123) vs 네이티브 TCP(9000) 프로토콜과 두 Python 클라이언트, `FORMAT` 으로 결과 모양 바꾸기, 쿼리 파라미터, `system.databases/tables/columns`, 첫 테이블 | HTTP 와 네이티브 프로토콜은 결과가 어떻게 다르게 오나? | ✅ |
 | 01 | [MergeTree: 파트와 머지](notes/01-parts-merges.md) | INSERT 한 번 = 파트 하나(`system.parts`, 파트 이름 `partition_min_max_level`), 파트 디렉터리 안의 컬럼 파일/primary.idx/marks, 백그라운드 머지와 `OPTIMIZE ... FINAL`, inactive 파트가 사라지는 시점, `system.part_log`, too many parts 오류 | INSERT 를 100번 하면 파트가 몇 개 남나? | ⬜ |
 | 02 | [정렬 키와 희소 기본 인덱스](notes/02-primary-index.md) | `ORDER BY` 가 곧 기본 키, granule(8192행) 과 mark, `EXPLAIN indexes = 1` 로 읽은 granule 수, 키 접두사 필터 vs 두 번째 열만 필터, `PRIMARY KEY` ≠ `ORDER BY`, 카디널리티 낮은 열을 앞에 두는 이유, `summary.read_rows` | ORDER BY 의 두 번째 열만으로 필터하면 인덱스를 타나? | ⬜ |
 | 03 | [파티션](notes/03-partitions.md) | `PARTITION BY` 와 파티션 프루닝(`EXPLAIN` 의 selected parts), 파티션 단위 `DROP/DETACH/ATTACH/MOVE PARTITION`, 파티션은 머지 경계(다른 파티션의 파트는 안 합쳐짐), 너무 잘게 나눈 파티션의 함정(`max_partitions_per_insert_block`), `system.parts.partition` | 파티션 키와 정렬 키는 역할이 어떻게 다른가? | ⬜ |
@@ -38,3 +38,4 @@
 ## 노트
 | # | 노트 | 테스트 |
 |---|------|--------|
+| 00 | [환경: 서버, 프로토콜, system 테이블](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
