@@ -20,7 +20,7 @@
 | 03 | [큐와 메시지 속성](notes/03-queue-properties.md) | durable/exclusive/auto-delete, 서버 명명 큐(`amq.gen-`), passive declare, 다른 속성으로 재선언 406, `delivery_mode=2` 영속 메시지와 브로커 재시작, 큐 arguments, 메시지 properties(content_type/headers/correlation_id/…) | durable 큐의 메시지는 재시작하면 남나? | ✅ |
 | 04 | [Consumer: ack, prefetch, 재전달](notes/04-consumers.md) | `basic_get` vs `basic_consume`(push), auto_ack 유실, ack/nack/reject + requeue, 채널 닫힘 → unacked 재큐잉 + `redelivered`, prefetch(QoS) 와 라운드로빈, consumer cancel, 다중 ack | ack 안 하고 연결을 끊으면 메시지는? | ✅ |
 | 05 | [Publisher confirm 과 트랜잭션](notes/05-publisher-confirms.md) | `confirm_delivery` 후 publish 가 ack 를 기다림, nack/return 조건, 배치 확인, `tx_select`/`tx_commit` 과 성능 차이, 비영속 메시지 + 재시작 = 유실, 영속 + confirm = 생존 | confirm 받은 메시지는 재시작 뒤에도 있나? | ✅ |
-| 06 | [Quorum queue](notes/06-quorum-queues.md) | `x-queue-type=quorum`(Raft 복제 로그), classic 과 차이(exclusive/transient 불가, 4.x 기본 권장), `x-delivery-limit` 과 poison message → DLX, `x-dead-letter-strategy=at-least-once`, 메모리/디스크 레이아웃, `rabbitmq-queues` | 계속 nack 되는 메시지는 어떻게 되나? | ⬜ |
+| 06 | [Quorum queue](notes/06-quorum-queues.md) | `x-queue-type=quorum`(Raft 복제 로그), classic 과 차이(exclusive/transient 불가, 4.x 기본 권장), `x-delivery-limit` 과 poison message → DLX, `x-dead-letter-strategy=at-least-once`, 메모리/디스크 레이아웃, `rabbitmq-queues` | 계속 nack 되는 메시지는 어떻게 되나? | ✅ |
 | 07 | [Dead letter, TTL, 길이 제한](notes/07-dlx-ttl-limits.md) | `x-dead-letter-exchange`/routing-key, 큐 TTL vs 메시지 `expiration`, `x-death` 헤더 누적, `x-max-length`/`x-max-length-bytes` 와 `overflow`(drop-head/reject-publish), `x-expires` 로 큐 자동 삭제, TTL+DLX 로 지연 재시도 | 메시지 expiration 은 큐 머리에서만 지워지나? | ⬜ |
 | 08 | [Streams](notes/08-streams.md) | `x-queue-type=stream`, AMQP 로 읽을 땐 prefetch 필수 + `x-stream-offset`(first/last/next/숫자/timestamp), 재읽기(ack 는 커서 아님), `rstream` 프로토콜 클라이언트, retention(`x-max-age`/`x-max-length-bytes` 세그먼트 단위), filtering, super stream 파티션 | 스트림의 메시지는 ack 하면 사라지나? | ⬜ |
 | 09 | [우선순위, single active consumer, 순서 보장](notes/09-priority-sac.md) | `x-max-priority` 와 priority 속성, consumer priority(`x-priority`), `x-single-active-consumer` 로 순서 유지하며 failover, 한 채널 안 순서 보장과 재큐잉으로 깨지는 경우, exclusive consumer | consumer 2명이면 순서는 어떻게 되나? | ⬜ |
@@ -40,3 +40,4 @@
 | 03 | [큐와 메시지 속성](notes/03-queue-properties.md) | [test_03_queue_properties.py](tests/test_03_queue_properties.py) (브로커 재시작) |
 | 04 | [Consumer: ack, prefetch, 재전달](notes/04-consumers.md) | [test_04_consumers.py](tests/test_04_consumers.py) |
 | 05 | [Publisher confirm 과 트랜잭션](notes/05-publisher-confirms.md) | [test_05_publisher_confirms.py](tests/test_05_publisher_confirms.py) (docker kill) |
+| 06 | [Quorum queue](notes/06-quorum-queues.md) | [test_06_quorum_queues.py](tests/test_06_quorum_queues.py) (브로커 재시작) |
