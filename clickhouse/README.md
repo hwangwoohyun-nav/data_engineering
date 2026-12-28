@@ -18,7 +18,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경: 서버, 프로토콜, system 테이블](notes/00-setup.md) | 단일 노드 컨테이너와 설정 파일 구조(config.d/users.d, `system.server_settings`), HTTP(8123) vs 네이티브 TCP(9000) 프로토콜과 두 Python 클라이언트, `FORMAT` 으로 결과 모양 바꾸기, 쿼리 파라미터, `system.databases/tables/columns`, 첫 테이블 | HTTP 와 네이티브 프로토콜은 결과가 어떻게 다르게 오나? | ✅ |
 | 01 | [MergeTree: 파트와 머지](notes/01-parts-merges.md) | INSERT 한 번 = 파트 하나(`system.parts`, 파트 이름 `partition_min_max_level`), 파트 디렉터리 안의 컬럼 파일/primary.idx/marks, 백그라운드 머지와 `OPTIMIZE ... FINAL`, inactive 파트가 사라지는 시점, `system.part_log`, too many parts 오류 | INSERT 를 100번 하면 파트가 몇 개 남나? | ✅ |
-| 02 | [정렬 키와 희소 기본 인덱스](notes/02-primary-index.md) | `ORDER BY` 가 곧 기본 키, granule(8192행) 과 mark, `EXPLAIN indexes = 1` 로 읽은 granule 수, 키 접두사 필터 vs 두 번째 열만 필터, `PRIMARY KEY` ≠ `ORDER BY`, 카디널리티 낮은 열을 앞에 두는 이유, `summary.read_rows` | ORDER BY 의 두 번째 열만으로 필터하면 인덱스를 타나? | ⬜ |
+| 02 | [정렬 키와 희소 기본 인덱스](notes/02-primary-index.md) | `ORDER BY` 가 곧 기본 키, granule(8192행) 과 mark, `EXPLAIN indexes = 1` 로 읽은 granule 수, 키 접두사 필터 vs 두 번째 열만 필터, `PRIMARY KEY` ≠ `ORDER BY`, 카디널리티 낮은 열을 앞에 두는 이유, `summary.read_rows` | ORDER BY 의 두 번째 열만으로 필터하면 인덱스를 타나? | ✅ |
 | 03 | [파티션](notes/03-partitions.md) | `PARTITION BY` 와 파티션 프루닝(`EXPLAIN` 의 selected parts), 파티션 단위 `DROP/DETACH/ATTACH/MOVE PARTITION`, 파티션은 머지 경계(다른 파티션의 파트는 안 합쳐짐), 너무 잘게 나눈 파티션의 함정(`max_partitions_per_insert_block`), `system.parts.partition` | 파티션 키와 정렬 키는 역할이 어떻게 다른가? | ⬜ |
 | 04 | [타입 체계: Nullable, LowCardinality, 날짜와 숫자](notes/04-types.md) | 정수/부동소수/Decimal 과 오버플로 동작, String/FixedString, Date/DateTime/DateTime64 와 타임존, Enum, UUID, `Nullable` 의 비용(.null 파일, 기본값 `0`/`''` 와 NULL 의 차이), `LowCardinality` 사전 인코딩과 압축 크기, 타입 캐스트/`toTypeName`, `system.columns` 로 열별 크기 | Nullable 열은 왜 피하라고 하나? | ⬜ |
 | 05 | [적재: 포맷, 배치, async insert, 중복 제거](notes/05-inserts.md) | 입력 포맷(CSV/TSV/JSONEachRow/Parquet/Native) 과 `INSERT ... FORMAT`, 배치 크기와 파트 수, `async_insert`(서버가 모아서 쓴다, `wait_for_async_insert`), 삽입 블록 중복 제거(`insert_deduplicate`, 비복제 테이블은 `non_replicated_deduplication_window`), `insert_deduplication_token`, `input()` 으로 변환하며 적재, `clickhouse-connect.insert`/`insert_arrow`, `system.asynchronous_inserts` | 같은 배치를 두 번 보내면 중복 행이 생기나? | ⬜ |
@@ -40,3 +40,4 @@
 |---|------|--------|
 | 00 | [환경: 서버, 프로토콜, system 테이블](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [MergeTree: 파트와 머지](notes/01-parts-merges.md) | [test_01_parts_merges.py](tests/test_01_parts_merges.py) |
+| 02 | [정렬 키와 희소 기본 인덱스](notes/02-primary-index.md) | [test_02_primary_index.py](tests/test_02_primary_index.py) |
