@@ -6,7 +6,7 @@ import os
 
 import pytest
 import requests
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, ReadTimeoutError
 
 from conftest import CLUSTER_CONTAINERS, CLUSTER_PORTS, TOPIC_DIR, admin, boto_client, config_get, docker, mc, wait_for, xl_meta
 
@@ -110,16 +110,25 @@ def test_node_failure_quorum_and_auto_heal(n1, bucket):
     wait_for(lambda: info()["backend"]["offlineDisks"] == 4, timeout=60, interval=2, what="4 드라이브 offline")
     wait_for(lambda: health()[0] == 503, timeout=60, interval=2, what="쓰기 쿼럼 상실 인지")
     assert hashlib.md5(n1.get_object(Bucket=bucket, Key="big.bin")["Body"].read()).hexdigest() == BIG_MD5
-    # kill 직후의 쓰기는 죽은 노드와의 연결 타임아웃을 기다리느라 수십 초 걸릴 수 있다 → 긴 read_timeout
-    slow = boto_client(port=CLUSTER_PORTS[0], read_timeout=180)
-    assert code(slow.put_object, Bucket=bucket, Key="w2.bin", Body=b"x") == "SlowDownWrite"
+    # 쓰기는 성공하지 않는다. 바로 SlowDownWrite 가 오기도 하지만 대개는 죽은 노드(grid 재접속 "no route to host") 를 기다리며 멈춘다
+    # (탐색에서 약 5분 뒤 서버 쪽 RequestTimeout 을 봤다). 그래서 "20초 안에 성공하지 않음" 으로 확인한다
+    quick = boto_client(port=CLUSTER_PORTS[0], read_timeout=20, retries={"max_attempts": 0})
+    try:
+        quick.put_object(Bucket=bucket, Key="w2.bin", Body=b"x")
+        outcome = "OK"
+    except ClientError as e:
+        outcome = e.response["Error"]["Code"]
+    except ReadTimeoutError:
+        outcome = "ReadTimeout"
+    assert outcome in ("SlowDownWrite", "ReadTimeout"), outcome
+    assert code(n1.head_object, Bucket=bucket, Key="w2.bin") == "404"
     assert code(n1.list_objects_v2, Bucket=bucket) == "OK"
     assert health()[0] == 503 and health("cluster/read")[0] == 200                                               # 쓰기 쿼럼 깨짐 / 읽기는 가능
     docker("start", CLUSTER_CONTAINERS[1])
     docker("start", CLUSTER_CONTAINERS[2])
     wait_for(lambda: all(s == "online" for s in servers().values()), timeout=120, interval=2, what="노드 복귀")
     assert health()[0] == 200
-    # 장애 중 쓴 w1.bin 은 복귀한 노드가 mc admin heal 없이도 채워진다 (MRF: 쓰기 때 못 쓴 샤드를 기억했다가 다시 쓴다)
-    wait_for(lambda: all(on_drives(bucket, "w1.bin").values()), timeout=60, interval=2, what="자동 heal")
+    # 장애 중 쓴 w1.bin 은 복귀한 노드가 mc admin heal 없이도 채워진다 (MRF: 쓰기 때 못 쓴 샤드를 기억했다가 다시 쓴다). 보통 수 초, 늦으면 몇 분
+    wait_for(lambda: all(on_drives(bucket, "w1.bin").values()), timeout=240, interval=3, what="자동 heal")
     healed = mc("admin", "heal", f"local/{bucket}", "--recursive", container=N1)
     assert all(e["after"]["missing"] == 0 for e in (healed if isinstance(healed, list) else [healed]) if e.get("type") == "object")
