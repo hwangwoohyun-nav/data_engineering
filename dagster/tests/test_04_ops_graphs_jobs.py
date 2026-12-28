@@ -167,7 +167,7 @@ def test_op_context_exposes_run_job_and_tags():
 def test_asset_job_is_a_selection_resolved_against_definitions():
     defs = dg.Definitions(assets=[m.ch04_a, m.ch04_b, m.ch04_c], jobs=[m.ch04_all_job, m.ch04_tail_job])
     tail = defs.resolve_job_def("ch04_tail_job")
-    assert [n.name for n in tail.graph.nodes] == ["ch04_b", "ch04_c"]
+    assert {n.name for n in tail.graph.nodes} == {"ch04_b", "ch04_c"}                    # 상류 ch04_a 는 선택 밖 (노드 순서는 정의 순서가 아님)
     assert defs.resolve_job_def("ch04_all_job").tags == {"kind": "asset-job"}
     r = defs.resolve_job_def("ch04_all_job").execute_in_process()
     assert [e.step_key for e in r.get_step_success_events()] == ["ch04_a", "ch04_b", "ch04_c"] and r.asset_value("ch04_c") == 3
