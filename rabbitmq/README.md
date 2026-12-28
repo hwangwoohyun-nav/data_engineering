@@ -16,7 +16,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경: 단일 노드와 클라이언트](notes/00-setup.md) | docker compose 로 브로커, 플러그인/리스너, guest 는 loopback 전용, pika 연결 → publish → get 왕복, 관리 API `overview`, `rabbitmqctl`/`rabbitmq-diagnostics`, Khepri | 메시지는 큐에 어떻게 들어가고 누가 지우나? | ✅ |
 | 01 | [AMQP 0-9-1 모델: 연결·채널·exchange·queue·binding](notes/01-amqp-model.md) | 연결 안의 채널 다중화, 채널 오류는 채널만 닫음(404/406), default exchange 와 큐 이름 라우팅, binding, 라우팅 안 된 메시지는 버려짐(`mandatory` 로 return), 메시지 = properties + body | 큐 없는 routing key 로 publish 하면 오류가 나나? | ✅ |
-| 02 | [Exchange 종류](notes/02-exchanges.md) | direct/fanout/topic/headers, topic 의 `*`/`#`, 같은 큐에 여러 바인딩이면 1번만 전달, exchange→exchange 바인딩, alternate exchange, `amq.*` 내장 익스체인지 | `a.#` 와 `a.*` 는 무엇이 다른가? | ⬜ |
+| 02 | [Exchange 종류](notes/02-exchanges.md) | direct/fanout/topic/headers, topic 의 `*`/`#`, 같은 큐에 여러 바인딩이면 1번만 전달, exchange→exchange 바인딩, alternate exchange, `amq.*` 내장 익스체인지 | `a.#` 와 `a.*` 는 무엇이 다른가? | ✅ |
 | 03 | [큐와 메시지 속성](notes/03-queue-properties.md) | durable/exclusive/auto-delete, 서버 명명 큐(`amq.gen-`), passive declare, 다른 속성으로 재선언 406, `delivery_mode=2` 영속 메시지와 브로커 재시작, 큐 arguments, 메시지 properties(content_type/headers/correlation_id/…) | durable 큐의 메시지는 재시작하면 남나? | ⬜ |
 | 04 | [Consumer: ack, prefetch, 재전달](notes/04-consumers.md) | `basic_get` vs `basic_consume`(push), auto_ack 유실, ack/nack/reject + requeue, 채널 닫힘 → unacked 재큐잉 + `redelivered`, prefetch(QoS) 와 라운드로빈, consumer cancel, 다중 ack | ack 안 하고 연결을 끊으면 메시지는? | ⬜ |
 | 05 | [Publisher confirm 과 트랜잭션](notes/05-publisher-confirms.md) | `confirm_delivery` 후 publish 가 ack 를 기다림, nack/return 조건, 배치 확인, `tx_select`/`tx_commit` 과 성능 차이, 비영속 메시지 + 재시작 = 유실, 영속 + confirm = 생존 | confirm 받은 메시지는 재시작 뒤에도 있나? | ⬜ |
@@ -36,3 +36,4 @@
 |---|------|--------|
 | 00 | [환경: 단일 노드와 클라이언트](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [AMQP 0-9-1 모델: 연결·채널·exchange·queue·binding](notes/01-amqp-model.md) | [test_01_amqp_model.py](tests/test_01_amqp_model.py) |
+| 02 | [Exchange 종류](notes/02-exchanges.md) | [test_02_exchanges.py](tests/test_02_exchanges.py) |
