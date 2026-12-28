@@ -1,0 +1,7 @@
+learn_prefect_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('LEARN_DUCKDB_PATH', '.prefect/learn_prefect_dbt.duckdb') }}"
+      threads: 2

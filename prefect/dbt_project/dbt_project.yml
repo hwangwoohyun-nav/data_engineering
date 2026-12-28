@@ -1,0 +1,20 @@
+# 16장 실습용 작은 dbt 프로젝트 (DuckDB). profiles.yml 도 여기 있다 (DB 경로는 환경 변수 LEARN_DUCKDB_PATH).
+name: learn_prefect_dbt
+version: "0.0.0"
+profile: learn_prefect_dbt
+model-paths: ["models"]
+seed-paths: ["seeds"]
+target-path: "target"
+clean-targets: ["target"]
+flags:
+  send_anonymous_usage_stats: false
+vars:
+  break_fct: false       # true 면 fct_orders 가 실패한다
+models:
+  learn_prefect_dbt:
+    +materialized: table
+    stg_orders:
+      +materialized: view
+      +tags: ["staging"]
+    fct_orders:
+      +tags: ["marts", "critical"]

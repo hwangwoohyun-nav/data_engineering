@@ -1,0 +1,5 @@
+order_id,customer,amount,status
+1,alice,10,paid
+2,bob,25,paid
+3,alice,7,refunded
+4,carol,40,paid

@@ -1,0 +1,14 @@
+version: 2
+models:
+  - name: stg_orders
+    description: "주문 원본 (seed) 을 그대로 노출"
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+  - name: fct_orders
+    description: "고객별 결제 합계"
+    meta:
+      owner: data-team
+    columns:
+      - name: customer
+        data_tests: [not_null]
