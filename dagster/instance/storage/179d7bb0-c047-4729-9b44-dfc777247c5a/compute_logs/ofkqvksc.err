@@ -1,0 +1,7 @@
+2026-12-28 23:54:34 +0900 - dagster - DEBUG - __ephemeral_asset_job__ - 179d7bb0-c047-4729-9b44-dfc777247c5a - 20759 - LOGS_CAPTURED - Capturing logs for process (pid: 20759).
+2026-12-28 23:54:34 +0900 - dagster - DEBUG - __ephemeral_asset_job__ - 179d7bb0-c047-4729-9b44-dfc777247c5a - 20759 - ch10_unversioned - STEP_START - Started execution of step "ch10_unversioned".
+2026-12-28 23:54:34 +0900 - dagster - DEBUG - __ephemeral_asset_job__ - 179d7bb0-c047-4729-9b44-dfc777247c5a - 20759 - ch10_unversioned - STEP_OUTPUT - Yielded output "result" of type "Int". (Type check passed).
+2026-12-28 23:54:34 +0900 - dagster - DEBUG - __ephemeral_asset_job__ - 179d7bb0-c047-4729-9b44-dfc777247c5a - ch10_unversioned - Writing file at: /tmp/pytest-of-cauly/pytest-514/test_dagster_yaml_configures_t0/data/storage/ch10_unversioned using PickledObjectFilesystemIOManager...
+2026-12-28 23:54:34 +0900 - dagster - DEBUG - __ephemeral_asset_job__ - 179d7bb0-c047-4729-9b44-dfc777247c5a - 20759 - ch10_unversioned - ASSET_MATERIALIZATION - Materialized value ch10_unversioned.
+2026-12-28 23:54:34 +0900 - dagster - DEBUG - __ephemeral_asset_job__ - 179d7bb0-c047-4729-9b44-dfc777247c5a - 20759 - ch10_unversioned - HANDLED_OUTPUT - Handled output "result" using IO manager "io_manager"
+2026-12-28 23:54:34 +0900 - dagster - DEBUG - __ephemeral_asset_job__ - 179d7bb0-c047-4729-9b44-dfc777247c5a - 20759 - ch10_unversioned - STEP_SUCCESS - Finished execution of step "ch10_unversioned" in 15ms.
