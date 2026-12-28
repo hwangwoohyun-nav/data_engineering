@@ -6,6 +6,7 @@
     </zookeeper>
     <remote_servers>
         <learn_repl>
+            <secret from_env="LEARN_CLUSTER_SECRET"/>   <!-- 있으면 초기 노드의 사용자를 그대로 전달한다 (원격 노드 비밀번호 불필요) -->
             <shard>
                 <internal_replication>true</internal_replication>
                 <replica><host>ch1</host><port>9000</port></replica>
@@ -13,6 +14,7 @@
             </shard>
         </learn_repl>
         <learn_shard>
+            <secret from_env="LEARN_CLUSTER_SECRET"/>
             <shard><replica><host>ch1</host><port>9000</port></replica></shard>
             <shard><replica><host>ch2</host><port>9000</port></replica></shard>
         </learn_shard>
