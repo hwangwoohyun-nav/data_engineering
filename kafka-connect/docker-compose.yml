@@ -46,6 +46,10 @@ services:
       - "127.0.0.1:18085:8080"
     environment:
       QUARKUS_HTTP_CORS_ORIGINS: "*"
+      # 기본은 아티팩트 삭제가 막혀 있다(405). 테스트 정리를 위해 연다
+      APICURIO_REST_DELETION_ARTIFACT_ENABLED: "true"
+      APICURIO_REST_DELETION_ARTIFACT_VERSION_ENABLED: "true"
+      APICURIO_REST_DELETION_GROUP_ENABLED: "true"
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8080/apis/registry/v3/system/info > /dev/null"]
       interval: 5s

@@ -291,11 +291,36 @@ def pg(connect, request):
     q(conn, f"CREATE SCHEMA {schema}")
     yield PgSchema(conn, schema)
     try:
-        tag = schema.split("_", 2)[2]       # uuid 부분. 이 모듈이 만든 슬롯/publication 은 이름에 uuid 를 품는다
+        tag = schema.split("_", 2)[2]       # uuid 부분. 이 모듈이 만든 슬롯/publication/토픽/스키마 아티팩트는 이름에 uuid 를 품는다
         _drop_slots_and_pubs(conn, tag)
         q(conn, f"DROP SCHEMA IF EXISTS {schema} CASCADE")
     finally:
         conn.close()
+    delete_topics(tag)
+    delete_artifacts(tag)
+
+
+def delete_topics(tag):
+    """이름에 tag 가 든 토픽을 지운다 (커넥터가 만든 데이터/heartbeat/트랜잭션 토픽)."""
+    a = admin()
+    names = [t for t in a.list_topics(timeout=10).topics if tag in t]
+    if names:
+        for f in a.delete_topics(names, operation_timeout=10, request_timeout=20).values():
+            try:
+                f.result(timeout=30)
+            except Exception:
+                pass
+
+
+def delete_artifacts(tag):
+    """Apicurio Registry 에서 이름에 tag 가 든 아티팩트를 지운다 (03장)."""
+    try:
+        r = requests.get(APICURIO + "/apis/registry/v3/search/artifacts", params={"limit": 500}, timeout=10)
+        for a in r.json().get("artifacts", []):
+            if tag in a["artifactId"]:
+                requests.delete(APICURIO + f"/apis/registry/v3/groups/{a.get('groupId') or 'default'}/artifacts/{a['artifactId']}", timeout=10)
+    except requests.RequestException:
+        pass
 
 
 def _drop_slots_and_pubs(conn, tag):
