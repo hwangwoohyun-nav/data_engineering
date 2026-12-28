@@ -27,7 +27,7 @@
 | [hive](hive/README.md) | Apache Hive 4.2.1 (HiveServer2 + Metastore + PostgreSQL, Tez local mode; impyla/PyHive/pymetastore): 구성 요소, 테이블/웨어하우스 레이아웃, 파일 포맷/SerDe, 타입, 적재, 파티션/버킷, ACID, HiveQL, 실행 계획/통계, 함수/뷰, Metastore 내부, Iceberg, Spark 공유, HS2 운영, dbt/Airflow 연계 | 00~14 |
 | [starrocks](starrocks/README.md) | StarRocks 4.1.9 (allin1 docker + RustFS; pymysql/SQLAlchemy/pyiceberg/ADBC): 아키텍처/MySQL 프로토콜, 테이블 키 모델 4종, 파티션/버킷, INSERT/Stream Load, FILES()/S3, Primary Key 심화, 쿼리 계획/통계, 인덱스/프루닝, 동기·비동기 MV, JSON/ARRAY/MAP/STRUCT, 트랜잭션, Routine Load(Kafka), Iceberg 외부 카탈로그, Python 연계(Arrow Flight SQL), shared-data 모드, RBAC/리소스 그룹/시스템 뷰 | 00~15 노트+테스트 완료 |
 | [clickhouse](clickhouse/README.md) | ClickHouse 26.12 (docker 단일 노드 + Keeper/2 노드 클러스터 + RustFS + Iceberg REST; clickhouse-connect/clickhouse-driver): 아키텍처/HTTP·네이티브, MergeTree 파트/머지/희소 인덱스, 정렬 키·파티션·프루닝, 타입/함수, INSERT 경로(async/파일/S3), 엔진 패밀리(Replacing/Summing/Aggregating/Collapsing), 머지/mutation/경량 삭제, MV, 스킵 인덱스, 실행/EXPLAIN/설정, 조인/딕셔너리, JSON/Dynamic/Variant, 코덱/TTL, S3/Iceberg 레이크, Kafka 엔진, 복제/분산(ReplicatedMergeTree/Distributed), 운영(RBAC/quota/백업/Prometheus) + StarRocks 비교 | 00~17 노트+테스트 완료 |
-| [postgres](postgres/README.md) | PostgreSQL 19.0 + psycopg 3.3 (docker: primary + 물리 standby + 논리 구독자): 프로세스/설정/카탈로그, 페이지·튜플·TOAST, MVCC, VACUUM, WAL/복구, 격리·잠금, 인덱스 종류, EXPLAIN/플래너/통계, 파티셔닝, 타입, 메모리/I/O, 스트리밍 복제, 논리 복제(Debezium 선행), 함수/트리거/NOTIFY/MERGE, 운영/백업/PITR/권한, 데이터 엔지니어 종합 | 00~14 |
+| [postgres](postgres/README.md) | PostgreSQL 19.0 + psycopg 3.3 (docker: primary + 물리 standby + 논리 구독자): 프로세스/설정/카탈로그, 페이지·튜플·TOAST, MVCC, VACUUM, WAL/복구, 격리·잠금, 인덱스 종류, EXPLAIN/플래너/통계, 파티셔닝, 타입, 메모리/I/O, 스트리밍 복제, 논리 복제(Debezium 선행), 함수/트리거/NOTIFY/MERGE, 운영/백업/PITR/권한, 데이터 엔지니어 종합 | 00~15 |
 
 ## 새 주제 시작
 
