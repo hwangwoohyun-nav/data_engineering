@@ -44,7 +44,8 @@ def search(graph, q, f=None, count=10, sort=None):
 
 def test_query_tokenizes_name_and_ranks_exact_first(graph, data):
     prefix, tag, urn_of = data
-    r = search(graph, f"{prefix}_exact")
+    mine = [{"and": [{"field": "id", "values": [f"{prefix}_{x}" for x in urn_of]}]}]                 # 다른 모듈의 잔여 엔터티(learn 토큰) 가 섞이지 않게 이 모듈의 4개로 한정
+    r = search(graph, f"{prefix}_exact", mine)
     assert r["total"] == 4                      # learn / <uuid> / exact 토큰이 하나라도 맞으면 걸린다
     assert names(r)[0] == f"{prefix}_exact" and names(r)[1] == f"{prefix}_exact_copy"   # 정확/접두 일치가 앞
     assert {m["name"] for m in r["searchResults"][0]["matchedFields"]} >= {"urn", "id"}
@@ -86,13 +87,14 @@ def test_filters_and_facets(graph, data):
 
 def test_sort_and_scroll(graph, data):
     prefix, tag, urn_of = data
-    r = search(graph, prefix, sort={"sortCriterion": {"field": "name", "sortOrder": "DESCENDING"}})
+    mine = [{"and": [{"field": "id", "values": [f"{prefix}_{x}" for x in urn_of]}]}]
+    r = search(graph, prefix, mine, sort={"sortCriterion": {"field": "name", "sortOrder": "DESCENDING"}})
     assert r["total"] == 4
-    S = """query($q: String!, $sid: String, $count: Int) { scrollAcrossEntities(input: {query: $q, types: [DATASET], scrollId: $sid, count: $count, keepAlive: "1m"}) {
+    S = """query($q: String!, $f: [AndFilterInput!], $sid: String, $count: Int) { scrollAcrossEntities(input: {query: $q, types: [DATASET], orFilters: $f, scrollId: $sid, count: $count, keepAlive: "1m"}) {
             nextScrollId count searchResults { entity { urn } } } }"""
-    p1 = gql(graph, S, {"q": prefix, "count": 3})["scrollAcrossEntities"]
+    p1 = gql(graph, S, {"q": prefix, "f": mine, "count": 3})["scrollAcrossEntities"]
     assert len(p1["searchResults"]) == 3 and p1["nextScrollId"]
-    p2 = gql(graph, S, {"q": prefix, "sid": p1["nextScrollId"], "count": 3})["scrollAcrossEntities"]
+    p2 = gql(graph, S, {"q": prefix, "f": mine, "sid": p1["nextScrollId"], "count": 3})["scrollAcrossEntities"]
     assert len(p2["searchResults"]) == 1 and p2["nextScrollId"] is None
     assert p2["count"] == 3      # count 는 "요청한 페이지 크기" 의 메아리지 결과 건수가 아니다
     seen = {r["entity"]["urn"] for r in p1["searchResults"] + p2["searchResults"]}

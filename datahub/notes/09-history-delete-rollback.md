@@ -14,6 +14,8 @@
 
 ## 헷갈렸던 점 / 함정
 
+- `datahub ingest list-runs` 는 system metadata 인덱스에서 **행 수가 많은 run 10개**(terms 집계 size 10, `_count` 내림차순) 를 뽑은 뒤 시각순으로 보여준다. pageSize 를 100 으로 줘도 10개 이하이고, aspect 몇 개짜리 작은 run 은 큰 run 이 10개 넘으면 아예 안 보인다. run 하나를 보려면 `ingest show --run-id` 를 쓴다.
+
 - 버전 번호는 "최신 0, 그다음 오래된 순" 이라 1 이 직전 버전이 **아니다** (v1→v2 두 번이면 1 = v1, 세 번이면 1 = v1, 2 = v2).
 - `datahub timeline --start 10minutesago` 는 도움말과 달리 `int()` 파싱 오류로 죽는다(1.9.0.8). `--start` 없이 쓰거나 밀리초를 준다.
 - `delete references -f` 의 "Deleted N references" 요약은 **stderr(로그)** 로 나온다. 표는 stdout.

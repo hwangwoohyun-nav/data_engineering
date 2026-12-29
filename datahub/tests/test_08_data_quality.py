@@ -97,7 +97,10 @@ def test_assertion_and_run_events_drive_health(graph, emitter, ds, urns):
         freshnessAssertion { type schedule { type fixedInterval { unit multiple } } } }
         runEvents(status: COMPLETE, limit: 5) { total failed succeeded runEvents { timestampMillis runId result { type actualAggValue } } } } }
       health { type status message causes } } }"""
-    r = wait_for(lambda: (x := gql(graph, Q, {"u": u})["dataset"]) and x["assertions"]["total"] == 2 and x, what="2 assertions linked")
+    def linked():
+        x = gql(graph, Q, {"u": u})["dataset"]
+        return x if x["assertions"]["total"] == 2 and all(y["runEvents"]["total"] > 0 for y in x["assertions"]["assertions"]) else None   # 실행 이벤트(timeseries) 인덱스도 비동기
+    r = wait_for(linked, what="2 assertions linked with run events")
     by = {x["urn"]: x for x in r["assertions"]["assertions"]}
     assert by[a]["info"]["datasetAssertion"] == {"scope": "DATASET_ROWS", "operator": "GREATER_THAN", "aggregation": "ROW_COUNT", "parameters": {"value": {"value": "100", "type": "NUMBER"}}}
     assert by[fresh]["info"]["freshnessAssertion"] == {"type": "DATASET_CHANGE", "schedule": {"type": "FIXED_INTERVAL", "fixedInterval": {"unit": "HOUR", "multiple": 6}}}

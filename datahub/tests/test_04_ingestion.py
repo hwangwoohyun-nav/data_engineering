@@ -157,8 +157,8 @@ def test_stateful_ingestion_soft_deletes_stale_entities(graph, mysql_conn):
         t8 = ds_urn(name, "t8")
         assert graph.get_aspect(t8, StatusClass).removed is True and graph.exists(t8) is True   # soft delete: 남아 있되 removed
         wait_for(lambda: t8 not in search_urns(graph, urn=t8), what="soft-deleted out of search")
-        assert t8 in list(graph.get_urns_by_filter(extraFilters=[{"field": "urn", "values": [t8], "condition": "EQUAL"}],
-                                                   status=RemovedStatusFilter.ONLY_SOFT_DELETED))
+        wait_for(lambda: t8 in list(graph.get_urns_by_filter(extraFilters=[{"field": "urn", "values": [t8], "condition": "EQUAL"}],
+                                                             status=RemovedStatusFilter.ONLY_SOFT_DELETED)), what="soft-deleted filter")   # 인덱스 반영은 비동기
         wait_for(lambda: (c := graph.get_latest_pipeline_checkpoint(pipeline, "mysql")) and len(c.state.urns) == 8, what="checkpoint 2")
 
         # fail-safe: 변화 비율이 임계값을 넘으면 삭제도 상태 커밋도 하지 않는다 (0 으로 두면 어떤 변화도 막힌다)

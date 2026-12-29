@@ -195,9 +195,15 @@ def test_dbt_source_entities_in_gms(dbt_artifacts, graph, tmp_path, urns):
         got = {(x["degree"], x["entity"]["urn"]) for x in r["searchAcrossLineage"]["searchResults"]}
         return got if len(got) == 3 else None
     assert wait_for(chain, what="lineage indexed") == {(1, dbt("stg_customers")), (2, duck("raw_customers")), (3, dbt("raw_customers"))}   # target ← dbt 모델 ← target seed ← dbt seed
-    types = collections.Counter(tuple((graph.get_aspect(u, SubTypesClass) or SubTypesClass(typeNames=[])).typeNames) for u in graph.get_urns_by_filter(platform="dbt", platform_instance=inst))
-    assert types == {("Model",): 34, ("Seed",): 3, ("Snapshot",): 3, ("Source",): 2, ("Dashboard",): 1}  # seed/snapshot/source/exposure 도 dbt 엔터티
-    r = gql(graph, 'query($u:String!){ dataset(urn:$u){ assertions(start:0,count:20){ total assertions{ info{ type customProperties{ key value } } runEvents(status:COMPLETE, limit:5){ runEvents{ result{ type nativeResults{ key value } } } } } } health{ type status } } }', {"u": dbt("orders")})
+    def types():
+        return collections.Counter(tuple((graph.get_aspect(u, SubTypesClass) or SubTypesClass(typeNames=[])).typeNames) for u in graph.get_urns_by_filter(platform="dbt", platform_instance=inst))
+    expected = {("Model",): 34, ("Seed",): 3, ("Snapshot",): 3, ("Source",): 2, ("Dashboard",): 1}       # seed/snapshot/source/exposure 도 dbt 엔터티
+    assert wait_for(lambda: types() == expected or None, what="dbt entity types indexed"), types()
+    AQ = 'query($u:String!){ dataset(urn:$u){ assertions(start:0,count:20){ total assertions{ info{ type customProperties{ key value } } runEvents(status:COMPLETE, limit:5){ runEvents{ result{ type nativeResults{ key value } } } } } } health{ type status } } }'
+    def with_events():
+        x = gql(graph, AQ, {"u": dbt("orders")})
+        return x if x["dataset"]["assertions"]["total"] == 7 and all(y["runEvents"]["runEvents"] for y in x["dataset"]["assertions"]["assertions"]) else None   # 실행 이벤트 인덱스는 비동기
+    r = wait_for(with_events, what="assertion run events indexed")
     a = r["dataset"]["assertions"]
     assert a["total"] == 7 and all(x["info"]["type"] == "CUSTOM" for x in a["assertions"])
     ids = sorted({c["value"] for x in a["assertions"] for c in x["info"]["customProperties"] if c["key"] == "dbt_unique_id"})
