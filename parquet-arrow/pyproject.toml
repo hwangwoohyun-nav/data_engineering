@@ -1,0 +1,27 @@
+[project]
+name = "learn-parquet-arrow"
+version = "0.0.0"
+description = "Parquet + Apache Arrow (pyarrow) 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다.
+dependencies = [
+    "pyarrow==27.0.0",
+    "numpy==2.6.0",
+    "pandas==3.1.2",
+    "polars==2.2.0",        # 13장 상호운용, 14장 다른 writer 비교
+    "duckdb==2.0.1",        # 08/10장 프루닝 비교, 14장 다른 writer 비교
+    "xxhash==3.6.0",        # 10장 bloom filter 를 바이트로 직접 검증 (xxHash64)
+    "deltalake==1.7.0",     # 14장 Delta 가 쓴 parquet
+    "pyiceberg[pyarrow,sql-sqlite]==0.12.0",   # 14장 Iceberg 가 쓴 parquet (field_id)
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[dependency-groups]
+# 14장: Spark 가 쓴 parquet 비교 (Java 17 필요). 없으면 그 테스트만 skip.
+spark = [
+    "pyspark==4.1.4",
+]

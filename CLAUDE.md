@@ -225,3 +225,8 @@ cd <주제> && uv run pytest tests/test_01_*.py -v
 - 캐시는 INPUTS/TASK_SOURCE 가 세션 간에 공유되므로 캐시 실험은 시간 기반 입력을 준다. `FileSystemLockManager` 는 스레드 사이에서 깨지므로 트랜잭션 경쟁 실험은 `MemoryLockManager`. `runtime.flow_run.job_variables` 는 런 수준 override 만 보인다. 같은 프로세스에서 플로우가 한 번 돌면 런 밖 `emit_event` 에도 그 런이 related 로 붙는다. `/events/filter` 의 limit 최대 50.
 - 14장: Docker 컨테이너는 `network_mode: host`(bridge 면 워커가 `127.0.0.1` 을 `host.docker.internal` 로 바꿔 127.0.0.1 바인딩 서버엔 못 붙는다), 파드는 kind `kind-learn` 안의 Prefect 서버(`manifests/14-docker-kubernetes/`, 네임스페이스 `learn-prefect-14`, `kubectl port-forward` 14201 은 끊기므로 테스트가 되살린다) 에 붙는다. 이미지는 `flow.deploy(image=DockerImage(context=ROOT), push=False)` + `.dockerignore`(flows/ 만) + `kind load docker-image`. 컨테이너 안 결과 파일은 호스트에서 못 읽으므로 아티팩트로 돌려받는다. 호스트 서버를 0.0.0.0 에 바인딩하지 않는다.
 - 15장: `.delay()` 는 결과 저장을 강제하고 `future.result()` 가 API 상태 반영보다 먼저 온다(`wait_for`). `serve(status_server_port=)` 는 3.9.9 에서 uvicorn 로깅 충돌로 죽는다. `prefect_test_harness` 는 임의 포트의 서브프로세스 서버라 subprocess 에서 검증한다. 16장 dbt 프로젝트는 `prefect/dbt_project/`(profiles.yml 포함, DB 경로 `LEARN_DUCKDB_PATH`).
+
+## parquet-arrow
+- 서버 없이 pyarrow 27.0.0 만으로 배운다. 테스트는 전부 메모리(`conftest.write(table, **kw) -> bytes`) 나 `tmp_path` 에 파일을 만든다. 메타데이터는 pyarrow 의 `ParquetFile.metadata` 와 `tests/parquet_bytes.py`(Thrift compact 디코더: `footer`/`pages`/`column_index`/`offset_index`/`bloom_filter`) 로 바이트를 직접 디코딩한 결과를 대조한다. 필드 번호는 parquet.thrift 그대로다.
+- I/O 측정은 `conftest.tracked(data)`(`pa.PythonFile` 아래 `ReadTracker` 가 read 범위를 기록) 로 한다. pyarrow 는 footer 를 읽을 때 파일 끝 64 KiB 를 먼저 읽으므로 작은 파일로는 열/row group 프루닝 차이가 안 보인다. 열 하나가 수백 KB 이상인 파일로 잰다.
+- 14장 Spark 비교는 `uv sync --group spark` + Java 17 이 없으면 그 테스트만 skip. 로컬 산출물은 `parquet-arrow/.spark/`(gitignore).
