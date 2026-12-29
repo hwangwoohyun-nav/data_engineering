@@ -143,7 +143,7 @@ def test_search_indexes_exist_in_elasticsearch():
 
 def test_pipeline_service_client_needs_airflow(api):
     # 서버는 ingestion 을 직접 돌리지 않고 파이프라인 서비스 클라이언트(기본 Airflow) 에 맡긴다. 없으면 200 + code 404
-    r = api.req("GET", "/services/ingestionPipelines/status", ok=(200,)).json()
+    r = api.req("GET", "/services/ingestionPipelines/status").json()
     assert r["platform"] == "Airflow"
     assert r["code"] == 200 or (r["code"] == 404 and "Unable to connect to Airflow" in r["reason"])
 

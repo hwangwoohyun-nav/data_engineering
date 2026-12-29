@@ -83,13 +83,11 @@ class Api:
         if token:
             self.s.headers["Authorization"] = f"Bearer {token}"
 
-    def req(self, method, path, ok=None, **kw):
+    def req(self, method, path, raw=False, **kw):
+        """raw=True 면 상태 코드와 무관하게 Response 를 돌려준다 (오류 응답을 검사할 때)."""
         url = path if path.startswith("http") else f"{API}{path}"
         r = self.s.request(method, url, timeout=60, **kw)
-        if ok is not None:
-            if r.status_code not in ok:
-                raise OMError(r)
-        elif not r.ok:
+        if not raw and not r.ok:
             raise OMError(r)
         return r
 
