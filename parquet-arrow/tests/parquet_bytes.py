@@ -166,8 +166,9 @@ def named(fields: dict[int, object], names: dict[int, str], nested: dict[str, di
 class Footer:
     raw: dict[int, object]          # 필드 id 트리
     meta: dict[str, object]         # 이름 트리
-    length: int                     # footer 바이트 길이 (FileMetaData 직렬화 크기)
+    length: int                     # footer 바이트 길이 (FileMetaData 직렬화 크기 + 서명)
     offset: int                     # footer 시작 오프셋
+    signature: bytes = b""          # plaintext footer 암호화 모드의 꼬리 서명 (nonce 12 + GCM tag 16)
 
 
 def footer(data: bytes) -> Footer:
@@ -176,7 +177,8 @@ def footer(data: bytes) -> Footer:
     length = struct.unpack_from("<i", data, len(data) - 8)[0]
     start = len(data) - 8 - length
     raw, end = decode(data, start)
-    assert end == len(data) - 8, (end, len(data) - 8)
+    signature = data[end:len(data) - 8]
+    assert len(signature) in (0, 28), (end, len(data) - 8)
     meta = named(raw, FILE_META, {
         "schema": SCHEMA_ELEMENT,
         "key_value_metadata": KEY_VALUE,
@@ -205,7 +207,7 @@ def footer(data: bytes) -> Footer:
             el["type"] = TYPE[el["type"]]
         if "repetition_type" in el:
             el["repetition_type"] = REPETITION[el["repetition_type"]]
-    return Footer(raw, meta, length, start)
+    return Footer(raw, meta, length, start, signature)
 
 
 @dataclass
