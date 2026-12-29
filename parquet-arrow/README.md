@@ -26,7 +26,7 @@
 | 11 | [중첩 타입과 레벨](notes/11-nested-levels.md) | list/struct/map 의 Parquet 스키마(3-level list), definition/repetition level 의 의미와 페이지 바이트(RLE), null vs 빈 리스트 구분, `use_compliant_nested_type`, 중첩 열 통계/프루닝, Dremel | `[]` 과 `null` 은 파일에서 어떻게 구별되나? | ✅ |
 | 12 | [다중 파일 데이터셋](notes/12-datasets.md) | `pyarrow.dataset`, hive 파티션 디렉터리(파티션 열은 파일에 없음), 파티션 프루닝, 스키마 병합/진화(열 추가·타입 다름), `write_dataset`(`max_rows_per_file`/`basename_template`), `_metadata`, 파일 fragment 와 row group fragment | 파티션 열은 parquet 파일 안에 들어 있나? | ✅ |
 | 13 | [Arrow IPC 와 zero-copy 상호운용](notes/13-ipc-interop.md) | IPC stream/file 포맷 바이트(continuation·flatbuffer), Feather, memory map 으로 zero-copy 읽기, Parquet vs IPC 읽기 비용, pandas/polars/duckdb 와 Arrow C data interface(`__arrow_c_stream__`), `to_pandas` 복사 의미론 | memory-map 한 IPC 파일을 읽으면 메모리 할당이 얼마나 되나? | ✅ |
-| 14 | [테이블 포맷의 바닥](notes/14-table-formats.md) | Iceberg(pyiceberg) 가 쓴 parquet 의 `field_id`, Delta(deltalake) 의 add.stats 와 파일 통계, 파티션 열은 파일에 없음, DuckDB/polars 가 쓴 parquet 의 row group/인코딩 차이, Spark 가 쓴 parquet(INT96·`created_by`) | Iceberg 가 열 이름을 바꿔도 옛 parquet 을 읽는 근거는 파일 어디에 있나? | ⬜ |
+| 14 | [테이블 포맷의 바닥](notes/14-table-formats.md) | Iceberg(pyiceberg) 가 쓴 parquet 의 `field_id`, Delta(deltalake) 의 add.stats 와 파일 통계, 파티션 열은 파일에 없음, DuckDB/polars 가 쓴 parquet 의 row group/인코딩 차이, Spark 가 쓴 parquet(INT96·`created_by`) | Iceberg 가 열 이름을 바꿔도 옛 parquet 을 읽는 근거는 파일 어디에 있나? | ✅ |
 | 15 | [무결성, 암호화, 운영](notes/15-integrity-encryption.md) | page checksum(CRC32) 바이트 검증과 손상 주입, footer 손상, modular encryption(열 키·footer 암호화·plaintext footer), `ParquetWriter` 스트리밍 쓰기, `use_threads`/메모리 풀 관찰, 파일 크기 가이드 | 데이터 바이트 하나가 뒤집히면 읽기가 실패하나? | ⬜ |
 
 ## 노트
