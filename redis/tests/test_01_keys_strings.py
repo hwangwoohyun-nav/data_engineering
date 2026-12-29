@@ -115,8 +115,9 @@ def test_increx_window_counter(r, key):
 def test_scan_vs_keys(r, key):
     prefix = unique("scan")
     names = [f"{prefix}:{i}" for i in range(500)]
+    others = [f"{prefix}-other:{i}" for i in range(500)]              # MATCH 에 안 걸리는 키
     pipe = r.pipeline(transaction=False)
-    for n in names:
+    for n in names + others:
         pipe.set(n, 1)
     pipe.execute()
     try:
@@ -131,8 +132,13 @@ def test_scan_vs_keys(r, key):
                 break
         assert set(seen) == set(names) and calls > 1
         # COUNT 는 힌트일 뿐이고 MATCH 는 가져온 뒤에 거른다: 다른 키가 많으면 한 번의 응답이 비어도 끝이 아니다
-        sizes = [len(r.scan(c, match=f"{prefix}:*", count=10)[1]) for c in (0, 17, 33)]
-        assert any(s > 10 for s in sizes) or any(s < 10 for s in sizes), sizes   # 정확히 10 개를 보장하지 않는다
+        sizes, cursor = [], 0
+        while True:
+            cursor, batch = r.scan(cursor, match=f"{prefix}:*", count=10)
+            sizes.append(len(batch))
+            if cursor == 0:
+                break
+        assert any(s < 10 for s in sizes) and sum(sizes) >= 500, sizes       # 응답 크기는 10 이 아니다 (걸러진 뒤라 더 적다)
         # TYPE 필터
         h = key("hash")
         r.hset(h, "f", "v")
@@ -148,7 +154,7 @@ def test_scan_vs_keys(r, key):
                 break
         assert set(names) <= set(got)
     finally:
-        r.delete(*r.keys(f"{prefix}:*"))
+        r.delete(*r.keys(f"{prefix}*"))
 
 
 def test_del_vs_unlink_big_key(r, key):
