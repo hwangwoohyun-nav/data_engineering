@@ -97,9 +97,11 @@ def walk(node: dict):
 
 
 def operators(prof: dict, type_substr: str | None = None) -> list[dict]:
-    ops = [n for n in walk(prof) if "operator_type" in n]
+    """2.0 프로파일 JSON: 최상위 'operator' 리스트 아래 트리. 노드 키는 type/name/timing/intermediate_rows/extra_info/children."""
+    roots = prof["operator"] if "operator" in prof else [prof]
+    ops = [n for r in roots for n in walk(r) if "type" in n]
     if type_substr:
-        ops = [n for n in ops if type_substr in n["operator_type"]]
+        ops = [n for n in ops if type_substr in n["type"]]
     return ops
 
 
