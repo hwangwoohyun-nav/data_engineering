@@ -45,7 +45,7 @@
 ## 참고
 
 - Python SDK v2 개요: https://docs.datahub.com/docs/python-sdk/sdk-v2
-- 엔터티 객체(Dataset/Container/DataJob…): https://docs.datahub.com/docs/python-sdk/entities
+- 엔터티 객체(Dataset/Container/DataJob…): https://docs.datahub.com/docs/python-sdk/sdk-v2#entities
 - 클라이언트(entities/resolve/search): https://docs.datahub.com/docs/python-sdk/clients
-- 검색 필터 DSL: https://docs.datahub.com/docs/python-sdk/clients/search-client
+- 검색 필터 DSL (`datahub.sdk.search_filters.FilterDsl` 소스): https://github.com/datahub-project/datahub/blob/master/metadata-ingestion/src/datahub/sdk/search_filters.py
 - 컨테이너 키(mcp_builder): https://docs.datahub.com/docs/python-sdk/models

@@ -1,0 +1,21 @@
+# DataHub 의 MySQL(127.0.0.1:17306) 안 실습 DB 를 긁는 recipe. 실행: LEARN_DB=<db> uv run datahub ingest -c recipes/04-ingestion/mysql.yml
+# ${VAR} 는 실행 환경 변수로 치환된다 (.env 의 LEARN_DATAHUB_MYSQL_PASSWORD 는 conftest 가 환경에 넣는다).
+pipeline_name: learn-04-mysql-${LEARN_DB}   # DB 마다 다른 이름: 같은 이름으로 다른 DB 를 긁으면 stateful fail-safe(변화 100%) 에 걸린다
+source:
+  type: mysql
+  config:
+    host_port: 127.0.0.1:17306
+    username: root
+    password: ${LEARN_DATAHUB_MYSQL_PASSWORD}
+    database: ${LEARN_DB}
+    include_views: true
+    profiling:
+      enabled: true
+    stateful_ingestion:
+      enabled: true
+      remove_stale_metadata: true
+sink:
+  type: datahub-rest
+  config:
+    server: ${DATAHUB_GMS_URL}
+    mode: SYNC
