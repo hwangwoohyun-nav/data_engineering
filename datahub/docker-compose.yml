@@ -1,0 +1,260 @@
+# DataHub v1.9.1 학습용 로컬 구성 (공식 quickstart 의 docker-compose.quickstart-profile.yml 을 바탕으로 포트/이름/비밀을 바꾼 것).
+#   GMS(메타데이터 서비스)     http://127.0.0.1:17080   (REST /openapi, GraphQL /api/graphql, 내장 schema registry)
+#   frontend(React + Play)     http://127.0.0.1:17002   (로그인 datahub/datahub)
+#   MySQL(aspect 저장소)       127.0.0.1:17306           root / LEARN_DATAHUB_MYSQL_PASSWORD, DB datahub
+#   Kafka(KRaft, MCP/MCL 토픽)  127.0.0.1:17092
+#   OpenSearch(검색/그래프 인덱스, 보안 플러그인 off) http://127.0.0.1:17200
+#   system-update: 기동 때 한 번 돌아 DB 스키마/인덱스/토픽을 만든다. actions: UI 인제스천 실행기 등 시스템 액션.
+# 띄우기: cp .env.example .env && docker compose up -d --wait   (처음엔 system-update 가 1~2분 걸린다)
+# 내리기: docker compose down -v
+x-datahub-version: &datahub_version v1.9.1
+
+# GMS 와 system-update 가 공유하는 환경 (저장소 주소, 토큰 키, 인덱스 설정)
+x-gms-env: &gms_env
+  DATAHUB_GMS_HOST: datahub-gms
+  DATAHUB_GMS_PORT: '8080'
+  DATAHUB_BASE_PATH: /
+  DATAHUB_GMS_BASE_PATH: /
+  DATAHUB_SYSTEM_CLIENT_SECRET: ${LEARN_DATAHUB_SYSTEM_CLIENT_SECRET}
+  DATAHUB_TOKEN_SERVICE_SALT: ${LEARN_DATAHUB_TOKEN_SALT}
+  DATAHUB_TOKEN_SERVICE_SIGNING_KEY: ${LEARN_DATAHUB_TOKEN_SIGNING_KEY}
+  EBEAN_DATASOURCE_DRIVER: com.mysql.jdbc.Driver
+  EBEAN_DATASOURCE_HOST: mysql:3306
+  EBEAN_DATASOURCE_USERNAME: root
+  EBEAN_DATASOURCE_PASSWORD: ${LEARN_DATAHUB_MYSQL_PASSWORD}
+  EBEAN_DATASOURCE_URL: jdbc:mysql://mysql:3306/datahub?verifyServerCertificate=false&useSSL=true&useUnicode=yes&characterEncoding=UTF-8&rewriteBatchedStatements=true&enabledTLSProtocols=TLSv1.2
+  ELASTICSEARCH_HOST: search
+  ELASTICSEARCH_PORT: '9200'
+  ELASTICSEARCH_PROTOCOL: http
+  ELASTICSEARCH_USE_SSL: 'false'
+  ELASTICSEARCH_IMPLEMENTATION: opensearch
+  ELASTICSEARCH_INDEX_BUILDER_MAPPINGS_REINDEX: 'true'
+  ELASTICSEARCH_INDEX_BUILDER_SETTINGS_REINDEX: 'true'
+  ELASTICSEARCH_INDEX_REFRESH_INTERVAL_TIMESERIES_SECONDS: '3'
+  ELASTICSEARCH_INDEX_REFRESH_INTERVAL_USAGE_SECONDS: '3'
+  ELASTICSEARCH_INDEX_DOC_IDS_SCHEMA_FIELD_HASH_ID_ENABLED: 'true'
+  GRAPH_SERVICE_IMPL: elasticsearch
+  KAFKA_BOOTSTRAP_SERVER: broker:29092
+  KAFKA_SCHEMAREGISTRY_URL: http://datahub-gms:8080/schema-registry/api/
+  SCHEMA_REGISTRY_TYPE: INTERNAL
+  ENTITY_REGISTRY_CONFIG_PATH: /datahub/datahub-gms/resources/entity-registry.yml
+  ENTITY_VERSIONING_ENABLED: 'true'
+  ZDU_STAGE_10: 'true'
+  ZDU_STAGE_20: 'true'
+  VIEW_AUTHORIZATION_ENABLED: 'false'
+  LOG_AGGREGATOR_ENDPOINT: ''
+
+services:
+  mysql:
+    image: mysql:8.2
+    container_name: learn-datahub-mysql
+    hostname: mysql
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_bin, --default-authentication-plugin=caching_sha2_password]
+    environment:
+      MYSQL_DATABASE: datahub
+      MYSQL_ROOT_HOST: '%'
+      MYSQL_ROOT_PASSWORD: ${LEARN_DATAHUB_MYSQL_PASSWORD}
+    ports: ["127.0.0.1:17306:3306"]
+    volumes: [mysqldata:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h mysql -u root --password=$$MYSQL_ROOT_PASSWORD"]
+      interval: 2s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  broker:
+    image: confluentinc/cp-kafka:8.2.2
+    container_name: learn-datahub-kafka
+    hostname: broker
+    command:
+      - /bin/bash
+      - -c
+      - |
+        file_path="/var/lib/kafka/data/clusterID"
+        if [ ! -f "$$file_path" ]; then
+           /bin/kafka-storage random-uuid > $$file_path
+           kafka-storage format --ignore-formatted -t $$(cat "$$file_path") -c /etc/kafka/kafka.properties
+        fi
+        export CLUSTER_ID=$$(cat "$$file_path")
+        /etc/confluent/docker/run
+    environment:
+      KAFKA_NODE_ID: '1'
+      KAFKA_BROKER_ID: '1'
+      KAFKA_PROCESS_ROLES: controller, broker
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@broker:39092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: BROKER://broker:29092,EXTERNAL://broker:9092,CONTROLLER://broker:39092
+      KAFKA_ADVERTISED_LISTENERS: BROKER://broker:29092,EXTERNAL://127.0.0.1:17092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,BROKER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: BROKER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: '1'
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: '0'
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+      KAFKA_MAX_MESSAGE_BYTES: '5242880'
+      KAFKA_MESSAGE_MAX_BYTES: '5242880'
+      KAFKA_CONFLUENT_SUPPORT_METRICS_ENABLE: 'false'
+      KAFKA_LOG4J_LOGGERS: org.apache.kafka.image.loader.MetadataLoader=WARN
+    ports: ["127.0.0.1:17092:9092"]
+    volumes: [broker:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server broker:29092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 1m
+
+  search:
+    image: opensearchproject/opensearch:3.10.1
+    container_name: learn-datahub-search
+    hostname: search
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: 'true'
+      OPENSEARCH_JAVA_OPTS: -Xms768m -Xmx1024m -Dlog4j2.formatMsgNoLookups=true
+    ports: ["127.0.0.1:17200:9200"]
+    volumes: [searchdata:/usr/share/opensearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sS --fail 'http://search:9200/_cluster/health?wait_for_status=yellow&timeout=0s'"]
+      interval: 5s
+      timeout: 15s
+      retries: 10
+      start_period: 1m
+
+  system-update:
+    image: acryldata/datahub-upgrade:v1.9.1
+    container_name: learn-datahub-system-update
+    hostname: datahub-system-update
+    command: [-u, SystemUpdate]
+    depends_on:
+      mysql: {condition: service_healthy}
+      broker: {condition: service_healthy}
+      search: {condition: service_healthy}
+    environment:
+      <<: *gms_env
+      # system-update 전용 (GMS 에 넣으면 GMS 의 Kafka 역직렬화가 깨져 MCL 을 전부 버린다)
+      DATAHUB_PRECREATE_TOPICS: 'true'
+      DATAHUB_SQL_SETUP_ENABLED: 'true'
+      PARTITIONS: '3'
+      BACKFILL_BROWSE_PATHS_V2: 'true'
+      REPROCESS_DEFAULT_BROWSE_PATHS_V2: 'false'
+      ELASTICSEARCH_BUILD_INDICES_CLONE_INDICES: 'false'
+      ELASTICSEARCH_INDEX_BUILDER_REFRESH_INTERVAL_SECONDS: '3'
+      SCHEMA_REGISTRY_SYSTEM_UPDATE: 'true'
+      SPRING_KAFKA_PROPERTIES_AUTO_REGISTER_SCHEMAS: 'true'
+      SPRING_KAFKA_PROPERTIES_USE_LATEST_VERSION: 'true'
+      USE_CONFLUENT_SCHEMA_REGISTRY: 'false'
+      CREATE_USER: 'false'
+    volumes: [./.datahub/plugins:/etc/datahub/plugins]
+
+  datahub-gms:
+    image: acryldata/datahub-gms:v1.9.1
+    container_name: learn-datahub-gms
+    hostname: datahub-gms
+    depends_on:
+      system-update: {condition: service_completed_successfully}
+    environment:
+      <<: *gms_env
+      DATAHUB_SERVER_TYPE: quickstart
+      DATAHUB_TELEMETRY_ENABLED: 'false'
+      DATAHUB_OBJECT_STORAGE_URI: file:///tmp/datahub-object-storage
+      METADATA_SERVICE_AUTH_ENABLED: ${LEARN_DATAHUB_GMS_AUTH:-false}
+      JAVA_OPTS: -Xms1g -Xmx1g -Dhazelcast.wait.seconds.before.join=0
+      MAE_CONSUMER_ENABLED: 'true'
+      MCE_CONSUMER_ENABLED: 'true'
+      PE_CONSUMER_ENABLED: 'true'
+      MCL_CONSUMER_BATCH_ENABLED: 'true'
+      MCP_CONSUMER_BATCH_ENABLED: 'true'
+      MCP_SERVER_ENABLED: 'true'
+      ALTERNATE_MCP_VALIDATION: 'true'
+      STRICT_URN_VALIDATION_ENABLED: 'true'
+      CONFIG_ENTITY_REGISTRY_USE_OPTIMIZED_LOADING: 'true'
+      ENTITY_SERVICE_ENABLE_RETENTION: 'true'
+      ENTITY_SNAPSHOTTING_ENABLED: 'false'
+      ES_BULK_REFRESH_POLICY: NONE
+      ELASTICSEARCH_LIMIT_RESULTS_STRICT: 'true'
+      EXTRACT_JAR_ENABLED: 'true'
+      GMS_LIFECYCLE_TIMEOUT: 65s
+      GRAPH_SERVICE_DIFF_MODE_ENABLED: 'true'
+      POLICY_CACHE_REFRESH_INTERVAL_SECONDS: '5'
+      SEARCH_BAR_API_VARIANT: SEARCH_ACROSS_ENTITIES
+      SERVER_SHUTDOWN_MODE: immediate
+      SHOW_HAS_SIBLINGS_FILTER: 'true'
+      SHOW_HOME_PAGE_REDESIGN: 'true'
+      SHOW_SEARCH_BAR_AUTOCOMPLETE_REDESIGN: 'true'
+      THEME_V2_DEFAULT: 'true'
+      UI_INGESTION_ENABLED: 'true'
+      UI_INGESTION_DEFAULT_CLI_VERSION: 1.9.0.8
+      USAGE_AGGREGATION_ENABLED: 'true'
+      USAGE_AGGREGATION_ALIGNMENT_PERIOD_SECONDS: '3600'
+      USAGE_AGGREGATION_FLUSH_INTERVAL_SECONDS: '30'
+      USAGE_AGGREGATION_INCLUDE_AGENT_NAME: 'true'
+      DEV_TOOLING_ENABLED: 'false'
+      GRAPHQL_SHAPE_LOGGING_ENABLED: 'false'
+    ports: ["127.0.0.1:17080:8080"]
+    volumes:
+      - ./.datahub/plugins:/etc/datahub/plugins
+      - ./.datahub/search:/etc/datahub/search
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sS --fail http://datahub-gms:8080/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
+      start_period: 2m
+
+  frontend:
+    image: acryldata/datahub-frontend-react:v1.9.1
+    container_name: learn-datahub-frontend
+    hostname: datahub-frontend-react
+    depends_on:
+      datahub-gms: {condition: service_healthy}
+    environment:
+      DATAHUB_APP_VERSION: *datahub_version
+      DATAHUB_BASE_PATH: /
+      DATAHUB_GMS_BASE_PATH: /
+      DATAHUB_GMS_HOST: datahub-gms
+      DATAHUB_GMS_PORT: '8080'
+      DATAHUB_SECRET: ${LEARN_DATAHUB_FRONTEND_SECRET}
+      DATAHUB_SYSTEM_CLIENT_SECRET: ${LEARN_DATAHUB_SYSTEM_CLIENT_SECRET}
+      DATAHUB_PLAY_MEM_BUFFER_SIZE: 10MB
+      DATAHUB_TRACKING_TOPIC: DataHubUsageEvent_v1
+      KAFKA_BOOTSTRAP_SERVER: broker:29092
+      ELASTIC_CLIENT_HOST: search
+      ELASTIC_CLIENT_PORT: '9200'
+      PLAY_HTTP_CONTEXT: /
+      THEME_V2_DEFAULT: 'true'
+      FRONTEND_GRACEFUL_SHUTDOWN_ENABLED: 'false'
+      LOG_AGGREGATOR_ENDPOINT: ''
+      JAVA_OPTS: -Xms512m -Xmx512m -Dhttp.port=9002 -Dconfig.file=datahub-frontend/conf/application.conf -Djava.security.auth.login.config=datahub-frontend/conf/jaas.conf -Dlogback.configurationFile=datahub-frontend/conf/logback.xml -Dlogback.debug=false -Dpidfile.path=/dev/null
+    ports: ["127.0.0.1:17002:9002"]
+    volumes: [./.datahub/plugins:/etc/datahub/plugins]
+
+  actions:
+    image: acryldata/datahub-actions:v1.9.1-slim
+    container_name: learn-datahub-actions
+    hostname: actions
+    depends_on:
+      datahub-gms: {condition: service_healthy}
+    environment:
+      ACTIONS_CONFIG: ''
+      ACTIONS_EXTRA_PACKAGES: ''
+      DATAHUB_GMS_HOST: datahub-gms
+      DATAHUB_GMS_PORT: '8080'
+      DATAHUB_GMS_PROTOCOL: http
+      DATAHUB_SYSTEM_CLIENT_ID: __datahub_system
+      DATAHUB_SYSTEM_CLIENT_SECRET: ${LEARN_DATAHUB_SYSTEM_CLIENT_SECRET}
+      KAFKA_BOOTSTRAP_SERVER: broker:29092
+      KAFKA_PROPERTIES_SECURITY_PROTOCOL: PLAINTEXT
+      SCHEMA_REGISTRY_URL: http://datahub-gms:8080/schema-registry/api/
+      METADATA_AUDIT_EVENT_NAME: MetadataAuditEvent_v4
+      METADATA_CHANGE_LOG_VERSIONED_TOPIC_NAME: MetadataChangeLog_Versioned_v1
+      ELASTICSEARCH_HOST: search
+      ELASTICSEARCH_PORT: '9200'
+      ELASTICSEARCH_PROTOCOL: http
+      ELASTICSEARCH_USE_SSL: 'false'
+      UV_LINK_MODE: hardlink
+
+volumes:
+  mysqldata:
+  broker:
+  searchdata:
