@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 # 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 docker-compose.yml 의 이미지 태그(v1.9.1)로 고정한다.
 dependencies = [
     # CLI + Python SDK + 인제스천 프레임워크. extras: REST/Kafka sink, 로컬 소스(MySQL/PostgreSQL/Kafka/dbt/DuckDB), SQL 파서(계보)
-    "acryl-datahub[datahub-rest,datahub-kafka,mysql,postgres,kafka,dbt,sql-parser,datahub-lite]==1.9.0.8",
+    "acryl-datahub[datahub-kafka,datahub-lite,datahub-rest,dbt,duckdb,kafka,mysql,postgres,sql-parser]==1.9.0.8",
     "requests==2.32.5",
     "pymysql==1.1.2",          # 04장: DataHub 의 MySQL 에 실습용 소스 스키마를 만든다 / 15장: metadata_aspect_v2 직접 보기
     "confluent-kafka==2.16.2", # 11장: MetadataChangeLog/PlatformEvent 토픽 소비

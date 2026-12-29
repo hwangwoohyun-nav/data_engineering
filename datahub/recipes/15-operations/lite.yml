@@ -1,0 +1,11 @@
+# DataHub Lite: GMS 없이 DuckDB 파일에 메타데이터를 쌓는 싱크 (duckdb extra 필요). 파일 경로는 테스트가 LEARN_LITE_FILE 로 준다.
+source:
+  type: file
+  config:
+    path: recipes/15-operations/lite_mces.json
+sink:
+  type: datahub-lite
+  config:
+    type: duckdb
+    config:
+      file: ${LEARN_LITE_FILE}

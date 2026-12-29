@@ -1,0 +1,3 @@
+[{"entityType":"dataset","entityUrn":"urn:li:dataset:(urn:li:dataPlatform:learn,lite.orders,PROD)","changeType":"UPSERT","aspectName":"datasetProperties","aspect":{"json":{"description":"lite 설명","customProperties":{"k":"v"}}}},
+ {"entityType":"dataset","entityUrn":"urn:li:dataset:(urn:li:dataPlatform:learn,lite.orders,PROD)","changeType":"UPSERT","aspectName":"globalTags","aspect":{"json":{"tags":[{"tag":"urn:li:tag:lite"}]}}},
+ {"entityType":"dataset","entityUrn":"urn:li:dataset:(urn:li:dataPlatform:learn,lite.orders,PROD)","changeType":"UPSERT","aspectName":"datasetProperties","aspect":{"json":{"description":"lite 설명 v2"}}}]

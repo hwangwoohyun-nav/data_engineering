@@ -170,6 +170,7 @@ services:
       STRICT_URN_VALIDATION_ENABLED: 'true'
       CONFIG_ENTITY_REGISTRY_USE_OPTIMIZED_LOADING: 'true'
       ENTITY_SERVICE_ENABLE_RETENTION: 'true'
+      ENABLE_PROMETHEUS: 'true'          # JMX exporter javaagent → :4318/metrics (15장)
       ENTITY_SNAPSHOTTING_ENABLED: 'false'
       ES_BULK_REFRESH_POLICY: NONE
       ELASTICSEARCH_LIMIT_RESULTS_STRICT: 'true'
@@ -191,7 +192,7 @@ services:
       USAGE_AGGREGATION_INCLUDE_AGENT_NAME: 'true'
       DEV_TOOLING_ENABLED: 'false'
       GRAPHQL_SHAPE_LOGGING_ENABLED: 'false'
-    ports: ["127.0.0.1:17080:8080"]
+    ports: ["127.0.0.1:17080:8080", "127.0.0.1:17318:4318"]   # 17318: Prometheus 메트릭 (15장)
     volumes:
       - ./.datahub/plugins:/etc/datahub/plugins
       - ./.datahub/search:/etc/datahub/search
