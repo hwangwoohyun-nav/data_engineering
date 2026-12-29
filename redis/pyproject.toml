@@ -1,0 +1,14 @@
+[project]
+name = "learn-redis"
+version = "0.0.0"
+description = "Redis 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 docker-compose.yml 의 이미지 태그(redis:8.12.2)로 고정한다.
+dependencies = [
+    "redis==8.2.1",         # redis-py (RESP3 기본, Sentinel/Cluster/모듈 명령 포함)
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

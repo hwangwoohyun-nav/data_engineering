@@ -1,0 +1,23 @@
+# 학습용 Redis 8.12 단일 노드 (공식 이미지, JSON/검색/확률/시계열 모듈 내장).
+#   docker compose up -d --wait   # 띄우기 (healthcheck 통과까지 기다림)
+#   docker compose down -v        # 내리기 + 데이터(볼륨) 삭제
+# 호스트 포트는 다른 주제와 겹치지 않게 127.0.0.1:16379 로 둔다. 비밀번호 없음(ACL 은 14장에서 만든다).
+services:
+  redis:
+    image: redis:8.12.2
+    container_name: learn-redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    ports:
+      - "127.0.0.1:16379:6379"
+    volumes:
+      - ./config/single/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+
+volumes:
+  redis-data:

@@ -1,0 +1,114 @@
+# 12장: 6 노드 클러스터 (마스터 3 + 복제본 3, host 네트워크, 127.0.0.1:17100~17105, 버스 포트 27100~27105).
+#   docker compose -f docker-compose.cluster.yml up -d --wait   # 노드 6개가 뜨면 cluster-init 이 `redis-cli --cluster create` 로 묶는다
+#   docker compose -f docker-compose.cluster.yml down -v
+# 단일 노드/HA 와 동시에 띄운다. host 네트워크를 쓰는 이유: 브리지에서는 노드가 알리는 주소(컨테이너 IP) 로 호스트 클라이언트가 MOVED 를 따라갈 수 없다.
+x-node: &node
+  image: redis:8.12.2
+  network_mode: host
+
+services:
+  node1:
+    <<: *node
+    container_name: learn-redis-c1
+    command: ["redis-server", "/conf/node.conf", "--port", "17100"]
+    volumes:
+      - ./config/cluster/node.conf:/conf/node.conf:ro
+      - redis-c1:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "17100", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+  node2:
+    <<: *node
+    container_name: learn-redis-c2
+    command: ["redis-server", "/conf/node.conf", "--port", "17101"]
+    volumes:
+      - ./config/cluster/node.conf:/conf/node.conf:ro
+      - redis-c2:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "17101", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+  node3:
+    <<: *node
+    container_name: learn-redis-c3
+    command: ["redis-server", "/conf/node.conf", "--port", "17102"]
+    volumes:
+      - ./config/cluster/node.conf:/conf/node.conf:ro
+      - redis-c3:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "17102", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+  node4:
+    <<: *node
+    container_name: learn-redis-c4
+    command: ["redis-server", "/conf/node.conf", "--port", "17103"]
+    volumes:
+      - ./config/cluster/node.conf:/conf/node.conf:ro
+      - redis-c4:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "17103", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+  node5:
+    <<: *node
+    container_name: learn-redis-c5
+    command: ["redis-server", "/conf/node.conf", "--port", "17104"]
+    volumes:
+      - ./config/cluster/node.conf:/conf/node.conf:ro
+      - redis-c5:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "17104", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+  node6:
+    <<: *node
+    container_name: learn-redis-c6
+    command: ["redis-server", "/conf/node.conf", "--port", "17105"]
+    volumes:
+      - ./config/cluster/node.conf:/conf/node.conf:ro
+      - redis-c6:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "17105", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+
+  cluster-init:
+    image: redis:8.12.2
+    container_name: learn-redis-cluster-init
+    network_mode: host
+    depends_on:
+      node1: { condition: service_healthy }
+      node2: { condition: service_healthy }
+      node3: { condition: service_healthy }
+      node4: { condition: service_healthy }
+      node5: { condition: service_healthy }
+      node6: { condition: service_healthy }
+    # 이미 클러스터면(재시작) 건너뛴다. 슬롯 배정 뒤 cluster_state:ok 가 될 때까지 기다린다.
+    command: >
+      sh -c '
+        if redis-cli -p 17100 cluster info | grep -q "cluster_state:ok"; then echo "already a cluster"; exit 0; fi;
+        redis-cli --cluster create 127.0.0.1:17100 127.0.0.1:17101 127.0.0.1:17102 127.0.0.1:17103 127.0.0.1:17104 127.0.0.1:17105 --cluster-replicas 1 --cluster-yes &&
+        for i in $(seq 1 30); do redis-cli -p 17100 cluster info | grep -q "cluster_state:ok" && exit 0; sleep 1; done;
+        echo "cluster did not become ok"; exit 1'
+
+volumes:
+  redis-c1:
+  redis-c2:
+  redis-c3:
+  redis-c4:
+  redis-c5:
+  redis-c6:

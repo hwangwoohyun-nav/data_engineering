@@ -1,0 +1,120 @@
+# 10~11장: 마스터 1 + 복제본 2 + Sentinel 3 (host 네트워크, 모두 127.0.0.1 에만 bind).
+#   docker compose -f docker-compose.ha.yml up -d --wait
+#   docker compose -f docker-compose.ha.yml down -v
+# 포트: 마스터 16390, 복제본 16391/16392, Sentinel 26390~26392. 단일 노드(docker-compose.yml) 와 동시에 띄운다.
+# host 네트워크를 쓰는 이유: 브리지에서는 Sentinel 이 알려주는 마스터 주소(컨테이너 IP) 에 호스트 클라이언트가 못 붙는다.
+x-redis: &redis
+  image: redis:8.12.2
+  network_mode: host
+  healthcheck:
+    interval: 2s
+    timeout: 5s
+    retries: 30
+    start_period: 3s
+
+services:
+  master:
+    <<: *redis
+    container_name: learn-redis-m
+    command: ["redis-server", "/conf/master.conf"]
+    volumes:
+      - ./config/ha/master.conf:/conf/master.conf:ro
+      - redis-m:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "16390", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+
+  replica1:
+    <<: *redis
+    container_name: learn-redis-r1
+    command: ["redis-server", "/conf/replica.conf", "--port", "16391"]
+    depends_on:
+      master: { condition: service_healthy }
+    volumes:
+      - ./config/ha/replica.conf:/conf/replica.conf:ro
+      - redis-r1:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "16391", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+
+  replica2:
+    <<: *redis
+    container_name: learn-redis-r2
+    command: ["redis-server", "/conf/replica.conf", "--port", "16392"]
+    depends_on:
+      master: { condition: service_healthy }
+    volumes:
+      - ./config/ha/replica.conf:/conf/replica.conf:ro
+      - redis-r2:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "16392", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+
+  sentinel1:
+    <<: *redis
+    container_name: learn-sentinel-1
+    # Sentinel 은 설정 파일을 되쓰므로(failover 상태, 알게 된 복제본/Sentinel) 쓰기 가능한 /data 에 복사해 쓴다. 재시작하면 복사본을 그대로 쓴다.
+    command: ["sh", "-c", "[ -f /data/sentinel.conf ] || cp /conf/sentinel.conf /data/sentinel.conf; exec redis-sentinel /data/sentinel.conf --port 26390"]
+    depends_on:
+      replica1: { condition: service_healthy }
+      replica2: { condition: service_healthy }
+    volumes:
+      - ./config/ha/sentinel.conf:/conf/sentinel.conf:ro
+      - sentinel-1:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "26390", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+
+  sentinel2:
+    <<: *redis
+    container_name: learn-sentinel-2
+    command: ["sh", "-c", "[ -f /data/sentinel.conf ] || cp /conf/sentinel.conf /data/sentinel.conf; exec redis-sentinel /data/sentinel.conf --port 26391"]
+    depends_on:
+      replica1: { condition: service_healthy }
+      replica2: { condition: service_healthy }
+    volumes:
+      - ./config/ha/sentinel.conf:/conf/sentinel.conf:ro
+      - sentinel-2:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "26391", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+
+  sentinel3:
+    <<: *redis
+    container_name: learn-sentinel-3
+    command: ["sh", "-c", "[ -f /data/sentinel.conf ] || cp /conf/sentinel.conf /data/sentinel.conf; exec redis-sentinel /data/sentinel.conf --port 26392"]
+    depends_on:
+      replica1: { condition: service_healthy }
+      replica2: { condition: service_healthy }
+    volumes:
+      - ./config/ha/sentinel.conf:/conf/sentinel.conf:ro
+      - sentinel-3:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "26392", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+
+volumes:
+  redis-m:
+  redis-r1:
+  redis-r2:
+  sentinel-1:
+  sentinel-2:
+  sentinel-3:
