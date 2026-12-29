@@ -12,6 +12,7 @@ dependencies = [
     "confluent-kafka==2.16.2", # 11장: MetadataChangeLog/PlatformEvent 토픽 소비
     "opensearch-py==3.2.0",    # 05장: 검색 인덱스 직접 보기
     "pytest==9.0.2",
+    "acryl-datahub-actions==1.9.0.8",
 ]
 
 [tool.pytest.ini_options]

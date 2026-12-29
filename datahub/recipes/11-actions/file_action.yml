@@ -1,0 +1,30 @@
+# Kafka 의 MCL/PE 를 읽어 필터를 통과한 이벤트를 파일(JSON Lines)에 적는 로컬 Actions 파이프라인.
+# 실행: PYTHONPATH=plugins LEARN_EVENTS=/tmp/events.jsonl uv run datahub actions run -c recipes/11-actions/file_action.yml
+name: ${LEARN_ACTION_NAME:-learn-file-action}     # = Kafka consumer group id
+datahub:
+  server: ${DATAHUB_GMS_URL:-http://127.0.0.1:17080}
+source:
+  type: kafka
+  config:
+    connection:
+      bootstrap: ${LEARN_KAFKA:-127.0.0.1:17092}
+      schema_registry_url: ${DATAHUB_GMS_URL:-http://127.0.0.1:17080}/schema-registry/api/
+    topic_routes:
+      mcl: MetadataChangeLog_Versioned_v1
+      pe: PlatformEvent_v1
+filters:
+  - type: event_type            # 타입 사이는 OR, 한 타입의 event 목록도 OR, 한 항목 안 키들은 AND
+    config:
+      filter:
+        EntityChangeEvent_v1:
+          event:
+            - category: TAG
+            - category: LIFECYCLE
+        MetadataChangeLogEvent_v1:
+          event:
+            - entityType: dataset
+              aspectName: globalTags
+action:
+  type: learn_plugins.action.FileAction
+  config:
+    path: ${LEARN_EVENTS}
