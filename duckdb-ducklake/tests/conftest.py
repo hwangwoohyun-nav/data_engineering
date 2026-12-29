@@ -133,3 +133,31 @@ def ducklake_attach(con: duckdb.DuckDBPyConnection, tmp_path: Path, name: str = 
     con.execute("INSTALL ducklake; LOAD ducklake;")
     con.execute(f"ATTACH '{target}' AS {name} ({opt_sql})")
     return cat, data
+
+
+ICEBERG_REST = "http://127.0.0.1:18189"
+ICEBERG_WAREHOUSE = Path(__file__).resolve().parent.parent / ".duckdb-ducklake" / "iceberg-wh"
+
+
+def iceberg_rest_or_none() -> str | None:
+    """scripts/up.sh 가 띄운 Iceberg REST 카탈로그(인증 없음). 없으면 None."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(ICEBERG_REST + "/v1/config", timeout=2) as r:
+            return ICEBERG_REST if r.status == 200 else None
+    except Exception:
+        return None
+
+
+@pytest.fixture(scope="session")
+def iceberg_rest() -> str:
+    uri = iceberg_rest_or_none()
+    if uri is None:
+        pytest.skip("Iceberg REST 카탈로그(127.0.0.1:18189) 가 없다: scripts/up.sh")
+    return uri
+
+
+def iceberg_attach(con, uri: str, name: str = "ice"):
+    """DuckDB 에 REST 카탈로그를 붙인다 (TYPE iceberg, 인증 없음)."""
+    con.execute("INSTALL iceberg; LOAD iceberg")
+    con.execute(f"ATTACH 'warehouse' AS {name} (TYPE iceberg, URI '{uri}', AUTHORIZATION_TYPE 'none')")

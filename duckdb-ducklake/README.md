@@ -3,7 +3,7 @@
 한 줄 요약: DuckDB 는 **프로세스 안에서 도는 열 지향 분석 DB**(단일 파일, 서버 없음, 벡터 2048 행 단위 실행, 메모리를 넘으면 디스크로 흘림) 이고, 확장(httpfs/iceberg/delta/postgres) 으로 바깥 데이터를 제자리에서 읽는다. DuckLake(2025) 는 그 위에 얹은 **레이크하우스 포맷** 으로, Iceberg/Delta 가 메타데이터를 JSON/avro 파일 더미로 두는 것과 달리 **메타데이터를 SQL 데이터베이스(DuckDB/SQLite/PostgreSQL) 의 테이블에, 데이터는 Parquet 에** 둔다. 모든 장은 서버 없이 pytest 안에서 끝나고, 09/14장만 PostgreSQL 컨테이너 하나를 쓴다.
 
 - 버전: duckdb 2.0.1 LTS (2026-10 "Cinnamon Teal"; 확장 ducklake(스펙 1.1)/iceberg/delta/httpfs/postgres_scanner/sqlite_scanner 는 2.0.1 저장소에서 설치), pyarrow 27, polars 2.2, pandas 3.1, deltalake 1.7 / pyiceberg 0.12 (10/11/15장 다른 포맷 비교), psycopg 3.3, moto 5.2 (08장 S3 mock) — `pyproject.toml`, uv.lock 으로 고정. Python 3.12
-- 실행: `uv sync && uv run pytest`. 확장은 첫 실행 때 `~/.duckdb/extensions/` 로 받는다 (인터넷 필요, 그 뒤엔 오프라인). 09/14장 PostgreSQL 은 `cp .env.example .env && docker compose up -d --wait` (`127.0.0.1:15470`), 없으면 그 장만 skip. 내리기: `docker compose down -v`
+- 실행: `uv sync && uv run pytest`. 확장은 첫 실행 때 `~/.duckdb/extensions/` 로 받는다 (인터넷 필요, 그 뒤엔 오프라인). 09/14장 PostgreSQL(`127.0.0.1:15470`) 과 10/15장 Iceberg REST 카탈로그(`127.0.0.1:18189`) 는 `cp .env.example .env && scripts/up.sh` (반드시 `duckdb-ducklake/` 에서), 없으면 그 장만 skip. 내리기: `docker compose down -v`
 - 공식 문서: DuckDB https://duckdb.org/docs/stable/ , 2.0 마이그레이션 https://duckdb.org/docs/stable/operations_manual/migration.html , DuckLake https://ducklake.select/docs/stable/ , DuckLake 스펙 https://ducklake.select/docs/stable/specification/introduction
 
 ## 목차 (00~15)
@@ -22,7 +22,7 @@
 | 07 | [DuckDB 만의 SQL](notes/07-friendly-sql.md) | FROM-first, `EXCLUDE`/`REPLACE`, `GROUP BY ALL`, QUALIFY, `COLUMNS(*)`+람다(`lambda x:`), LIST/STRUCT/MAP/UNION 과 `unnest`, list comprehension, PIVOT/UNPIVOT, ASOF/POSITIONAL JOIN, 매크로(스칼라/테이블), 재귀 CTE, `$var`(2.0), VARIANT(2.0), MERGE INTO, 트리거(2.0) | ASOF JOIN 은 어떤 조인을 대체하나? | ✅ |
 | 08 | [httpfs 와 객체 저장소](notes/08-httpfs-s3.md) | 로컬 HTTP 서버의 Range 요청 로그로 parquet 을 어떤 순서로 읽는지, `duckdb_external_file_cache()`, S3 호환(moto)+`CREATE SECRET`(ENDPOINT/URL_STYLE/USE_SSL), 2.0 에서 URL 파라미터 키 금지, `s3://` glob/`COPY TO` 멀티파트, `duckdb_secrets()`, HTTP 로깅(`CALL enable_logging('HTTP')`), async I/O 설정 | parquet 한 열을 S3 에서 읽을 때 HTTP 요청은 몇 번인가? | ✅ |
 | 09 | [postgres/sqlite 확장: ATTACH 와 pushdown](notes/09-postgres-sqlite.md) | docker PostgreSQL 을 `ATTACH (TYPE postgres)`, `postgres_query`, EXPLAIN 으로 원격에 보내는 SQL(필터/프로젝션은 pushdown, 집계/조인은 로컬), 바이너리 COPY 병렬 읽기(`pg_pages_per_task`), 쓰기(INSERT/CTAS/COPY)와 트랜잭션, 타입 매핑, SQLite 파일 ATTACH(`sqlite_all_varchar`) | `WHERE` 는 PostgreSQL 에서 걸러지나, 가져와서 걸러지나? | ✅ |
-| 10 | [Iceberg 확장](notes/10-iceberg.md) | pyiceberg 가 만든 테이블을 `iceberg_scan(metadata.json)` 로(version-hint 없음), `iceberg_snapshots`/`iceberg_metadata`, `snapshot_from_id`/`snapshot_from_timestamp` 타임 트래블, 열 ID 기반 읽기(이름 바꾼 뒤), 파티션/통계로 읽는 파일 수, 삭제 파일(merge-on-read) 읽기, `allow_moved_paths`, REST 카탈로그 ATTACH 는 문법만(iceberg 주제 11장 연계) | metadata.json 하나만 주면 DuckDB 가 Iceberg 테이블을 읽을 수 있나? | ⬜ |
+| 10 | [Iceberg 확장](notes/10-iceberg.md) | pyiceberg 가 만든 테이블을 `iceberg_scan(metadata.json)` 로(version-hint 없음), `iceberg_snapshots`/`iceberg_metadata`, `snapshot_from_id`/`snapshot_from_timestamp` 타임 트래블, 열 ID 기반 읽기(이름 바꾼 뒤), 파티션/통계로 읽는 파일 수, 삭제 파일(merge-on-read) 읽기, `allow_moved_paths`, REST 카탈로그 ATTACH 는 문법만(iceberg 주제 11장 연계) | metadata.json 하나만 주면 DuckDB 가 Iceberg 테이블을 읽을 수 있나? | ✅ |
 | 11 | [Delta 확장](notes/11-delta.md) | deltalake 가 만든 테이블을 `delta_scan`/`ATTACH (TYPE delta)`, `AT (VERSION =>)`, `delta_list_files`, 파티션/`add.stats` 프루닝, deletion vector 읽기, column mapping(`delta_column_mapping_policy`), DuckDB 쪽 쓰기(`CREATE TABLE (TYPE delta)`/INSERT/`COPY TO (FORMAT delta)`) 를 delta-rs 가 읽기, 미지원 UPDATE/DELETE, 멱등 append(`delta_set_transaction_version`) | DuckDB 가 쓴 Delta 테이블을 delta-rs 가 그대로 읽나? | ⬜ |
 | 12 | [DuckLake 입문: 카탈로그 = SQL, 데이터 = Parquet](notes/12-ducklake-basics.md) | `ATTACH 'ducklake:...' (DATA_PATH)`, CREATE/INSERT 가 만드는 것을 카탈로그 DB 를 직접 열어 SELECT(`ducklake_snapshot`/`ducklake_table`/`ducklake_column`/`ducklake_data_file`/`ducklake_file_column_stats`), parquet 파일 경로 규칙, 스냅샷 1 개 = 커밋 1 개, `snapshots()`, `AT (VERSION =>)`/`AT (TIMESTAMP =>)`, 스키마 진화는 메타데이터만(열의 begin/end snapshot), `options()`/스펙 버전 1.1 | DuckLake 의 "커밋" 은 파일 시스템에 무엇을 쓰나? | ⬜ |
 | 13 | [DuckLake 쓰기 경로: 인라이닝, 삭제, 파티션, 유지보수](notes/13-ducklake-writes.md) | data inlining(기본 10 행은 parquet 없이 카탈로그 테이블로, 한계 조정, `ducklake_flush_inlined_data`), DELETE/UPDATE 가 만드는 delete 파일(parquet) 과 재작성 안 함, `SET PARTITIONED BY`+`ducklake_file_partition_value` 와 프루닝, 통계 기반 파일 프루닝, `ducklake_merge_adjacent_files`, `ducklake_expire_snapshots`+`ducklake_cleanup_old_files`, `ducklake_rewrite_data_files`, `table_changes` CDF, `ENCRYPTED` | 행 하나를 UPDATE 하면 parquet 을 다시 쓰나? | ⬜ |
@@ -42,7 +42,7 @@
 | 06 | [Python/Arrow 통합과 연결 모델](notes/06-python-arrow.md) | [test_06_python_arrow.py](tests/test_06_python_arrow.py) |
 | 07 | [DuckDB 만의 SQL](notes/07-friendly-sql.md) | [test_07_friendly_sql.py](tests/test_07_friendly_sql.py) |
 | 08 | [httpfs 와 객체 저장소](notes/08-httpfs-s3.md) | [test_08_httpfs_s3.py](tests/test_08_httpfs_s3.py) |
-| 09 | [postgres/sqlite 확장: ATTACH 와 pushdown](notes/09-postgres-sqlite.md) | [test_09_postgres_sqlite.py](tests/test_09_postgres_sqlite.py) (PostgreSQL 은 `docker compose up -d --wait`) |
+| 09 | [postgres/sqlite 확장: ATTACH 와 pushdown](notes/09-postgres-sqlite.md) | [test_09_postgres_sqlite.py](tests/test_09_postgres_sqlite.py) (PostgreSQL 은 `scripts/up.sh`) |
 | 10 | [Iceberg 확장](notes/10-iceberg.md) | [test_10_iceberg.py](tests/test_10_iceberg.py) |
 | 11 | [Delta 확장](notes/11-delta.md) | [test_11_delta.py](tests/test_11_delta.py) |
 | 12 | [DuckLake 입문: 카탈로그 = SQL, 데이터 = Parquet](notes/12-ducklake-basics.md) | [test_12_ducklake_basics.py](tests/test_12_ducklake_basics.py) |
@@ -52,4 +52,4 @@
 
 ## 공용 헬퍼
 - `tests/conftest.py`: `con`(장마다 새 in-memory 연결), `rows(n, **extra)`(arrow 테이블), `q(con, sql)`(행 리스트), `explain(con, sql)`(물리 계획 문자열), `profile(con, sql)`(EXPLAIN ANALYZE JSON 을 dict 로), `elapsed(fn)`, `pg_dsn`(PostgreSQL 이 없으면 skip), `ducklake(con, tmp_path, catalog=)`.
-- `docker-compose.yml`: 09/14장용 PostgreSQL 19 (`learn-ducklake-pg`, `127.0.0.1:15470`, 비밀번호는 `.env` 의 `LEARN_DUCKLAKE_PG_PASSWORD`).
+- `docker-compose.yml` + `scripts/up.sh`: 09/14장용 PostgreSQL 19 (`learn-ducklake-pg`, `127.0.0.1:15470`, 비밀번호는 `.env` 의 `LEARN_DUCKLAKE_PG_PASSWORD`) 와 10/15장용 Apache Iceberg REST 픽스처(`learn-ducklake-icerest`, `127.0.0.1:18189`, 인증 없음, 웨어하우스는 `.duckdb-ducklake/iceberg-wh` 를 호스트와 같은 절대 경로로 마운트).

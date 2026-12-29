@@ -1,8 +1,8 @@
-# 09장(postgres 확장)·14장(DuckLake PostgreSQL 카탈로그) 용 PostgreSQL 하나. 나머지 장은 서버가 없다.
+# 09장(postgres 확장)·14장(DuckLake PostgreSQL 카탈로그) 용 PostgreSQL 하나와 10/15장(iceberg 확장 쓰기) 용 Iceberg REST 카탈로그 하나. 나머지 장은 서버가 없다.
 #   cp .env.example .env
-#   docker compose up -d --wait
+#   scripts/up.sh          # = mkdir 뒤 docker compose up -d --wait  (반드시 duckdb-ducklake/ 에서: 웨어하우스를 호스트와 같은 절대 경로로 마운트한다)
 #   docker compose down -v
-# 호스트 포트는 이 머신의 다른 주제(postgres 1544x, trino 15432, hive/presto 15434, openmetadata 1546x) 와 겹치지 않게 15470 으로 둔다.
+# 호스트 포트는 이 머신의 다른 주제(postgres 1544x, trino 15432/18183, hive/presto 15434, openmetadata 1546x, starrocks 18182) 와 겹치지 않게 15470/18189 로 둔다.
 services:
   postgres:
     image: postgres:19.0
@@ -19,3 +19,21 @@ services:
       timeout: 3s
       retries: 30
     shm_size: 256mb
+
+  # Apache Iceberg 의 테스트용 REST 카탈로그(인증 없음, 메모리 카탈로그: 내리면 테이블 목록이 사라진다).
+  # 웨어하우스는 로컬 파일시스템이고, DuckDB(호스트) 와 카탈로그(컨테이너) 가 같은 file:// 경로를 보도록 호스트 절대 경로 그대로 마운트한다.
+  iceberg-rest:
+    image: apache/iceberg-rest-fixture:1.10.0
+    container_name: learn-ducklake-icerest
+    environment:
+      CATALOG_WAREHOUSE: file://${PWD}/.duckdb-ducklake/iceberg-wh
+      CATALOG_IO__IMPL: org.apache.iceberg.hadoop.HadoopFileIO
+    volumes:
+      - ${PWD}/.duckdb-ducklake/iceberg-wh:${PWD}/.duckdb-ducklake/iceberg-wh
+    ports:
+      - "127.0.0.1:18189:8181"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8181/v1/config"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
