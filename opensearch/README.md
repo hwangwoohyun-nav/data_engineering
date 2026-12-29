@@ -17,7 +17,7 @@
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
 | 00 | [환경: 단일 노드, 보안 플러그인, 클라이언트](notes/00-setup.md) | docker compose 로 서버(보안 플러그인 데모 설정: 자체 서명 TLS + admin 비밀번호), `OpenSearch` 클라이언트(`use_ssl`/`verify_certs=False`/basic auth), `info`/`cluster.health`/`_cat/plugins`(번들 플러그인 목록), 인덱스→문서→검색→삭제 왕복, 인증 없이 붙으면 401, ES 7.10.2 fork 배경과 버전 번호 | 서버가 뜨면 어떤 상태(green/yellow)이고 왜인가? 번들 플러그인은 무엇이 들어 있나? | ✅ |
-| 01 | [문서 CRUD, 버전, near real-time](notes/01-documents.md) | `index`/`get`/`update`/`delete`, `_id` 자동 생성, `_version`/`_seq_no`/`_primary_term` 낙관적 동시성(`if_seq_no`), `update` 의 partial/script/upsert, `refresh` 와 검색 가시성, 삭제는 tombstone, `_mget`, 타입(`_doc`) 없는 API | index 직후 search 하면 보이나? get 은? | |
+| 01 | [문서 CRUD, 버전, near real-time](notes/01-documents.md) | `index`/`get`/`update`/`delete`, `_id` 자동 생성, `_version`/`_seq_no`/`_primary_term` 낙관적 동시성(`if_seq_no`), `update` 의 partial/script/upsert, `refresh` 와 검색 가시성, 삭제는 tombstone, `_mget`, 타입(`_doc`) 없는 API | index 직후 search 하면 보이나? get 은? | ✅ |
 | 02 | [매핑: 동적 매핑, text vs keyword, OpenSearch 고유 타입](notes/02-mapping.md) | 동적 매핑 추정(문자열 → text + keyword, 날짜 감지), 명시 매핑, 타입 변경 불가, `dynamic: strict/false`, `index: false`, `doc_values`, `_source`; OpenSearch 고유 `match_only_text`(점수 없는 로그용 text), `flat_object`(JSON 통째로, 매핑 폭발 방지), derived field(검색 시 계산 필드) | `"2026-01-01"` 문자열은 무슨 타입이 되나? 로그 메시지에 text 대신 뭘 쓰나? | |
 | 03 | [분석기와 역색인](notes/03-analyzers.md) | `_analyze` 로 토큰 보기, standard 분석기, 커스텀 analyzer(tokenizer + filter), nori 한국어 형태소(`analysis-nori` 플러그인 설치), 색인 시 vs 검색 시 분석기, `term` 이 text 필드에서 안 맞는 이유, `_termvectors`, `normalizer` | `term: "OpenSearch"` 가 text 필드에서 왜 0건인가? | |
 | 04 | [검색 DSL: match, term, bool, 쿼리 vs 필터](notes/04-query-dsl.md) | `match`(operator/minimum_should_match), `match_phrase`(slop), `term`/`terms`/`range`/`exists`, `bool` 의 must/should/must_not/filter, 필터 컨텍스트는 점수 없음·캐시, `_source` 필터링, `query_string`/`simple_query_string`, search template(`_scripts` + `_search/template`) | `filter` 와 `must` 의 결과 집합은 같은데 뭐가 다른가? | |
@@ -38,3 +38,4 @@
 | # | 노트 | 테스트 |
 |---|------|--------|
 | 00 | [환경: 단일 노드, 보안 플러그인, 클라이언트](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
+| 01 | [문서 CRUD, 버전, near real-time](notes/01-documents.md) | [test_01_documents.py](tests/test_01_documents.py) |
