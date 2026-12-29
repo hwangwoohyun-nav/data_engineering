@@ -1,0 +1,36 @@
+# 16장 Data Prepper 파이프라인 템플릿. 테스트(conftest 의 render_prepper) 가 __PASSWORD__ 를 .env 값으로 바꿔 .opensearch/prepper/pipelines.yaml 로 렌더링하고 compose 가 마운트한다.
+kafka-to-opensearch:
+  workers: 1
+  delay: 100                                   # 버퍼 읽기 주기(ms)
+  source:
+    kafka:
+      bootstrap_servers: ["kafka:9092"]          # kafka 주제의 브로커 (kafka_default 네트워크)
+      encryption:
+        type: none                               # 기본값은 ssl 이라 평문 브로커엔 "terminated during authentication"
+      topics:
+        - name: learn-prepper
+          group_id: learn-prepper-group
+          auto_offset_reset: earliest
+          serde_format: json                     # 메시지 값을 JSON 으로 파싱해 이벤트 필드로
+  processor:
+    - add_entries:
+        entries:
+          - key: pipeline
+            value: data-prepper
+    - rename_keys:
+        entries:
+          - from_key: msg
+            to_key: message
+    - date:
+        from_time_received: true
+        destination: "@timestamp"
+  sink:
+    - opensearch:
+        hosts: ["https://opensearch:9200"]
+        username: admin
+        password: "__PASSWORD__"
+        insecure: true                           # 데모 자체 서명 인증서
+        index: learn-prepper-sink
+        document_id: "${/id}"                    # 이벤트의 id 필드를 _id 로 → 재전송에도 중복 없음
+        bulk_size: 1                             # MB. 학습용으로 작게
+        flush_timeout: 1000

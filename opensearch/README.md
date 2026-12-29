@@ -34,8 +34,7 @@
 | 13 | [SQL 과 PPL 플러그인](notes/13-sql-ppl.md) | `_plugins/_sql`(SELECT/WHERE/GROUP BY/ORDER BY/LIMIT, JOIN 제한, `format=json/jdbc/csv`, 커서로 페이지네이션, `_explain` 으로 DSL 변환 보기), `_plugins/_ppl`(`source=idx \| where \| stats ... by \| sort \| fields`), 쿼리 DSL 집계와 결과 비교, 동일 질문 SQL/PPL/DSL 3 종 비교 | SQL 플러그인은 쿼리 DSL 을 대체하나? 어떤 때 쓰나? | ✅ |
 | 14 | [벡터 검색: k-NN 플러그인, 하이브리드 검색](notes/14-vector-search.md) | `knn_vector` 매핑(dimension, `method`: hnsw + engine lucene/faiss, space_type), `knn` 쿼리(k, 근사라 recall < 1 가능), 필터(efficient filtering vs post-filter), `script_score` 의 `knn_score` 정확 탐색, **하이브리드 검색**(`hybrid` 쿼리 + search pipeline `normalization-processor`: min_max/rrf 결합), **neural search**(ML Commons 에 로컬 임베딩 모델 등록/배포 → `text_embedding` ingest processor + `neural` 쿼리, `neural_query_enricher`) | kNN 결과가 brute-force 와 다를 수 있는 이유는? BM25 점수와 코사인 점수를 어떻게 합치나? | ✅ |
 | 15 | [운영: 스냅샷/복원, _cat, 클러스터 설정, alerting](notes/15-operations.md) | fs 저장소(`path.repo`) 등록, `snapshot.create` → 인덱스 삭제 → `restore`(이름 바꿔 복원), 증분 스냅샷, `_cat/indices\|nodes\|health`, `cluster.put_settings` persistent/transient 와 `defaults`, `_nodes/stats`/`_tasks`/hot_threads; **Alerting 플러그인**(query-level monitor + trigger → Notifications 채널(webhook) 로 알림, `_plugins/_alerting/monitors/_execute`) | 스냅샷 두 번 찍으면 두 번째는 전체를 다시 복사하나? 모니터가 trigger 되면 무엇이 어디로 가나? | ✅ |
-| 16 | [Kafka → OpenSearch 파이프라인과 Data Prepper, Elasticsearch 비교](notes/16-kafka-data-prepper.md) | consumer 가 배치로 읽어 `bulk` 적재, `_id = topic-partition-offset` 멱등, 적재 후 commit(at-least-once + 멱등), `index` vs `create`(409) 재처리; **Data Prepper**(`kafka` source → `opensearch` sink 파이프라인 yaml, 코드 없는 적재), elasticsearch 주제와 비교 정리(API 호환성, 플러그인 vs x-pack, 라이선스) | consumer 가 commit 전에 죽어 재처리하면 문서가 두 개 생기나? Data Prepper 는 무엇을 대신해 주나? | |
-
+| 16 | [Kafka → OpenSearch 파이프라인과 Data Prepper, Elasticsearch 비교](notes/16-kafka-data-prepper.md) | consumer 가 배치로 읽어 `bulk` 적재, `_id = topic-partition-offset` 멱등, 적재 후 commit(at-least-once + 멱등), `index` vs `create`(409) 재처리; **Data Prepper**(`kafka` source → `opensearch` sink 파이프라인 yaml, 코드 없는 적재), elasticsearch 주제와 비교 정리(API 호환성, 플러그인 vs x-pack, 라이선스) | consumer 가 commit 전에 죽어 재처리하면 문서가 두 개 생기나? Data Prepper 는 무엇을 대신해 주나? | ✅ |
 ## 노트
 | # | 노트 | 테스트 |
 |---|------|--------|
@@ -55,3 +54,4 @@
 | 13 | [SQL 과 PPL 플러그인](notes/13-sql-ppl.md) | [test_13_sql_ppl.py](tests/test_13_sql_ppl.py) |
 | 14 | [벡터 검색: k-NN 플러그인, 하이브리드 검색](notes/14-vector-search.md) | [test_14_vector_search.py](tests/test_14_vector_search.py) |
 | 15 | [운영: 스냅샷/복원, _cat, 클러스터 설정, alerting](notes/15-operations.md) | [test_15_operations.py](tests/test_15_operations.py) |
+| 16 | [Kafka → OpenSearch 파이프라인과 Data Prepper, Elasticsearch 비교](notes/16-kafka-data-prepper.md) | [test_16_kafka_data_prepper.py](tests/test_16_kafka_data_prepper.py) |

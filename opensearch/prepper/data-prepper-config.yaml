@@ -1,0 +1,2 @@
+# Data Prepper 자체 설정(파이프라인 아님). 코어 API(:4900, /list /metrics/prometheus) 를 평문으로 연다.
+ssl: false

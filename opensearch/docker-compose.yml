@@ -43,6 +43,27 @@ services:
       opensearch:
         condition: service_healthy
 
+  # 16장: Data Prepper (Kafka → OpenSearch). 테스트가 pipelines.yaml 을 렌더링한 뒤 `docker compose --profile prepper up -d data-prepper` 로 띄우고 끝나면 내린다.
+  # kafka 주제의 브로커(kafka_default 네트워크) 가 떠 있어야 한다. 코어 API 는 호스트 http://127.0.0.1:14900 (/list, /metrics/prometheus).
+  data-prepper:
+    image: opensearchproject/data-prepper:2.17.1
+    container_name: learn-data-prepper
+    profiles: ["prepper"]
+    networks: [default, kafka]
+    ports:
+      - "127.0.0.1:14900:4900"
+    volumes:
+      - ./.opensearch/prepper/pipelines.yaml:/usr/share/data-prepper/pipelines/pipelines.yaml:ro
+      - ./prepper/data-prepper-config.yaml:/usr/share/data-prepper/config/data-prepper-config.yaml:ro
+    depends_on:
+      opensearch:
+        condition: service_healthy
+
+networks:
+  kafka:
+    name: kafka_default
+    external: true
+
 volumes:
   os-data:
   os-snapshots:
