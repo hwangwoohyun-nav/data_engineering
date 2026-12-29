@@ -1,0 +1,4 @@
+# 세그폴트 테스트(01장 self_destruct) 가 남길 수 있는 코어 덤프
+core
+core.*
+.spark/

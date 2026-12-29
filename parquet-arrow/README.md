@@ -12,8 +12,8 @@
 
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
-| 00 | [환경과 첫 파일 해부](notes/00-setup.md) | `write_table`/`read_table`, 매직 바이트 `PAR1`·footer 길이·Thrift footer 를 바이트로 읽기, `ParquetFile.metadata` 와 바이트 디코딩 대조, 열 하나만 읽으면 읽는 바이트가 주는지(`ReadTracker`) | 1 GB 파일에서 열 하나를 읽으려면 몇 바이트를 읽나? | ⬜ |
-| 01 | [Arrow 메모리 모델](notes/01-arrow-memory.md) | Array = validity bitmap + offsets + data 버퍼, `buffers()`/`nbytes`, null 비트맵, `slice` 는 zero-copy(오프셋만), ChunkedArray/RecordBatch/Table, list/struct/dictionary 레이아웃, numpy/pandas 변환의 복사 여부, 메모리 풀 | `table.slice(0, 1)` 은 몇 바이트를 복사하나? | ⬜ |
+| 00 | [환경과 첫 파일 해부](notes/00-setup.md) | `write_table`/`read_table`, 매직 바이트 `PAR1`·footer 길이·Thrift footer 를 바이트로 읽기, `ParquetFile.metadata` 와 바이트 디코딩 대조, 열 하나만 읽으면 읽는 바이트가 주는지(`ReadTracker`) | 1 GB 파일에서 열 하나를 읽으려면 몇 바이트를 읽나? | ✅ |
+| 01 | [Arrow 메모리 모델](notes/01-arrow-memory.md) | Array = validity bitmap + offsets + data 버퍼, `buffers()`/`nbytes`, null 비트맵, `slice` 는 zero-copy(오프셋만), ChunkedArray/RecordBatch/Table, list/struct/dictionary 레이아웃, numpy/pandas 변환의 복사 여부, 메모리 풀 | `table.slice(0, 1)` 은 몇 바이트를 복사하나? | ✅ |
 | 02 | [Parquet 파일 구조](notes/02-file-layout.md) | row group → column chunk → page 의 바이트 위치, 페이지 헤더를 직접 걷기(dictionary page/data page v1·v2), footer `FileMetaData` 필드, 물리 타입 vs 논리 타입, `ARROW:schema`, `created_by`, 포맷 버전 | 열 chunk 하나는 파일 어디부터 어디까지인가? | ⬜ |
 | 03 | [row group 과 page 크기](notes/03-row-groups-pages.md) | `row_group_size`/`ParquetWriter.write_table`, `data_page_size`/`max_rows_per_page`/`write_batch_size`, row group 수와 footer 크기, `iter_batches`/`read_row_group` 단위, 작은 row group 의 비용, content-defined chunking | row group 을 작게 하면 무엇이 좋아지고 무엇이 나빠지나? | ⬜ |
 | 04 | [인코딩](notes/04-encodings.md) | PLAIN/RLE_DICTIONARY/DELTA_BINARY_PACKED/DELTA_BYTE_ARRAY/BYTE_STREAM_SPLIT, `column_encoding=`, 페이지 헤더의 encoding 과 `encoding_stats`, 데이터 성질(정렬/반복/실수) 별 크기, definition level 의 RLE, data page v1 vs v2 | 정렬된 정수 열은 어떤 인코딩이 가장 작나? | ⬜ |
