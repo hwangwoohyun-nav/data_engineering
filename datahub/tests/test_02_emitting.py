@@ -5,7 +5,8 @@ import subprocess
 import pytest
 from confluent_kafka import Consumer, TopicPartition
 
-from conftest import KAFKA, cli, dataset_urn, openapi, search_urns, unique, wait_for
+from conftest import KAFKA, cli, dataset_urn, openapi, search_urns, unique, wait_for, wait_indexed
+from datahub.configuration.common import TraceValidationError
 from datahub.emitter.kafka_emitter import DatahubKafkaEmitter, KafkaEmitterConfig
 from datahub.emitter.mcp import MetadataChangeProposalWrapper
 from datahub.emitter.rest_emitter import DatahubRestEmitter, EmitMode
@@ -51,11 +52,19 @@ def test_emit_modes(graph, oapi, urns):
     u3 = dataset_urn(unique("02sw")); urns.append(u3)
     oapi.emit_mcps([MetadataChangeProposalWrapper(entityUrn=u3, aspect=props("sync-wait"))], emit_mode=EmitMode.SYNC_WAIT)
     assert graph.exists(u3) is True
-    # ASYNC_WAIT: Kafka 를 거치되 DB·인덱스에 다 쓰일 때까지(trace) 기다린다 → 돌아오면 검색까지 된다
+    # ASYNC_WAIT: Kafka 를 거치되 DB·인덱스 쓰기가 끝날 때까지(trace) 기다린다 → 돌아오면 exists 는 참.
+    # 검색은 인덱스 refresh(3초) 가 더 필요할 수 있다. 또 소비자가 trace 조회보다 먼저 처리해 버리면 GMS 가
+    # "Consumer has processed past the offset" 로 실패를 보고해 TraceValidationError 가 난다(경쟁). 그때도 데이터는 있다.
     u4 = dataset_urn(unique("02aw")); urns.append(u4)
     before = topic_end_offsets(MCP_TOPIC)
-    oapi.emit_mcps([MetadataChangeProposalWrapper(entityUrn=u4, aspect=props("async-wait"))], emit_mode=EmitMode.ASYNC_WAIT)
-    assert graph.exists(u4) is True and u4 in search_urns(graph, urn=u4)
+    try:
+        oapi.emit_mcps([MetadataChangeProposalWrapper(entityUrn=u4, aspect=props("async-wait"))], emit_mode=EmitMode.ASYNC_WAIT)
+        assert graph.exists(u4) is True
+        wait_indexed(graph, u4, timeout=10)
+    except TraceValidationError as e:
+        assert "Consumer has processed past the offset" in str(e)
+        wait_for(lambda: graph.exists(u4), what="async-wait MCP consumed despite trace error")
+        wait_indexed(graph, u4)
     assert topic_end_offsets(MCP_TOPIC) == before + 1
 
 
