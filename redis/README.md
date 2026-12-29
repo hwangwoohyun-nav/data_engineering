@@ -16,7 +16,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경과 RESP 프로토콜](notes/00-setup.md) | docker 단일 노드, redis-cli, RESP2/RESP3 와 `HELLO`, redis-py 8 의 "RESP3 on the wire + 레거시 응답", `INFO`/`CONFIG GET`, DB 번호, 단일 스레드(한 명령이 모두를 막음), 내장 모듈 목록 | 느린 명령 하나가 다른 클라이언트도 막나? | ✅ |
 | 01 | [키 공간과 문자열](notes/01-keys-strings.md) | `SET` 옵션(NX/XX/GET/EX/KEEPTTL/IFEQ), 인코딩(int/embstr/raw), `INCR` 원자성과 `INCREX`, `SCAN` vs `KEYS`, `DEL` vs `UNLINK`, `GETEX`/`GETDEL`/`DELEX`, `MSET`/`MSETEX`, `OBJECT`/`MEMORY USAGE`, 바이너리 안전 | `SCAN` 은 왜 같은 키를 두 번 줄 수 있나? | ✅ |
-| 02 | [Hash, List, Set, Sorted Set 과 인코딩](notes/02-collections.md) | listpack → hashtable/quicklist/intset/B+tree 전환 임계값, 블로킹 pop, 해시 필드 만료(`HEXPIRE`/`HSETEX`), 셋 멤버 만료(`SEXPIRE`), ZSET 범위/랭크/`ZADD` 옵션/`ZRANGESTORE`/`ZMOVE`, 집합 연산과 `*CARD`, `HSCAN`/`SSCAN`/`ZSCAN`, `LMOVE`/`LMOVEM` | 작은 해시가 왜 메모리를 덜 먹나? | ⬜ |
+| 02 | [Hash, List, Set, Sorted Set 과 인코딩](notes/02-collections.md) | listpack → hashtable/quicklist/intset/B+tree 전환 임계값, 블로킹 pop, 해시 필드 만료(`HEXPIRE`/`HSETEX`), 셋 멤버 만료(`SEXPIRE`), ZSET 범위/랭크/`ZADD` 옵션/`ZRANGESTORE`/`ZMOVE`, 집합 연산과 `*CARD`, `HSCAN`/`SSCAN`/`ZSCAN`, `LMOVE`/`LMOVEM` | 작은 해시가 왜 메모리를 덜 먹나? | ✅ |
 | 03 | [Bitmap, HyperLogLog, Geo 와 확률 자료구조](notes/03-bitmap-hll-geo-probabilistic.md) | `SETBIT`/`BITCOUNT`/`BITOP`(DIFF)/`BITFIELD`, Roaring 비트맵, `PFADD`/`PFCOUNT` 오차와 병합, `GEOADD`/`GEOSEARCH`, 내장 Bloom/Cuckoo/Count-min/Top-K/t-digest | HLL 은 왜 12 KB 로 수억 개를 세나? | ⬜ |
 | 04 | [Streams 기초](notes/04-streams-basics.md) | `XADD` ID 구조(ms-seq, `*` vs 명시), `MAXLEN ~`/`MINID` 트리밍, `XRANGE`/`XREVRANGE`/`XLEN`/`XINFO STREAM`, `XREAD` 블로킹과 `$`, `XDEL`/`XTRIM`, radix tree + listpack 노드(`stream-node-max-*`), 멱등 `XADD IDMP`, `XSETID` | 스트림에서 지운 엔트리는 메모리에서 바로 사라지나? | ⬜ |
 | 05 | [Streams consumer group 과 Kafka 비교](notes/05-streams-consumer-groups.md) | `XGROUP CREATE`(`$`/`0`/MKSTREAM), `XREADGROUP` `>` vs `0`, PEL/`XPENDING`/`XACK`, 소비자 장애 → `XCLAIM`/`XAUTOCLAIM`/`XREADGROUP CLAIM`, `XNACK`, `XACKDEL`/`XDELEX`, delivery count/lag, Kafka 와 비교(파티션 없음, 오프셋 vs PEL, 보존, 리밸런스 없음) | ack 안 하고 죽은 소비자의 메시지는 누가 가져가나? | ⬜ |
@@ -37,3 +37,4 @@
 |---|------|--------|
 | 00 | [환경과 RESP 프로토콜](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [키 공간과 문자열](notes/01-keys-strings.md) | [test_01_keys_strings.py](tests/test_01_keys_strings.py) |
+| 02 | [Hash, List, Set, Sorted Set 과 인코딩](notes/02-collections.md) | [test_02_collections.py](tests/test_02_collections.py) |
