@@ -1,0 +1,21 @@
+# 09장(postgres 확장)·14장(DuckLake PostgreSQL 카탈로그) 용 PostgreSQL 하나. 나머지 장은 서버가 없다.
+#   cp .env.example .env
+#   docker compose up -d --wait
+#   docker compose down -v
+# 호스트 포트는 이 머신의 다른 주제(postgres 1544x, trino 15432, hive/presto 15434, openmetadata 1546x) 와 겹치지 않게 15470 으로 둔다.
+services:
+  postgres:
+    image: postgres:19.0
+    container_name: learn-ducklake-pg
+    environment:
+      POSTGRES_PASSWORD: ${LEARN_DUCKLAKE_PG_PASSWORD:?.env 에 LEARN_DUCKLAKE_PG_PASSWORD 가 필요하다 (.env.example 참고)}
+      POSTGRES_DB: ducklake
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:15470:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    shm_size: 256mb

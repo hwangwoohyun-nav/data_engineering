@@ -1,0 +1,2 @@
+# 테스트가 tmp_path 밖에 남길 수 있는 로컬 산출물
+.duckdb-ducklake/

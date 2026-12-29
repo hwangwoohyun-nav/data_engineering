@@ -1,0 +1,24 @@
+[project]
+name = "learn-duckdb-ducklake"
+version = "0.0.0"
+description = "DuckDB + DuckLake 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다.
+dependencies = [
+    "duckdb==2.0.1",
+    "pyarrow==27.0.0",
+    "numpy==2.6.0",
+    "pandas==3.1.2",
+    "polars==2.2.0",
+    "deltalake==1.7.0",                          # 11/15장 Delta 테이블을 deltalake 로 만들고 DuckDB 로 읽기
+    "pyiceberg[pyarrow,sql-sqlite]==0.12.0",     # 10/15장 Iceberg 테이블을 pyiceberg 로 만들고 DuckDB 로 읽기
+    "psycopg[binary]==3.3.11",                   # 09/14장 PostgreSQL (docker) 확인용
+    "moto[server]==5.2.7",                       # 08장 S3 호환 mock 서버 (httpfs)
+    "boto3==1.45.9",
+    "requests==2.34.2",
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
