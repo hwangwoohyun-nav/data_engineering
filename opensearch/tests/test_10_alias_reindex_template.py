@@ -2,7 +2,7 @@
 import uuid
 
 import pytest
-from opensearchpy import ConflictError, RequestError
+from opensearchpy import AuthorizationException, ConflictError, RequestError
 from opensearchpy.helpers import bulk
 
 
@@ -128,4 +128,7 @@ def test_reindex_options(osc, names):
     wait_for(lambda: osc.tasks.get(task_id=r["task"])["completed"], timeout=30, what="reindex task 완료")
     osc.indices.refresh(index=dst)
     assert osc.count(index=dst)["count"] == 20
-    osc.indices.delete(index=".tasks", ignore_unavailable=True)                             # 완료된 task 결과를 담는 시스템 인덱스 (학습용 정리)
+    assert osc.indices.exists(index=".tasks")                                                # 완료된 task 결과는 .tasks 시스템 인덱스에
+    with pytest.raises(AuthorizationException) as e:                                        # 보안 플러그인의 시스템 인덱스 보호: admin 도 못 지운다
+        osc.indices.delete(index=".tasks")
+    assert e.value.status_code == 403
