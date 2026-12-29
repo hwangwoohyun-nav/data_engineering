@@ -285,3 +285,26 @@ def bloom_filter(data: bytes, column_meta: dict[str, object]) -> tuple[dict[str,
 def leaf_columns(meta: dict[str, object]) -> list[str]:
     """schema 요소 중 자식이 없는(leaf) 것의 이름. 중첩이면 경로가 아니라 leaf 이름만."""
     return [el["name"] for el in meta["schema"][1:] if not el.get("num_children")]
+
+
+def rle_hybrid(data: bytes, bit_width: int, count: int, pos: int = 0) -> list[int]:
+    """RLE/bit-packed 하이브리드 (레벨, dictionary 인덱스) 를 count 개 푼다."""
+    out: list[int] = []
+    c = Compact(data, pos)
+    while len(out) < count:
+        header = c.varint()
+        if header & 1:                                   # bit-packed: (그룹 수 << 1) | 1, 그룹 = 8 값
+            groups = header >> 1
+            nbytes = groups * bit_width
+            chunk = int.from_bytes(data[c.pos:c.pos + nbytes], "little")
+            c.pos += nbytes
+            mask = (1 << bit_width) - 1
+            for i in range(groups * 8):
+                out.append((chunk >> (i * bit_width)) & mask)
+        else:                                            # RLE: (반복 수 << 1), 값은 bit_width 를 바이트로 올린 크기
+            n = header >> 1
+            width = (bit_width + 7) // 8
+            v = int.from_bytes(data[c.pos:c.pos + width], "little")
+            c.pos += width
+            out += [v] * n
+    return out[:count]
