@@ -1,0 +1,35 @@
+# 커스텀 소스 + 내장/커스텀 트랜스포머 체인 → file 싱크. 실행: PYTHONPATH=plugins LEARN_OUT=/tmp/x.json uv run datahub ingest -c recipes/10-transformers/custom.yml
+pipeline_name: learn-10-custom
+# add_domain 계열은 도메인 존재를 GMS 에 물어보므로 file 싱크여도 datahub_api 가 필요하다
+datahub_api:
+  server: ${DATAHUB_GMS_URL}
+source:
+  type: learn_plugins.source.LearnSource
+  config:
+    tables: [orders, customers]
+    tag: urn:li:tag:from_source
+transformers:
+  - type: simple_add_dataset_tags
+    config:
+      tag_urns: [urn:li:tag:from_transformer]
+      semantics: PATCH
+  - type: pattern_add_dataset_ownership
+    config:
+      owner_pattern:
+        rules:
+          ".*orders.*": [urn:li:corpuser:datahub]
+      ownership_type: DATAOWNER
+  - type: simple_add_dataset_domain
+    config:
+      domains: [urn:li:domain:learn_10_domain]
+  - type: set_dataset_browse_path
+    config:
+      path_templates: [/learn/PLATFORM/DATASET_PARTS]
+  - type: learn_plugins.transformer.DescriptionSuffixTransformer
+    config:
+      suffix: " (via transformer)"
+  - type: learn_plugins.transformer.CountingTransformer
+sink:
+  type: file
+  config:
+    filename: ${LEARN_OUT}
