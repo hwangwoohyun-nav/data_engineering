@@ -1,0 +1,16 @@
+[project]
+name = "learn-opensearch"
+version = "0.0.0"
+description = "OpenSearch 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 Dockerfile 의 이미지 태그로 고정한다.
+dependencies = [
+    "opensearch-py==3.2.0",
+    "confluent-kafka==2.16.2",   # 16장: Kafka → OpenSearch 파이프라인
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::urllib3.exceptions.InsecureRequestWarning"]   # 자체 서명 데모 인증서(verify_certs=False)

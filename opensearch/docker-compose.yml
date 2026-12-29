@@ -1,0 +1,48 @@
+# 학습용 OpenSearch 단일 노드 (보안 플러그인 on: 데모 인증서 + admin 비밀번호, nori 플러그인 포함).
+#   cp .env.example .env                  # admin 비밀번호
+#   docker compose up -d --wait --build   # 띄우기 (healthcheck 통과까지 기다림). 처음엔 이미지 빌드(nori 설치)
+#   docker compose --profile dashboards up -d --wait --build   # + OpenSearch Dashboards http://127.0.0.1:15601 (admin / 비밀번호)
+#   docker compose down -v                # 내리기 + 데이터(볼륨) 삭제
+# 호스트에서는 https://127.0.0.1:19250 (admin / LEARN_OPENSEARCH_PASSWORD) 으로 접속한다. 9200 은 elasticsearch 주제(19200) 와 겹치지 않게 피했다.
+services:
+  opensearch:
+    build: .
+    image: learn-opensearch:3.10.1
+    container_name: learn-opensearch
+    ports:
+      - "127.0.0.1:19250:9200"
+    environment:
+      cluster.name: learn
+      node.name: os-single
+      discovery.type: single-node                 # 클러스터 구성(cluster manager 선출) 없이 혼자 뜬다. 부트스트랩 검사도 건너뛴다
+      bootstrap.memory_lock: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${LEARN_OPENSEARCH_PASSWORD}   # 보안 플러그인 데모 설정의 admin 비밀번호 (약하면 기동 거부)
+      path.repo: /usr/share/opensearch/snapshots  # 15장 스냅샷 저장소(fs) 허용 경로
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    volumes:
+      - os-data:/usr/share/opensearch/data
+      - os-snapshots:/usr/share/opensearch/snapshots
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sk -u \"admin:$$OPENSEARCH_INITIAL_ADMIN_PASSWORD\" https://localhost:9200/_cluster/health | grep -Eq '\"status\":\"(green|yellow)\"'"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 20s
+
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:3.10.0
+    container_name: learn-opensearch-dashboards
+    profiles: [dashboards]
+    ports:
+      - "127.0.0.1:15601:5601"
+    environment:
+      OPENSEARCH_HOSTS: '["https://opensearch:9200"]'
+    depends_on:
+      opensearch:
+        condition: service_healthy
+
+volumes:
+  os-data:
+  os-snapshots:
