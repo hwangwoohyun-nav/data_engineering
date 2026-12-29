@@ -240,14 +240,14 @@ def postgres_service_connection(hostport=None, database="shop"):
             "hostPort": hostport or f"{SOURCE['host']}:{SOURCE['port']}", "database": database}
 
 
-def workflow_config(token, logger_level="WARNING"):
+def workflow_config(token, logger_level="WARN"):
     return {"loggerLevel": logger_level,
             "openMetadataServerConfig": {"hostPort": f"{OM_URL}/api", "authProvider": "openmetadata",
                                          "securityConfig": {"jwtToken": token}}}
 
 
 def metadata_workflow_config(service_name, token, source_config=None, service_connection=None,
-                             source_type="postgres", sink=None, logger_level="WARNING"):
+                             source_type="postgres", sink=None, logger_level="WARN"):
     """`metadata ingest -c` 에 주는 YAML 과 같은 dict (DatabaseMetadata 워크플로)."""
     cfg = {"type": "DatabaseMetadata"}
     cfg.update(source_config or {})
@@ -276,7 +276,7 @@ def ingest_shop(service_name, token, source_config=None, raise_on_failure=True, 
     """원천 shop DB 메타데이터를 service_name 으로 적재한다. 기본으로 scratch 스키마와 tmp_ 테이블은 뺀다."""
     from metadata.workflow.metadata import MetadataWorkflow
 
-    cfg = {"schemaFilterPattern": {"excludes": ["^scratch$", "^pg_.*", "^information_schema$"]},
+    cfg = {"schemaFilterPattern": {"excludes": ["^scratch$", "^public$", "^pg_.*", "^information_schema$"]},
            "tableFilterPattern": {"excludes": ["^tmp_.*"]}}
     cfg.update(source_config or {})
     return run_workflow(MetadataWorkflow, metadata_workflow_config(service_name, token, cfg, **kw),
