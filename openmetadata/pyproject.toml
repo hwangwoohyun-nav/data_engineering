@@ -1,0 +1,19 @@
+[project]
+name = "learn-openmetadata"
+version = "0.0.0"
+description = "OpenMetadata 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest==9.0.2",
+    "openmetadata-ingestion[postgres]==2.1.2.0",
+    "psycopg[binary]==3.3.2",
+    "requests==2.33.0",
+]
+
+[dependency-groups]
+kafka = ["openmetadata-ingestion[kafka]==2.1.2.0"]
+dbt = ["openmetadata-ingestion[dbt]==2.1.2.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -p no:cacheprovider -W ignore::DeprecationWarning -W ignore::UserWarning -W ignore::SyntaxWarning"

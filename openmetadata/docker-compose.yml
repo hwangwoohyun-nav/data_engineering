@@ -1,0 +1,159 @@
+# OpenMetadata 2.1.2 학습용 (릴리스의 docker-compose-postgres.yml 을 줄이고 포트를 127.0.0.1:1xxxx 로 옮긴 것)
+#   om-db      PostgreSQL(메타데이터 저장소)        127.0.0.1:15460
+#   om-search  Elasticsearch 9.3.0(검색 인덱스)     127.0.0.1:19210
+#   om-migrate 스키마 마이그레이션(한 번 돌고 끝남)
+#   om-server  OpenMetadata 서버 API/UI             http://127.0.0.1:18585  (admin http://127.0.0.1:18586)
+#   source     적재 대상 PostgreSQL 19 (DB shop)     127.0.0.1:15461
+#   ingestion  Airflow 기반 파이프라인 서비스(--profile airflow, 14장)  http://127.0.0.1:18587
+x-om-env: &om-env
+  OPENMETADATA_CLUSTER_NAME: learn
+  SERVER_PORT: "8585"
+  SERVER_ADMIN_PORT: "8586"
+  LOG_LEVEL: INFO
+  AUTHENTICATION_PROVIDER: basic
+  AUTHENTICATION_ENABLE_SELF_SIGNUP: "true"
+  AUTHORIZER_ADMIN_PRINCIPALS: "[admin]"
+  AUTHORIZER_PRINCIPAL_DOMAIN: open-metadata.org
+  DB_DRIVER_CLASS: org.postgresql.Driver
+  DB_SCHEME: postgresql
+  DB_PARAMS: allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+  DB_USER: openmetadata_user
+  DB_USER_PASSWORD: openmetadata_password
+  DB_HOST: om-db
+  DB_PORT: "5432"
+  OM_DATABASE: openmetadata_db
+  SEARCH_TYPE: elasticsearch
+  ELASTICSEARCH_HOST: om-search
+  ELASTICSEARCH_PORT: "9200"
+  ELASTICSEARCH_SCHEME: http
+  PIPELINE_SERVICE_CLIENT_ENDPOINT: http://ingestion:8080
+  PIPELINE_SERVICE_CLIENT_HEALTH_CHECK_INTERVAL: "60"
+  SERVER_HOST_API_URL: http://om-server:8585/api
+  AIRFLOW_USERNAME: admin
+  AIRFLOW_PASSWORD: admin
+  EVENT_MONITOR: prometheus
+  OPENMETADATA_HEAP_OPTS: -Xmx2G -Xms1G
+  MASK_PASSWORDS_API: "false"
+
+services:
+  om-db:
+    container_name: learn-om-db
+    image: docker.getcollate.io/openmetadata/postgresql:2.1.2
+    command: "--work_mem=10MB"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${LEARN_OM_DB_PASSWORD:?.env 참고}
+    ports:
+      - "127.0.0.1:15460:5432"
+    volumes:
+      - om-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: psql -U postgres -tAc 'select 1' -d openmetadata_db
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  om-search:
+    container_name: learn-om-search
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.3.0
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - xpack.security.enabled=false
+      - node.store.allow_mmap=false
+    ports:
+      - "127.0.0.1:19210:9200"
+    volumes:
+      - om-es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: "curl -s http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"' || exit 1"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  om-migrate:
+    container_name: learn-om-migrate
+    image: docker.getcollate.io/openmetadata/server:2.1.2
+    command: "./bootstrap/openmetadata-ops.sh migrate"
+    environment:
+      <<: *om-env
+      MIGRATION_LIMIT_PARAM: "1200"
+    depends_on:
+      om-db:
+        condition: service_healthy
+      om-search:
+        condition: service_healthy
+
+  om-server:
+    container_name: learn-om-server
+    image: docker.getcollate.io/openmetadata/server:2.1.2
+    environment:
+      <<: *om-env
+    ports:
+      - "127.0.0.1:18585:8585"
+      - "127.0.0.1:18586:8586"
+    depends_on:
+      om-db:
+        condition: service_healthy
+      om-search:
+        condition: service_healthy
+      om-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8586/healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  source:
+    container_name: learn-om-source
+    image: postgres:19.0
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all", "-c", "pg_stat_statements.max=5000"]
+    environment:
+      POSTGRES_USER: learn
+      POSTGRES_PASSWORD: ${LEARN_OM_SOURCE_PASSWORD:?.env 참고}
+      POSTGRES_DB: shop
+    ports:
+      - "127.0.0.1:15461:5432"
+    volumes:
+      - ./init/source:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: pg_isready -U learn -d shop
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  ingestion:
+    container_name: learn-om-ingestion
+    image: docker.getcollate.io/openmetadata/ingestion:2.1.2
+    profiles: ["airflow"]
+    environment:
+      AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session"
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__OPENMETADATA_AIRFLOW_APIS__DAG_GENERATED_CONFIGS: "/opt/airflow/dag_generated_configs"
+      DB_HOST: om-db
+      DB_PORT: "5432"
+      AIRFLOW_DB: airflow_db
+      DB_USER: airflow_user
+      DB_SCHEME: postgresql+psycopg2
+      DB_PASSWORD: airflow_pass
+    entrypoint: /bin/bash
+    command: ["/opt/airflow/ingestion_dependency.sh"]
+    ports:
+      - "127.0.0.1:18587:8080"
+    depends_on:
+      om-db:
+        condition: service_healthy
+      om-server:
+        condition: service_healthy
+    volumes:
+      - om-ingestion-dag-configs:/opt/airflow/dag_generated_configs
+      - om-ingestion-dags:/opt/airflow/dags
+      - om-ingestion-tmp:/tmp
+
+volumes:
+  om-db-data:
+  om-es-data:
+  om-ingestion-dag-configs:
+  om-ingestion-dags:
+  om-ingestion-tmp:
