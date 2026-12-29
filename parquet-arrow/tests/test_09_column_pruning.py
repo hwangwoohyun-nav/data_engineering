@@ -51,7 +51,7 @@ def test_pre_buffer_coalesces_adjacent_chunks(data):
     src, tr = tracked(data)
     pq.read_table(src, columns=["c000", "c099"])
     assert len(tr.reads) == 4                                       # 떨어져 있으면 chunk 마다… 단 rg0 의 c099 와 rg1 의 c000 은 이어져 있어 하나로 합친다
-    assert [n for _, n in tr.reads] == [65536, 400240, 800480, 400240]
+    assert sorted(n for _, n in tr.reads) == [65536, 400240, 400240, 800480]   # 순서는 I/O 스레드가 병렬로 내므로 비결정
     src, tr = tracked(data)
     pq.read_table(src, columns=["c050", "c051"], pre_buffer=False)
     assert len(tr.reads) == 5                                       # pre_buffer 를 끄면 인접해도 chunk 마다 읽는다
