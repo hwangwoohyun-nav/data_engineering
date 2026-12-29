@@ -7,7 +7,7 @@
   - compose 네트워크는 `198.51.100.0/24`(TEST-NET-2) 다: 서버가 webhook 목적지로 사설망 주소를 거부하므로(SSRF 보호) 11장의 호스트 수신기는 게이트웨이 `198.51.100.1` 에 바인딩한다 (`LEARN_HOST_BIND` 로 바꿀 수 있다)
   - 14장은 `docker compose --profile airflow up -d --wait` 로 Airflow 기반 파이프라인 서비스(`http://127.0.0.1:18587`, admin/admin) 를 추가로 띄운다. 없으면 그 장만 skip
   - 12장 Kafka 는 kafka 주제의 브로커(`127.0.0.1:19092` + Schema Registry `:18081`) 가 없으면 그 테스트만 skip (`uv sync --group kafka`). 13장 dbt 는 `uv sync --group dbt` 와 dbt 주제의 프로젝트 산출물(manifest/catalog/run_results) 을 쓴다
-- 테스트: `uv sync && uv run pytest` (서버가 없으면 skip). 테스트는 `learn_NN_<uuid>` 이름의 서비스/엔티티를 만들고 끝나면 hard delete 한다. 다른 서버는 `LEARN_OM_URL` (실제 운영 서버에 절대 돌리지 않는다)
+- 테스트: `uv sync --all-groups && uv run pytest` (서버가 없으면 skip; `--group X` 하나만 sync 하면 다른 그룹(pii 등)이 지워진다). 테스트는 `learn_NN_<uuid>` 이름의 서비스/엔티티를 만들고 끝나면 hard delete 한다. 다른 서버는 `LEARN_OM_URL` (실제 운영 서버에 절대 돌리지 않는다)
 - 공식 문서: https://docs.open-metadata.org/latest , API: https://docs.open-metadata.org/latest/main-concepts/metadata-standard/apis , Python SDK: https://docs.open-metadata.org/latest/sdk/python , 스키마: https://docs.open-metadata.org/latest/main-concepts/metadata-standard/schemas , 소스: https://github.com/open-metadata/OpenMetadata
 
 ## 목차

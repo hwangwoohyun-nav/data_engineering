@@ -136,9 +136,10 @@ def test_search_indexes_exist_in_elasticsearch():
     except requests.RequestException:
         pytest.skip("Elasticsearch 19210 에 직접 접근 불가")
     indices = {i["index"]: int(i["docs.count"]) for i in r.json()}
-    assert {"table_search_index", "topic_search_index", "glossary_term_search_index", "user_search_index",
-            "classification_search_index"} <= set(indices)
-    assert indices["classification_search_index"] >= 5  # 부트스트랩된 분류가 이미 색인돼 있다
+    aliases = {a["alias"]: a["index"] for a in requests.get(f"{ES_URL}/_cat/aliases?format=json&h=alias,index", timeout=5).json()}
+    names = set(indices) | set(aliases)  # 15장의 recreateIndex 뒤에는 <name>_rebuild_<ts> 인덱스 + alias 가 된다
+    assert {"table_search_index", "topic_search_index", "glossary_term_search_index", "user_search_index", "classification_search_index"} <= names
+    assert indices[aliases.get("classification_search_index", "classification_search_index")] >= 5  # 부트스트랩된 분류가 이미 색인돼 있다
 
 
 def test_pipeline_service_client_needs_airflow(api):

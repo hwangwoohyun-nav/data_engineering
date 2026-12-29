@@ -23,7 +23,7 @@
 
 ### Data Contract
 - `POST /dataContracts {name, entity: {id, type: table}, entityStatus: Approved, schema: [Column{name, dataType}], semantics: [{name, description, rule: JSON Logic 문자열, enabled}], qualityExpectations: [{id: testCase, type}], sla: {refreshFrequency {interval, unit: day}, maxLatency {value, unit: hour}}}`. FQN `<table>.dataContract_<name>`, **엔티티당 하나**(400 `A data contract already exists`), 테이블 `fields=dataContract`. 스키마 열은 만들 때 검증(없는 열 400). 품질 기대치는 계약 전용 TestSuite(logical) 로 묶인다.
-- `POST /dataContracts/{id}/validate` → `schemaValidation {passed, failed, total}`, `semanticsValidation {failedRules[{ruleName, reason}]}`(JSON Logic 을 엔티티 JSON 에 적용: `{"!!": {"var": "owners"}}` = 소유자 있어야 함), `slaValidation`(프로파일/시스템 메트릭이 없으면 "Not evaluated"), 품질은 Airflow 에 TestSuite 실행을 맡기므로 pipeline 서비스가 없으면 `contractExecutionStatus: Failed`, `result: "Failed to trigger DQ validation: Unable to connect to Airflow APIs"`.
+- `POST /dataContracts/{id}/validate` → `schemaValidation {passed, failed, total}`, `semanticsValidation {failedRules[{ruleName, reason}]}`(JSON Logic 을 엔티티 JSON 에 적용: `{"!!": {"var": "owners"}}` = 소유자 있어야 함), `slaValidation`(프로파일/시스템 메트릭이 없으면 "Not evaluated"), 품질은 Airflow 에 TestSuite 실행을 맡기므로 pipeline 서비스가 없으면 `contractExecutionStatus: Failed`, `result: "Failed to trigger DQ validation: Unable to connect to Airflow APIs"`. Airflow(14장) 가 있으면 TestSuite 파이프라인을 만들어 돌리고 `GET /dataContracts/{id}/results/latest` 가 `Running` → `qualityValidation {passed, failed, total}` 로 채워진다. 단 **서비스에 저장된 접속 정보로 Airflow 컨테이너가 붙는다**: 호스트 주소(`127.0.0.1:15461`) 면 `DQ validation pipeline ended with status failed before recording test results`(컨테이너 로그에 Connection refused) → 테스트는 `source:5432` 로 PATCH 한 뒤 다시 validate 한다.
 - ODCS(Open Data Contract Standard v3.1.0) 로 `GET /dataContracts/name/{fqn}/odcs/yaml`(품질은 `mustBeBetween`/`mustBe` 로 변환), `POST /dataContracts/odcs/yaml` 로 가져오기.
 
 ## 헷갈렸던 점 / 함정
@@ -39,7 +39,7 @@
 - **오해**: 테스트가 다시 성공하면 인시던트가 자동으로 Resolved 된다.
   **실제**: New 로 남는다 (`test_incident_lifecycle_and_tasks`).
 - **오해**: `validate` 가 품질 테스트까지 서버에서 돌려 준다.
-  **실제**: 스키마/의미/SLA 는 서버, 품질은 Airflow 트리거 → 없으면 Failed (`test_data_contract`).
+  **실제**: 스키마/의미/SLA 는 서버, 품질은 Airflow 트리거 → 없으면 Failed, 있으면 컨테이너에서 닿는 접속 정보여야 결과가 채워진다 (`test_data_contract`).
 
 ## 대응 테스트
 - [tests/test_09_data_quality.py](../tests/test_09_data_quality.py)

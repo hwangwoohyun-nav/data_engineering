@@ -9,7 +9,7 @@
 |---|---|---|
 | `openmetadata/server:2.1.2` | `learn-om-server` `127.0.0.1:18585`(API/UI), `:18586`(admin: `/healthcheck`, `/prometheus`) | REST API(`/api/v1/...`) 와 React UI. 엔티티를 DB 에 쓰고 같은 트랜잭션 흐름에서 검색 인덱스도 갱신한다 |
 | PostgreSQL(`openmetadata/postgresql:2.1.2`) | `learn-om-db` `:15460` | **진실의 원천**. 엔티티는 `*_entity` 테이블의 JSONB, 관계는 `entity_relationship` |
-| Elasticsearch 9.3.0 | `learn-om-search` `:19210` | 엔티티 유형마다 `table_search_index` 같은 인덱스. 검색/탐색/리니지 조회 용. 날아가도 DB 에서 reindex 로 복구(15장) |
+| Elasticsearch 9.3.0 | `learn-om-search` `:19210` | 엔티티 유형마다 `table_search_index` 같은 인덱스(reindex 뒤엔 `<name>_rebuild_<ts>` 인덱스 + 같은 이름의 alias). 검색/탐색/리니지 조회 용. 날아가도 DB 에서 reindex 로 복구(15장) |
 | `om-migrate`(server 이미지, `openmetadata-ops.sh migrate`) | 한 번 돌고 끝 | DB 스키마 마이그레이션 + 부트스트랩(기본 역할/정책/분류/bots/앱). 서버는 이게 끝나야 뜬다 |
 | ingestion(`openmetadata/ingestion:2.1.2`, Airflow) | `--profile airflow`, `:18587` (14장) | 서버의 "파이프라인 서비스 클라이언트" 가 DAG 를 배포·실행하는 곳. **없어도 서버는 뜨고**, 호스트에서 `metadata ingest` 로 직접 적재할 수 있다 |
 | 원천 PostgreSQL 19 | `learn-om-source` `:15461` DB `shop` | 적재 대상 샘플(sales/inventory 스키마, FK, 뷰, 주석). `pg_stat_statements` 를 켜 두었다(08장 usage) |

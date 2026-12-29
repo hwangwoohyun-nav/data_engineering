@@ -156,7 +156,9 @@ def test_kafka_topics(api, kafka, ingestion_token, registry):
                                               "value": [{"tagFQN": "PII.Sensitive", "source": "Classification", "labelType": "Manual", "state": "Confirmed"}]}])
     assert api.get(f"/topics/{avro['id']}", fields="tags")["messageSchema"]["schemaFields"][0]["children"][1]["tags"][0]["tagFQN"] == "PII.Sensitive"
     assert wait_for(lambda: api.get("/search/query", q=f'fullyQualifiedName:"{service}.{kafka["avro"]}"', index="topic_search_index")["hits"]["total"]["value"] or None, timeout=30, what="topic index") == 1
-    assert api.get("/search/query", q=kafka["avro"], index="topic_search_index")["hits"]["total"]["value"] == 2  # 하이픈 이름은 토큰이 나뉘어 learn-om-*-plain 도 걸린다
+    assert [h["_source"]["name"] for h in api.get("/search/query", q=kafka["avro"], index="topic_search_index")["hits"]["hits"]] == [kafka["avro"]]  # 4 토큰 중 3 이상이 맞아야 걸린다
+    prefix = kafka["avro"].rsplit("-", 1)[0]  # learn-om-<uuid>
+    assert wait_for(lambda: api.get("/search/query", q=prefix, index="topic_search_index")["hits"]["total"]["value"] == 2 or None, timeout=30, what="both topics indexed")  # 하이픈 이름은 토큰이 나뉘어 learn-om-*-plain 도 걸린다
 
 
 # ---------------------------------------------------------------- Pipeline / Dashboard / Container / MlModel / API

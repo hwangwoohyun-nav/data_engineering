@@ -133,17 +133,23 @@ def test_auto_classification_and_sample_data(api, ingestion_token, registry, svc
         return {c["name"]: [(t["tagFQN"], t["labelType"], t["state"]) for t in c["tags"]]
                 for c in api.get(f"/tables/{cust['id']}", fields="columns,tags")["columns"]}
 
-    # 앞 테스트가 남긴 tableProfilerConfig.excludeColumns=[email] 은 자동 분류에도 적용된다 → email 은 건너뛴다
+    # 앞 테스트가 남긴 tableProfilerConfig(excludeColumns=[email], profileSample) 은 자동 분류에도 적용된다 → email 은 건너뛰고 샘플은 무작위 행
     wf = run_workflow(AutoClassificationWorkflow, cfg)
     assert failures(wf) == [] and column_tags()["email"] == []
-    api.delete(f"/tables/{cust['id']}/tableProfilerConfig")
+    api.delete(f"/tables/{cust['id']}/tableProfilerConfig")  # 이제 샘플은 LIMIT 10 (물리 순서 앞 10 행, 결정적)
+    # 점수 = 샘플 값마다 recognizer 점수의 최대(NER 추정은 여러 값에서 확인돼야 인정) 라 데이터에 달려 있다. country 는 'US' 만 LOCATION 으로,
+    # signed_up_at 은 DATE_TIME 으로 잡히지만 기본 confidence 80 을 넘는지는 샘플에 따라 갈리므로 70 으로 내려 확인한다
+    cfg = metadata_workflow_config(svc, ingestion_token, {
+        "type": "AutoClassification", "schemaFilterPattern": SCHEMAS, "tableFilterPattern": {"includes": ["^customers$"]},
+        "storeSampleData": True, "enableAutoClassification": True, "confidence": 70, "sampleDataCount": 10})
+    cfg["processor"] = {"type": "orm-profiler", "config": {}}
     wf = run_workflow(AutoClassificationWorkflow, cfg)
     assert failures(wf) == []
     cols = column_tags()
     assert cols["email"] == [("PII.Sensitive", "Generated", "Suggested")]
     assert cols["signed_up_at"] == [("PII.NonSensitive", "Generated", "Suggested")]
     assert cols["country"] == [("PII.NonSensitive", "Generated", "Suggested")]  # 국가 코드도 NonSensitive 로 본다
-    assert cols["customer_id"] == [] and cols["full_name"] == [] and cols["phone"] == []  # 이름/전화는 confidence 80 미만
+    assert cols["customer_id"] == [] and cols["full_name"] == [] and cols["phone"] == []  # 이름/전화는 점수 0 (recognizer 가 안 걸린다)
     sample = api.get(f"/tables/{cust['id']}/sampleData")["sampleData"]
     assert sample["columns"][:3] == ["customer_id", "email", "full_name"] and len(sample["rows"]) == 10
     assert sample["rows"][0][1].endswith("@example.com")

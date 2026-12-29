@@ -164,7 +164,17 @@ def test_data_contract(api, registry, table, cases):
     res = api.post(f"/dataContracts/{dc['id']}/validate", {})
     assert res["schemaValidation"] == {"passed": 2, "failed": 0, "total": 2}
     assert res["semanticsValidation"]["failed"] == 1 and res["semanticsValidation"]["failedRules"][0]["ruleName"] == "has_owner"
-    assert res.get("qualityValidation") is None and res["contractExecutionStatus"] == "Failed" and "Unable to connect to Airflow" in res["result"]
+    if api.get("/services/ingestionPipelines/status").get("code") == 200:  # 14장의 Airflow 가 떠 있으면 품질 테스트를 거기서 돌려 결과를 채운다
+        # 서비스에 저장된 접속 정보(127.0.0.1:15461) 는 Airflow 컨테이너에서 안 닿는다 → 컨테이너 안 주소로 바꾼다 (이 모듈의 마지막 테스트)
+        svc_entity = api.get(f"/services/databaseServices/name/{table['fullyQualifiedName'].split('.')[0]}")
+        api.patch(f"/services/databaseServices/{svc_entity['id']}", [{"op": "replace", "path": "/connection/config/hostPort", "value": "source:5432"}])
+        api.post(f"/dataContracts/{dc['id']}/validate", {})
+        res = wait_for(lambda: (r := api.get(f"/dataContracts/{dc['id']}/results/latest")) if api.get(f"/dataContracts/{dc['id']}/results/latest")["contractExecutionStatus"] != "Running" else None,
+                       timeout=300, interval=5, what="contract quality run")
+        qv = res.get("qualityValidation") or {}
+        assert res["contractExecutionStatus"] == "Failed" and qv.get("failed", 0) >= 1 and qv.get("total") == 2, res
+    else:
+        assert res.get("qualityValidation") is None and res["contractExecutionStatus"] == "Failed" and "Unable to connect to Airflow" in res["result"]
     assert res["slaValidation"]["message"].startswith("Not evaluated")
     # 소유자를 주면 의미 규칙 통과
     api.patch(f"/tables/{table['id']}", [{"op": "add", "path": "/owners", "value": [{"id": api.get("/users/name/admin")["id"], "type": "user"}]}])
