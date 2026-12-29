@@ -15,7 +15,7 @@
 - **fork 배경**: 2021 년 Elastic 이 라이선스를 SSPL 로 바꾸자 AWS 가 ES 7.10.2 / Kibana 7.10.2 를 Apache 2.0 으로 fork 했다 (지금은 Linux Foundation 산하 OpenSearch Software Foundation). `info()["version"]` 에 `distribution: "opensearch"` 가 있고 번호는 1.x → 2.x → 3.x 로 따로 간다. ES 7.10 호환 API 는 그대로지만 그 뒤 추가된 ES 기능(ES|QL, ILM 등) 은 없고 대신 자기 플러그인이 있다.
 - **버전 호환성**: `minimum_index_compatibility_version: 2.0.0`(2.x 인덱스를 그대로 읽음), `minimum_wire_compatibility_version: 2.19.0`(2.19 노드와 한 클러스터로 롤링 업그레이드 가능). 3.x 는 Lucene 10, Java 21.
 - **보안 플러그인(security)**: TLS 전용(`http://` 는 연결 자체가 안 됨), 인증 없으면 `401 Unauthorized`(`WWW-Authenticate: Basic realm="OpenSearch Security"`). 사용자/역할/권한은 `.opendistro_security` 시스템 인덱스에 저장되고 `_plugins/_security/api` 로 관리한다 (12장). `_plugins/_security/authinfo` 가 "나는 누구인가"(사용자, backend_roles, roles=`all_access`) 를 준다. 데모 설정은 감사 로그(audit log) 도 켜서 `security-auditlog-<날짜>` 인덱스에 인증 실패 같은 이벤트를 쌓는다.
-- **번들 플러그인**: `_cat/plugins` 에 25개 이상. security, knn, neural-search, ml(ml-commons), index-management(ISM), sql, alerting, notifications, job-scheduler, anomaly-detection, cross-cluster-replication, observability, performance-analyzer, query-insights 등. 이들은 각자 시스템 인덱스를 만들어서 **빈 클러스터도 처음부터 샤드가 있다** (`.opendistro_security`, `.plugins-ml-config`, `.opensearch-sap-log-types-config`). replica 0 이라 green.
+- **번들 플러그인**: `_cat/plugins` 에 25개 이상. security, knn, neural-search, ml(ml-commons), index-management(ISM), sql, alerting, notifications, job-scheduler, anomaly-detection, cross-cluster-replication, observability, performance-analyzer, query-insights 등. 이들은 각자 시스템 인덱스를 만들어서 **빈 클러스터도 처음부터 샤드가 있다** (`.opendistro_security`, `.plugins-ml-config`, `.opensearch-sap-log-types-config`). 이들은 replica 0 이라 green 이지만, ISM/alerting 을 한 번 쓰면 `.opendistro-ism-config`/`.opendistro-alerting-*` 가 **replica 1** 로 생겨 단일 노드 클러스터는 그 뒤로 계속 yellow 다 (11/15장 뒤 `_cat/indices?health=yellow` 로 확인).
 - **노드 역할**: `cluster_manager, data, ingest, remote_cluster_client`. ES 의 `master` 를 2.x 에서 `cluster_manager` 로 바꿨고, API 응답은 `discovered_master` 와 `discovered_cluster_manager` 를 둘 다 준다. ES 의 `ml`/`transform` 역할은 없다.
 - **인덱스 기본값**: `number_of_shards: 1`, `number_of_replicas: 1`, `index.replication.type: DOCUMENT`(08장의 SEGMENT 와 대비). 단일 노드에서 replica 1 은 미할당이라 그 인덱스는 yellow, 클러스터 상태도 yellow 가 된다 (가장 나쁜 인덱스를 따른다). `number_of_replicas: 0` 이면 green.
 - **근실시간(NRT)**: `index()` 직후 `search()` 엔 안 보이고 `get()` 엔 보인다. `refresh="wait_for"` 또는 `indices.refresh()`. 01장에서 자세히.
@@ -51,7 +51,7 @@
 
 ## 스스로 답해볼 질문
 
-- 서버가 뜨면 어떤 상태이고 왜인가? → 시스템 인덱스(replica 0) 만 있어 green. 기본 설정 인덱스를 만들면 replica 1 이 미할당이라 yellow (`test_health_depends_on_replica_assignment`).
+- 서버가 뜨면 어떤 상태이고 왜인가? → 처음엔 시스템 인덱스(replica 0) 만 있어 green (ISM/alerting 을 쓴 뒤엔 그 플러그인 인덱스 때문에 yellow). 기본 설정 인덱스를 만들면 replica 1 이 미할당이라 yellow (`test_health_depends_on_replica_assignment`).
 - 번들 플러그인은 무엇이 들어 있나? → `test_authinfo_and_bundled_plugins` 의 집합. ES 의 x-pack 기능 대부분이 플러그인으로, 전부 Apache 2.0.
 - 인증 없이 붙으면? → 401, http 로 붙으면 연결 오류 (`test_security_plugin_requires_auth`).
 

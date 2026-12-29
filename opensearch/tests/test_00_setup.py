@@ -66,9 +66,13 @@ def test_single_node_roles(osc):
 
 
 def test_fresh_cluster_already_has_system_indices(osc):
-    """빈 클러스터처럼 보여도 플러그인들이 시스템 인덱스를 만들어 둔다 (보안 설정 `.opendistro_security`, ML 설정, 감사 로그 등). replica 0 이라 green."""
+    """빈 클러스터처럼 보여도 플러그인들이 시스템 인덱스를 만들어 둔다 (보안 설정 `.opendistro_security`, ML 설정, 감사 로그 등). 처음 뜬 직후의 것들은 replica 0 이라 green.
+    ISM/alerting 을 한 번 쓰면 `.opendistro-ism-config`/`.opendistro-alerting-*` 가 replica 1 로 생겨 단일 노드는 그 뒤로 yellow 다 (11/15장 뒤)."""
     h = osc.cluster.health()
-    assert h["status"] == "green" and h["number_of_nodes"] == 1
+    assert h["status"] in ("green", "yellow") and h["number_of_nodes"] == 1
+    if h["status"] == "yellow":
+        yellow = {r["index"] for r in osc.cat.indices(format="json", health="yellow", expand_wildcards="all", h="index")}
+        assert yellow and all(i.startswith(".opendistro-") for i in yellow), yellow                # 학습 인덱스가 아니라 플러그인 인덱스만
     assert h["discovered_cluster_manager"] is True and h["discovered_master"] is True   # 둘 다 준다 (하위 호환)
     assert h["active_primary_shards"] >= 2
     names = {i["index"] for i in osc.cat.indices(format="json", expand_wildcards="all")}
