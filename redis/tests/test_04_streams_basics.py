@@ -114,7 +114,8 @@ def test_macro_nodes_and_trimming(r, key):
     assert r.xlen(capped) == 10
     assert r.xtrim(capped, maxlen=0, approximate=False) == 10 and r.xlen(capped) == 0 and r.exists(capped)   # 길이 0 스트림은 남는다
     last = r.xinfo_stream(capped)["last-generated-id"]
-    assert r.xadd(capped, {"i": 1}, id=f"{last.split('-')[0]}-*") > last       # 비어도 last-generated-id 를 기억해 ID 는 계속 증가
+    new = r.xadd(capped, {"i": 1}, id=f"{last.split('-')[0]}-*")
+    assert tuple(map(int, new.split("-"))) > tuple(map(int, last.split("-")))   # 비어도 last-generated-id 를 기억해 ID 는 계속 증가 (수치 비교)
 
 
 def test_xdel_marks_until_node_is_empty(r, key):
