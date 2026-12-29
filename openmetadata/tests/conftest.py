@@ -8,7 +8,10 @@
 - 원천 PostgreSQL(127.0.0.1:15461, DB shop) 은 `source_conn` 으로 직접 조작한다. ingestion 은 `ingest_shop()`.
 """
 import base64
+import json
 import os
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import time
 import uuid
 from pathlib import Path
@@ -302,3 +305,74 @@ def shop_service(api, ingestion_token, registry, source_conn):
     svc = api.get(f"/services/databaseServices/name/{name}")
     registry.add("/services/databaseServices", svc)
     return svc
+
+
+# ---------------------------------------------------------------- webhook 수신기 (11장)
+# 서버는 webhook 목적지로 사설망 주소(RFC1918/loopback/link-local) 를 거부한다(SSRF 보호). compose 네트워크를
+# 198.51.100.0/24 로 두었으므로 호스트 쪽 게이트웨이 198.51.100.1 에 바인딩하면 컨테이너가 "공인" 주소로 호스트에 닿는다.
+
+def _host_bind():
+    if os.environ.get("LEARN_HOST_BIND"):
+        return os.environ["LEARN_HOST_BIND"]
+    import subprocess
+    try:
+        out = subprocess.run(["docker", "network", "inspect", "openmetadata_default", "-f", "{{(index .IPAM.Config 0).Subnet}}"],
+                             capture_output=True, text=True, timeout=10)
+        if out.returncode == 0 and "/" in out.stdout:
+            return out.stdout.strip().split("/")[0].rsplit(".", 1)[0] + ".1"
+    except Exception:
+        pass
+    return "0.0.0.0"
+
+
+HOST_BIND = _host_bind()
+
+
+class _CapturingHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(n)
+        try:
+            data = json.loads(raw)
+        except Exception:
+            data = raw.decode(errors="replace")
+        self.server.received.append({"path": self.path, "headers": dict(self.headers), "json": data, "raw": raw, "at": time.time()})
+        self.send_response(self.server.status)
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+
+class Receiver:
+    """webhook 수신기. `status` 를 바꾸면 그 HTTP 상태로 응답한다 (전송 실패 실험)."""
+
+    def __init__(self, port):
+        self.server = ThreadingHTTPServer((HOST_BIND, port), _CapturingHandler)
+        self.server.received = []
+        self.server.status = 200
+        self.port = port
+        self.url = f"http://{HOST_BIND}:{port}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    @property
+    def received(self):
+        return self.server.received
+
+    @property
+    def status(self):
+        return self.server.status
+
+    @status.setter
+    def status(self, code):
+        self.server.status = code
+
+    def clear(self):
+        self.server.received.clear()
+
+    def wait(self, pred=lambda r: True, timeout=60, what="webhook"):
+        return wait_for(lambda: [r for r in self.received if pred(r)] or None, timeout=timeout, what=what)
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()

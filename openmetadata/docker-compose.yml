@@ -5,6 +5,8 @@
 #   om-server  OpenMetadata 서버 API/UI             http://127.0.0.1:18585  (admin http://127.0.0.1:18586)
 #   source     적재 대상 PostgreSQL 19 (DB shop)     127.0.0.1:15461
 #   ingestion  Airflow 기반 파이프라인 서비스(--profile airflow, 14장)  http://127.0.0.1:18587
+# 네트워크는 198.51.100.0/24(TEST-NET-2) 를 쓴다: 서버가 webhook 목적지로 사설망(RFC1918/loopback/link-local) 주소를 거부하므로(SSRF 보호),
+# 11장의 호스트 webhook 수신기를 게이트웨이 198.51.100.1 에 바인딩해 "공인" 주소처럼 보이게 한다.
 x-om-env: &om-env
   OPENMETADATA_CLUSTER_NAME: learn
   SERVER_PORT: "8585"
@@ -150,6 +152,12 @@ services:
       - om-ingestion-dag-configs:/opt/airflow/dag_generated_configs
       - om-ingestion-dags:/opt/airflow/dags
       - om-ingestion-tmp:/tmp
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 198.51.100.0/24
 
 volumes:
   om-db-data:
