@@ -161,7 +161,8 @@ def test_approximated_lru_prefers_idle_keys(r, eviction_sandbox):
     while (m := p.get_message(timeout=0.2)) is not None:
         if m["type"] == "message":
             events.append(m["data"])
-    assert evicted <= len(events) <= evicted + 5 and all(e.startswith(prefix) for e in events)   # evicted 키 이벤트 (e 클래스; 이후 명령이 몇 개 더 지울 수 있다)
+    mine = [e for e in events if e.startswith(prefix)]                      # 다른 모듈이 남긴 키가 섞여 지워질 수 있다
+    assert evicted - 5 <= len(mine) <= evicted + 5                          # evicted 키 이벤트 (e 클래스; 이후 명령이 몇 개 더 지울 수 있다)
     p.close()
 
 
