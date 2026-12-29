@@ -11,6 +11,10 @@ dependencies = [
 ]
 
 [dependency-groups]
+pii = [
+    "openmetadata-ingestion[pii-processor]==2.1.2.0",
+    "en-core-web-md @ https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl",
+]
 kafka = ["openmetadata-ingestion[kafka]==2.1.2.0"]
 dbt = ["openmetadata-ingestion[dbt]==2.1.2.0"]
 
