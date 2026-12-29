@@ -97,3 +97,16 @@ def out_dir(tmp_path: Path) -> Path:
     d = tmp_path / "out"
     d.mkdir()
     return d
+
+
+# ---- DuckDB 가 읽은 바이트: EXPLAIN ANALYZE 요약의 "Data Read" ----
+import re
+
+
+def duckdb_data_read(con, sql: str) -> tuple[int, str]:
+    """(읽은 바이트 수(대략, 1000 단위), 계획 문자열). 'Data Read: 200.7 kB' 를 파싱한다."""
+    plan = con.execute("explain analyze " + sql).fetchall()[0][1]
+    m = re.search(r"Data Read:\s+([\d.]+)\s*([kMG]?i?B)", plan)
+    assert m, plan
+    unit = {"B": 1, "kB": 1000, "KiB": 1024, "MB": 1000**2, "MiB": 1024**2, "GB": 1000**3, "GiB": 1024**3}[m.group(2)]
+    return int(float(m.group(1)) * unit), plan
