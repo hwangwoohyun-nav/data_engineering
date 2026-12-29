@@ -1656,6 +1656,11 @@ dependencies = [
     { name = "requests" },
 ]
 
+[package.dev-dependencies]
+spark = [
+    { name = "pyspark" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "acryl-datahub", extras = ["datahub-rest", "datahub-kafka", "mysql", "postgres", "kafka", "dbt", "sql-parser", "datahub-lite"], specifier = "==1.9.0.8" },
@@ -1666,6 +1671,9 @@ requires-dist = [
     { name = "pytest", specifier = "==9.0.2" },
     { name = "requests", specifier = "==2.32.5" },
 ]
+
+[package.metadata.requires-dev]
+spark = [{ name = "pyspark", specifier = "==4.1.1" }]
 
 [[package]]
 name = "loguru"
@@ -2170,6 +2178,15 @@ wheels = [
 ]
 
 [[package]]
+name = "py4j"
+version = "0.10.9.9"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/38/31/0b210511177070c8d5d3059556194352e5753602fa64b85b7ab81ec1a009/py4j-0.10.9.9.tar.gz", hash = "sha256:f694cad19efa5bd1dee4f3e5270eb406613c974394035e5bfc4ec1aba870b879", size = 761089, upload-time = "2025-01-15T03:53:18.624Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bd/db/ea0203e495be491c85af87b66e37acfd3bf756fd985f87e46fc5e3bf022c/py4j-0.10.9.9-py2.py3-none-any.whl", hash = "sha256:c7c26e4158defb37b0bb124933163641a2ff6e3a3913f7811b0ddbe07ed61533", size = 203008, upload-time = "2025-01-15T03:53:15.648Z" },
+]
+
+[[package]]
 name = "pycparser"
 version = "3.12"
 source = { registry = "https://pypi.org/simple" }
@@ -2347,6 +2364,15 @@ sdist = { url = "https://files.pythonhosted.org/packages/b4/92/511b7c0b26af80b73
 wheels = [
     { url = "https://files.pythonhosted.org/packages/48/83/a5ab852412416a7fe846ef0e14aff67a0a6904aecfd4c7933260bb96952e/pyreadline3-5.0.5-py3-none-any.whl", hash = "sha256:b22425ab6c426eec6e039be4090202ab57f22ba5bc07bf446396a5d9f5a990d3", size = 112019, upload-time = "2026-12-26T02:36:44.625Z" },
 ]
+
+[[package]]
+name = "pyspark"
+version = "4.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "py4j" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/19/bf/58ee13add151469c25825b7125bbf62c3bdcec05eec4d458fcb5c5516066/pyspark-4.1.1.tar.gz", hash = "sha256:77f78984aa84fbe865c717dd37b49913b4e5c97d76ef6824f932f1aefa6621ec", size = 455359625, upload-time = "2026-01-09T09:38:38.28Z" }
 
 [[package]]
 name = "pytest"

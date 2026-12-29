@@ -18,3 +18,8 @@ dependencies = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[dependency-groups]
+spark = [
+    "pyspark==4.1.1",
+]

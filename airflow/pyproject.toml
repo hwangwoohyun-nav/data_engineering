@@ -16,6 +16,7 @@ dependencies = [
     "astronomer-cosmos==1.16.1",
     "pytest==9.0.2",
     "apache-airflow-providers-trino==7.0.1",
+    "acryl-datahub-airflow-plugin[datahub-rest]==1.9.0.8",
 ]
 
 [tool.pytest.ini_options]
