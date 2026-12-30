@@ -84,7 +84,7 @@ def test_cn_config_tree(config):
     dbs = search(config, "cn=config", "(objectClass=olcDatabaseConfig)", scope=LEVEL,
                  attributes=["olcDatabase", "olcSuffix", "olcRootDN", "olcRootPW"])
     by_name = {a["olcDatabase"][0]: a for _, a in dbs}
-    assert set(by_name) == {"{-1}frontend", "{0}config", "{1}mdb", "{2}monitor"}
+    assert {"{-1}frontend", "{0}config", "{1}mdb", "{2}monitor"} <= set(by_name)  # 15장이 cn=accesslog DB 를 더한다
     assert by_name["{1}mdb"]["olcSuffix"] == [BASE]
     assert by_name["{1}mdb"]["olcRootDN"] == [ADMIN_DN]
     assert by_name["{1}mdb"]["olcRootPW"][0].startswith(b"{SSHA}")  # 스키마에 없는 속성은 bytes  # slappasswd 기본 해시

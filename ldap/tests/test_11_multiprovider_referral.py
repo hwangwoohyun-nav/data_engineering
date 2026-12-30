@@ -113,7 +113,7 @@ def test_referral_entries_and_default_referral(ou, repl):
     admin.search(ref_dn, "(objectClass=*)", search_scope=SCOPE_BASE, attributes=["ref"], controls=[MANAGE_DSA_IT])
     assert admin.result["result"] == 0 and admin.entries[0].ref.values == [url]
     assert admin.modify(ref_dn, {"description": [(MODIFY_ADD, ["x"])]}, controls=[MANAGE_DSA_IT]), admin.result
-    assert admin.delete(ref_dn, controls=[MANAGE_DSA_IT]), admin.result
+    assert admin.delete(ref_dn, controls=[MANAGE_DSA_IT]), admin.result  # manageDSAit 없이는 ou 픽스처 정리도 referral 엔트리를 못 지워 고아가 남는다
     # 기본 referral: 내가 모르는 suffix 는 olcReferral 로 보낸다 (없으면 32)
     cfg3 = repl_bind(3, CONFIG_DN, ADMIN_PW)
     c3 = repl_bind(3)
