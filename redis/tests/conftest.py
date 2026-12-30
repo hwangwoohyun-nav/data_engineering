@@ -181,3 +181,27 @@ def cluster():
     if "cluster_state:ok" not in state:
         pytest.skip("클러스터가 아직 ok 상태가 아님 (cluster-init 컨테이너 로그 확인)")
     return {"ports": CLUSTER_PORTS, "containers": CLUSTER_CONTAINERS}
+
+
+# ---- 컨테이너 안 보조 서버 (09~10장) ----
+def sh(script, check=True, container=CONTAINER) -> str:
+    """컨테이너 안에서 sh -c 로 스크립트를 돌린다."""
+    return docker("exec", container, "sh", "-c", script, check=check)
+
+
+def side_server(port, *opts, copy=(), keep=False):
+    """컨테이너 안 /tmp/side-<port> 디렉터리로 redis-server 를 하나 더 띄운다 (호스트에선 1<port> 로 접근: compose 가 6380~6382 를 매핑).
+    copy 로 준 경로들을 그 디렉터리에 복사한다. keep=True 면 기존 디렉터리(RDB/AOF) 를 지우지 않는다. 로그는 <dir>/log, pid 는 <dir>/pid."""
+    d = f"/tmp/side-{port}"
+    pre = "" if keep else f"rm -rf {d} && mkdir -p {d} && " + "".join(f"cp -r {c} {d}/ && " for c in copy)
+    sh(f"{pre}redis-server --port {port} --dir {d} --daemonize yes --protected-mode no --pidfile {d}/pid --logfile {d}/log --save '' {' '.join(opts)}"
+       f" && for i in $(seq 1 50); do redis-cli -p {port} ping >/dev/null 2>&1 && break; sleep 0.1; done; true")
+    return d
+
+
+def side_cli(port, *args):
+    return redis_cli(*args, port=port, check=False)
+
+
+def side_stop(port):
+    side_cli(port, "shutdown", "nosave")

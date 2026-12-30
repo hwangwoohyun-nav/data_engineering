@@ -10,30 +10,9 @@ import time
 import pytest
 import redis
 
-from conftest import CONTAINER, docker, fresh, redis_cli, wait_for
+from conftest import CONTAINER, docker, fresh, sh, side_cli, side_server, side_stop, wait_for
 
 PREFIX = "learn:09:"
-
-
-def sh(script, check=True):
-    return docker("exec", CONTAINER, "sh", "-c", script, check=check)
-
-
-def side_server(port, *opts, copy=()):
-    """컨테이너 안 /tmp/side-<port> 에 copy 로 준 경로들을 복사하고 그 디렉터리로 redis-server 를 띄운다. 로그는 그 안의 log."""
-    d = f"/tmp/side-{port}"
-    cps = "".join(f"cp -r {c} {d}/ && " for c in copy)
-    sh(f"rm -rf {d} && mkdir -p {d} && {cps}redis-server --port {port} --dir {d} --daemonize yes --save '' --logfile {d}/log {' '.join(opts)}"
-       f" && for i in $(seq 1 50); do redis-cli -p {port} ping >/dev/null 2>&1 && break; sleep 0.1; done; true")
-    return d
-
-
-def side_cli(port, *args):
-    return redis_cli(*args, port=port, check=False)
-
-
-def side_stop(port):
-    side_cli(port, "shutdown", "nosave")
 
 
 @pytest.fixture(scope="module", autouse=True)

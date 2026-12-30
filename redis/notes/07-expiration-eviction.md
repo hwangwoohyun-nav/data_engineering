@@ -39,6 +39,7 @@
 - LRU 실험에서 키를 만들고 바로 읽으면 전부 같은 초라 무작위처럼 보인다(첫 시도에서 최근 읽은 쪽이 더 많이 지워졌다).
 - `SET … EX` 는 denyoom 이라 OOM 중엔 안 되지만 `EXPIRE` 는 된다.
 - `BLESS HELP` 는 "unknown subcommand 'HELP'. Try BLESS HELP." 를 돌려준다(8.12.2 버그).
+- **fork 자식(BGSAVE/AOF rewrite) 이 살아 있는 동안엔 읽기가 LRU 시계/LFU 카운터를 갱신하지 않는다** (COW 페이지 복사를 피하려고 `lookupKey` 가 건너뛴다). 수천 키를 넣으면 `save 60 10000` 규칙이 BGSAVE 를 띄워서 "방금 읽은 키의 idletime 이 2" "100 번 읽어도 FREQ 5" 가 간헐적으로 나왔다. 실험 땐 `save ""` 로 끄고 `rdb_bgsave_in_progress` 를 확인한다. 운영에서도 스냅샷 중엔 LRU/LFU 가 잠시 멈춘다는 뜻.
 
 ## 오해 → 실제
 - 오해: `KEYS` 도 만료 키를 만나면 lazy 삭제한다 → 실제: `KEYS` 는 숨기기만, `SCAN`/`EXISTS`/`GET`/`TYPE` 은 삭제.

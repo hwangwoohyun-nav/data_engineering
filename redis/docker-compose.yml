@@ -9,6 +9,7 @@ services:
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     ports:
       - "127.0.0.1:16379:6379"
+      - "127.0.0.1:16380-16382:6380-6382"   # 10장: 컨테이너 안에 띄우는 실험용 보조 서버(복제본) 포트
     volumes:
       - ./config/single/redis.conf:/usr/local/etc/redis/redis.conf:ro
       - redis-data:/data
