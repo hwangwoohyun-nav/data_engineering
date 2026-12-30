@@ -15,8 +15,10 @@ def test_kdc_realm_has_builtin_principals(kdc):
     # realm 을 만들면 자동으로 생기는 프린시펄: 마스터 키 K/M, TGS 자신 krbtgt/REALM, kadmin 서비스, 비밀번호 변경 서비스
     assert {"K/M@LEARN.LOCAL", "krbtgt/LEARN.LOCAL@LEARN.LOCAL", "kadmin/admin@LEARN.LOCAL",
             "kadmin/changepw@LEARN.LOCAL"} <= names
-    # kadmin/<호스트>, kiprop/<호스트> 같은 호스트별 프린시펄은 자동으로 생기지 않는다 (kadmind 는 kadmin/admin 키로 일한다)
-    assert not [n for n in names if n.startswith(("kadmin/", "kiprop/")) and n not in ("kadmin/admin@LEARN.LOCAL", "kadmin/changepw@LEARN.LOCAL")]
+    # kadmin/<호스트>, kiprop/<호스트> 같은 호스트별 프린시펄은 자동으로 생기지 않는다 (kadmind 는 kadmin/admin 키로 일한다).
+    # kadmin/history 는 history 정책을 처음 쓸 때 kadmind 가 만든다 (01장)
+    assert not [n for n in names if n.startswith(("kadmin/", "kiprop/"))
+                and n not in ("kadmin/admin@LEARN.LOCAL", "kadmin/changepw@LEARN.LOCAL", "kadmin/history@LEARN.LOCAL")]
     assert {ADMIN, "alice@LEARN.LOCAL", "bob@LEARN.LOCAL"} <= names  # entrypoint 가 넣은 실습용
     tgt = getprinc("krbtgt/LEARN.LOCAL")
     assert tgt["Maximum ticket life"] == "0 days 10:00:00"  # kdc.conf max_life

@@ -10,6 +10,7 @@
 """
 import os
 import pathlib
+import re
 import shutil
 import socket
 import subprocess
@@ -180,3 +181,28 @@ def kinit(name, password, ccache_name, *, lifetime=None, renew_life=None, forwar
 
 def klist(ccache_name, *flags):
     return cli("klist", *flags, env={"KRB5CCNAME": ccache_name}).stdout
+
+
+def kadmin(query, principal=ADMIN, password=ADMIN_PASSWORD, check=True):
+    """호스트에서 네트워크 kadmin(18749) 으로 -q 실행. 출력(stdout+stderr) 을 돌려준다. check=True 면 kadmin 오류 문구에 실패."""
+    p = cli("kadmin", "-p", principal, "-w", password, "-q", query, check=False)
+    out = p.stdout + p.stderr
+    if check and (p.returncode != 0 or re.search(r"^(\w+): .*(while|requires|failed|denied|incorrect)|^(Invalid|usage:)", out, re.M)):
+        raise AssertionError(f"kadmin -q {query!r} rc={p.returncode}\n{out}")
+    return out
+
+
+@pytest.fixture(scope="module")
+def policy(kdc):
+    """비밀번호 정책을 만들고 모듈 끝에 지운다 (정책을 쓰는 프린시펄이 먼저 지워져야 하므로 principal 픽스처보다 나중에 정리된다)."""
+    made = []
+
+    def make(options):
+        name = unique("pol")
+        out = kadmin(f"addpol {options} {name}")
+        made.append(name)
+        return name
+
+    yield make
+    for name in made:
+        kadmin(f"delpol -force {name}", check=False)

@@ -1,3 +1,6 @@
 # kadmind 권한: <principal> <권한> [<대상 principal 패턴>]. 권한 문자: a 추가, d 삭제, m 수정, c 비밀번호 변경, i 조회, l 목록, p 비밀번호 변경(자기), x/* 전부, e 키 추출, s 문자열 속성
 */admin@LEARN.LOCAL *
 */admin@OTHER.LOCAL *
+# 01장: 권한이 제한된 관리자. readonly 인스턴스는 조회(i)/목록(l) 만, pwadmin 인스턴스는 인스턴스 없는 사용자(*@REALM) 의 비밀번호 변경(c)+조회(i) 만 (와일드카드는 컴포넌트 단위, learn-* 같은 부분 일치는 안 된다)
+*/readonly@LEARN.LOCAL il
+*/pwadmin@LEARN.LOCAL ci *@LEARN.LOCAL
