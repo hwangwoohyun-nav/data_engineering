@@ -2,7 +2,7 @@
 
 한 줄 요약: **플래시(SSD) 에 최적화된 분산 키-값 저장소**. 레코드를 20바이트 digest 로 4096 파티션에 해시해 노드에 나누고(마스터/복제본), 인덱스는 메모리에·데이터는 SSD 에 두는 Hybrid Memory Architecture 로 서브밀리초 지연과 PB 급 용량을 동시에 노린다. 광고/핀테크의 유저 프로필·피처 스토어·세션/캐시 자리에 Redis 나 Cassandra 대신 들어가는데, "AP 모드의 쓰기가 사라지는 경우", "삭제가 되살아나는 경우(CE)", "TTL/eviction 이 언제 도는지", "CDT 연산이 어디까지 원자적인지" 가 운영 사고의 단골이라 배운다.
 
-- 버전: 서버 `aerospike/aerospike-server:8.2.0.2` (Community Edition, `docker-compose.yml` 로 고정), 도구 `aerospike/aerospike-tools:14.0.0`(aql/asadm/asinfo/asbench/asconfig) + `aerospike/aerospike-asbackup`(asbackup/asrestore 4.6.0, tools 14 부터 분리·deprecated) + `aerospike/aerospike-prometheus-exporter`, 클라이언트 `aerospike==20.0.0` (Python, C 클라이언트 래퍼; `pyproject.toml`/uv.lock 으로 고정), Python 3.12
+- 버전: 서버 `aerospike/aerospike-server:8.2.0.2` (Community Edition, `docker-compose.yml` 로 고정), 도구 `aerospike/aerospike-tools:14.0.0`(aql/asadm/asinfo/asbench/asconfig) + `aerospike/aerospike-asbackup`(asbackup/asrestore 4.6.0, tools 14 부터 분리·deprecated) + `aerospike/aerospike-prometheus-exporter`, 클라이언트 `aerospike==20.0.0` (Python, C 클라이언트 래퍼; `pyproject.toml`/uv.lock 으로 고정, 15장 비교용 `redis==8.2.1`), Python 3.12
 - CE 한계 (EE 전용이라 이 주제에서 **못 보는** 것): Strong Consistency, 트랜잭션(8.0), ACL/TLS/LDAP, XDR, rack awareness, durable delete, fast restart, 압축, 네임스페이스 2개·8 노드 한도. 노트에서 "EE 전용" 으로 표시하고 동작은 공식 문서로만 설명한다.
 - 단일 노드: `docker compose up -d --wait` (`127.0.0.1:13000`, 네임스페이스 `test`(파일 기반 device 엔진, `.aerospike/single/`) 와 `mem`(메모리 엔진)). 내리기: `docker compose down -v`
 - 10~11장 클러스터: `docker compose --profile cluster up -d --wait` (`127.0.0.1:13010/13020/13030`, replication-factor 2, bridge 네트워크라 `alternate-access-address 127.0.0.1` 을 광고하고 클라이언트는 `use_services_alternate=True`). 없으면 그 장만 skip
@@ -31,7 +31,7 @@
 | 12 | [클라이언트 정책과 오류](notes/12-client-policies-errors.md) | 기본 정책(`get_policies`), `total_timeout`/`socket_timeout`/`max_retries`/`sleep_between_retries`, 읽기는 재시도·쓰기는 기본 0 회, `timeout_delay`, 연결 풀(`max_conns_per_node`/`min_conns_per_node`), `tend_interval` 과 노드 사라짐 감지, 예외 계층(`AerospikeError` → `RecordError` → `RecordNotFound`, `code`/`msg`/`in_doubt`), `in_doubt` 의 의미, 클라이언트 메트릭(`enable_metrics`), `cluster_name` 불일치 거부, `validate_keys` | 타임아웃 난 쓰기는 들어갔나 안 들어갔나? | ✅ |
 | 13 | [운영 도구와 관측](notes/13-operations-observability.md) | `asinfo` 명령(`statistics`/`namespace/`/`sets`/`sindex-list`/`latencies:`/`histogram:`), 동적 설정 `set-config`(`get-config`), 지연 히스토그램 켜기(`enable-benchmarks-*`), `asadm` 요약/`show statistics`/`show config`, aql 조회, `log-set` 로 로그 레벨, `asbackup`/`asrestore`(셋 단위, 복원 정책 `--unique`/`--replace`), `user-agents`(8.1), `process_rss_bytes`(8.2), `health-outliers`, 클라이언트 연결 수(`client_connections`) | 운영 중 설정을 바꾸면 무엇이 재시작 없이 되나? | ✅ |
 | 14 | [데이터 모델링 패턴](notes/14-data-modeling-patterns.md) | 1MB 레코드 한도와 분할(bucket) 패턴, 카운터/레이트 리미터(operate + TTL), 캐시(`exists` 정책 + TTL + `read_touch_ttl_percent`), 시계열(키 = id:시간버킷, 맵 CDT 로 범위 조회), 리더보드(정렬 맵 rank), 유니크 카운트(HLL bin `hll_operations`), 위치 검색(GeoJSON 인덱스 `geo_within_region`), 다대다(맵 bin vs 역인덱스 레코드), bool/bytes/digest-only 키 | 레코드가 1MB 를 넘으면? | ✅ |
-| 15 | [성능 측정과 Redis 비교](notes/15-benchmark-comparison.md) | `asbench`(tools 이미지) 로 읽기/쓰기 처리량·지연 히스토그램, 파이썬 단건 vs 배치 vs 스레드 풀, 메모리 vs device 네임스페이스 지연, `latencies:` 로 서버 쪽 확인, Redis(`127.0.0.1:16379` 있으면) 와 같은 워크로드 비교(단일 스레드 vs 멀티코어, 자료구조 vs CDT, 복제/파티셔닝 모델, 영속성, TTL), Cassandra/DynamoDB 와의 자리 비교와 선택 기준 | Redis 대신 Aerospike 를 고르는 기준은? | ⬜ |
+| 15 | [성능 측정과 Redis 비교](notes/15-benchmark-comparison.md) | `asbench`(tools 이미지) 로 읽기/쓰기 처리량·지연 히스토그램, 파이썬 단건 vs 배치 vs 스레드 풀, 메모리 vs device 네임스페이스 지연, `latencies:` 로 서버 쪽 확인, Redis(`127.0.0.1:16379` 있으면) 와 같은 워크로드 비교(단일 스레드 vs 멀티코어, 자료구조 vs CDT, 복제/파티셔닝 모델, 영속성, TTL), Cassandra/DynamoDB 와의 자리 비교와 선택 기준 | Redis 대신 Aerospike 를 고르는 기준은? | ✅ |
 
 ## 노트
 
@@ -52,3 +52,4 @@
 | 12 | [클라이언트 정책과 오류](notes/12-client-policies-errors.md) | [test_12_client_policies_errors.py](tests/test_12_client_policies_errors.py) |
 | 13 | [운영 도구와 관측](notes/13-operations-observability.md) | [test_13_operations_observability.py](tests/test_13_operations_observability.py) |
 | 14 | [데이터 모델링 패턴](notes/14-data-modeling-patterns.md) | [test_14_data_modeling_patterns.py](tests/test_14_data_modeling_patterns.py) |
+| 15 | [성능 측정과 Redis 비교](notes/15-benchmark-comparison.md) | [test_15_benchmark_comparison.py](tests/test_15_benchmark_comparison.py) |
