@@ -37,7 +37,7 @@
 | 12 | [Vault Agent 와 Proxy](notes/12-agent-proxy.md) | auto-auth(AppRole + wrapped secret_id, `remove_secret_id_file_after_reading`), token sink, template(KV → 파일, `static_secret_render_interval`, 비밀 변경 → 재렌더), `exec`/`env_template`, API proxy + `use_auto_auth_token`, lease 캐시(DB creds 두 번 요청 → 하나), `exit_after_auth`, `vault proxy` | 앱은 Vault 토큰을 몰라도 되나? | ✅ |
 | 13 | [Kubernetes 연계](notes/13-kubernetes.md) | Helm 차트로 kind 에 Vault(+injector), kubernetes 인증 메서드(SA JWT → TokenReview → 토큰, role 의 SA/namespace 바인딩), 다른 SA 는 거부, Agent Injector 애노테이션 → 사이드카가 `/vault/secrets/` 렌더, Vault Secrets Operator `VaultStaticSecret` → k8s Secret 동기화, 비밀 변경 → 갱신 | 파드는 Vault 에 무엇으로 자기를 증명하나? | ✅ |
 | 14 | [데이터 엔지니어링 연계](notes/14-data-engineering.md) | hvac 클라이언트 패턴(재시도/타임아웃/토큰 갱신 스레드), 파이프라인이 동적 DB 계정을 빌려 쓰고 반납(psycopg), KV 를 env 로 주입하는 dbt/CLI 패턴(`kv get -field`), Terraform vault 프로바이더(정책·AppRole·KV 를 코드로, state 에 남는 비밀 vs ephemeral), Airflow Vault secrets backend(airflow 주제) | 파이프라인은 비밀을 언제 받고 언제 돌려주나? | ✅ |
-| 15 | [운영 한도와 OpenBao 비교](notes/15-operations-openbao.md) | rate limit quota(429·`Retry-After`), lease count quota(Enterprise 여부), 마운트 tune(TTL·`audit_non_hmac_*`·`listing_visibility`), `sys/remount`, 플러그인 카탈로그/deprecation, `sys/version-history`, 버전 업그레이드 절차, namespace/control group/HSM 은 Enterprise, OpenBao 2.7(MPL, `bao` CLI, namespace CE) 에 같은 hvac 코드, 클라우드 KMS/Secrets Manager 와 비교 | Vault CE 로 안 되는 것은 무엇인가? | ⬜ |
+| 15 | [운영 한도와 OpenBao 비교](notes/15-operations-openbao.md) | rate limit quota(429·`Retry-After`), lease count quota(Enterprise 여부), 마운트 tune(TTL·`audit_non_hmac_*`·`listing_visibility`), `sys/remount`, 플러그인 카탈로그/deprecation, `sys/version-history`, 버전 업그레이드 절차, namespace/control group/HSM 은 Enterprise, OpenBao 2.7(MPL, `bao` CLI, namespace CE) 에 같은 hvac 코드, 클라우드 KMS/Secrets Manager 와 비교 | Vault CE 로 안 되는 것은 무엇인가? | ✅ |
 
 ## 노트
 
@@ -58,3 +58,4 @@
 | 12 | [Vault Agent 와 Proxy](notes/12-agent-proxy.md) | [test_12_agent_proxy.py](tests/test_12_agent_proxy.py) |
 | 13 | [Kubernetes 연계](notes/13-kubernetes.md) | [test_13_kubernetes.py](tests/test_13_kubernetes.py) |
 | 14 | [데이터 엔지니어링 연계](notes/14-data-engineering.md) | [test_14_data_engineering.py](tests/test_14_data_engineering.py) |
+| 15 | [운영 한도와 OpenBao 비교](notes/15-operations-openbao.md) | [test_15_operations_openbao.py](tests/test_15_operations_openbao.py) |
