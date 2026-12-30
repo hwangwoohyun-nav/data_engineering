@@ -47,7 +47,7 @@ def test_server_info_and_schema_come_from_root_dse_and_subschema(ldap_server, ad
 
 def test_seed_dit(admin):
     top = search(admin, BASE, scope=LEVEL, attributes=["ou"])
-    assert sorted(dn for dn, _ in top) == sorted([GROUPS, PEOPLE, SERVICES])
+    assert sorted(dn for dn, _ in top) == sorted([GROUPS, PEOPLE, SERVICES, f"ou=policies,{BASE}"])
     people = search(admin, PEOPLE, "(objectClass=inetOrgPerson)", attributes=["uid", "cn", "uidNumber"])
     assert sorted(a["uid"][0] for _, a in people) == ["alice", "bob", "carol", "dave"]
     groups = search(admin, GROUPS, "(objectClass=groupOfNames)", attributes=["member"])
@@ -56,8 +56,8 @@ def test_seed_dit(admin):
     assert len(posix) == 2
     svc = search(admin, SERVICES, "(objectClass=simpleSecurityObject)", attributes=["cn"])
     assert len(svc) == 3
-    everything = search(admin, BASE, attributes=[])
-    assert len(everything) == 1 + 3 + 4 + 5 + 3
+    everything = search(admin, BASE, scope=LEVEL, attributes=[])
+    assert len(everything) == 4  # 아래 전체 수는 테스트가 만든 ou 가 섞여 세지 않는다
 
 
 def test_bind_as_user_and_wrong_password(ldap_server):

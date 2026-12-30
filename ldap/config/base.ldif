@@ -17,6 +17,18 @@ dn: ou=services,dc=learn,dc=local
 objectClass: organizationalUnit
 ou: services
 
+dn: ou=policies,dc=learn,dc=local
+objectClass: organizationalUnit
+ou: policies
+
+dn: cn=default,ou=policies,dc=learn,dc=local
+objectClass: pwdPolicy
+objectClass: person
+cn: default
+sn: default
+pwdAttribute: userPassword
+pwdLockout: FALSE
+
 dn: uid=alice,ou=people,dc=learn,dc=local
 objectClass: inetOrgPerson
 objectClass: posixAccount

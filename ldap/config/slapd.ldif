@@ -22,6 +22,7 @@ olcModuleLoad: memberof.la
 olcModuleLoad: refint.la
 olcModuleLoad: dynlist.la
 olcModuleLoad: unique.la
+olcModuleLoad: ppolicy.la
 
 dn: cn=schema,cn=config
 objectClass: olcSchemaConfig
@@ -92,6 +93,14 @@ objectClass: olcOverlayConfig
 objectClass: olcUniqueConfig
 olcOverlay: {3}unique
 olcUniqueURI: ldap:///ou=people,dc=learn,dc=local?mail,uidNumber?sub
+
+# 07장 비밀번호 정책. 기본 정책(cn=default,ou=policies) 은 base.ldif 에 있고 잠금을 끈 느슨한 정책이다.
+dn: olcOverlay={4}ppolicy,olcDatabase={1}mdb,cn=config
+objectClass: olcOverlayConfig
+objectClass: olcPPolicyConfig
+olcOverlay: {4}ppolicy
+olcPPolicyDefault: cn=default,ou=policies,dc=learn,dc=local
+olcPPolicyUseLockout: TRUE
 
 dn: olcDatabase={2}monitor,cn=config
 objectClass: olcDatabaseConfig
