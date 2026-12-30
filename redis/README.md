@@ -29,7 +29,7 @@
 | 12 | [Cluster](notes/12-cluster.md) | 16384 슬롯/CRC16/해시태그 `{}`, `CLUSTER NODES`/`SLOTS`/`SHARDS`/`KEYSLOT`, MOVED/ASK 리다이렉션(단일 클라이언트로 관찰), CROSSSLOT, redis-py `RedisCluster`(슬롯 캐시, 다중 키 제약), 슬롯 이동(전통 SETSLOT/MIGRATE/ASK 와 8.2 원자적 `CLUSTER MIGRATION`), 마스터 kill → 복제본 승격(재시도 없는 클라이언트 vs 기본), `cluster-require-full-coverage` 와 샤드 전체 사망, DB 0 만, sharded pub/sub | 다중 키 명령은 왜 클러스터에서 실패하나? | ✅ |
 | 13 | [클라이언트와 성능](notes/13-clients-performance.md) | 파이프라인 RTT 절감 측정, 연결 풀(`max_connections`), 블로킹 명령과 socket_timeout, `SLOWLOG`(CPU 시간), `LATENCY`/latency-monitor, 큰 키(`--bigkeys`/`--memkeys`/`--keystats`)/`HOTKEYS`, `redis-benchmark`, `io-threads`, `CLIENT LIST`/`KILL`/`PAUSE`, `KEYS`/큰 키 `DEL` 이 모두를 막음(`SCAN`/`UNLINK`), `CLIENT UNBLOCK`/`NO-TOUCH`, `MONITOR` 비용 | 파이프라인은 트랜잭션인가? | ✅ |
 | 14 | [ACL, 보안, 메모리 관리](notes/14-acl-security-memory.md) | `ACL SETUSER`(키 패턴/명령 카테고리/채널), `ACL LOG`/`WHOAMI`/`DRYRUN`, selector/`%R~`/`%W~`, 규칙 변경이 기존 연결에 미치는 영향, aclfile vs `CONFIG REWRITE`, protected-mode/bind, requirepass = default 사용자, `MEMORY STATS`/`DOCTOR`/`PURGE`, 단편화 비율/`activedefrag`, `client-output-buffer-limit`(구독자 끊김), `proto-max-bulk-len`, redis-py `acl_setuser(enabled=)` 함정 | 메모리 단편화는 어떻게 생기고 어떻게 푸나? | ✅ |
-| 15 | [운영과 데이터 엔지니어링 연계](notes/15-operations-integration.md) | `INFO` 섹션/메트릭, `CONFIG SET`/`REWRITE`, 백업/복원(RDB 복사 → 새 컨테이너), `DUMP`/`RESTORE`/`MIGRATE`, `redis-cli --rdb`, 흔한 장애(fork 지연, OOM, 커넥션 폭주), JSON/검색 맛보기(`JSON.SET`/`FT.CREATE`/`FT.SEARCH`), 캐시 패턴(cache-aside, 스탬피드 방지, 레이트 리미터, redis-py `Lock`), Kafka/RabbitMQ/Valkey 비교 | Redis 를 Kafka 대신 써도 되는 경우는? | ⬜ |
+| 15 | [운영과 데이터 엔지니어링 연계](notes/15-operations-integration.md) | `INFO` 섹션/메트릭, `CONFIG SET`/`REWRITE`, 백업/복원(RDB 복사 → 새 컨테이너), `DUMP`/`RESTORE`/`MIGRATE`, `redis-cli --rdb`, 흔한 장애(fork 지연, OOM, 커넥션 폭주), JSON/검색 맛보기(`JSON.SET`/`FT.CREATE`/`FT.SEARCH`), 캐시 패턴(cache-aside, 스탬피드 방지, 레이트 리미터, redis-py `Lock`), Pub/Sub vs Streams(보존/consumer group/trim) 와 Kafka/RabbitMQ/Valkey 비교 | Redis 를 Kafka 대신 써도 되는 경우는? | ✅ |
 
 ## 노트
 
@@ -50,3 +50,4 @@
 | 12 | [Cluster](notes/12-cluster.md) | [test_12_cluster.py](tests/test_12_cluster.py) |
 | 13 | [클라이언트와 성능](notes/13-clients-performance.md) | [test_13_clients_performance.py](tests/test_13_clients_performance.py) |
 | 14 | [ACL, 보안, 메모리 관리](notes/14-acl-security-memory.md) | [test_14_acl_security_memory.py](tests/test_14_acl_security_memory.py) |
+| 15 | [운영과 데이터 엔지니어링 연계](notes/15-operations-integration.md) | [test_15_operations_integration.py](tests/test_15_operations_integration.py) |
