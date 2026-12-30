@@ -94,6 +94,45 @@ def setname(client):
                 pass
 
 
+@pytest.fixture(scope="module")
+def sindex(client, setname):
+    """sindex(set, bin, datatype, name_suffix, index_type=None, ctx=None) -> 인덱스 이름. 보조 인덱스는 truncate 해도 남으므로 모듈이 끝나면 지운다."""
+    made = []
+
+    def make(set_name, bin_name, datatype, suffix="idx", index_type=None, ctx=None, ns=NS):
+        name = f"{set_name}_{suffix}"
+        if index_type == aerospike.INDEX_TYPE_LIST:
+            client.index_list_create(ns, set_name, bin_name, datatype, name, ctx=ctx)
+        elif index_type == aerospike.INDEX_TYPE_MAPKEYS:
+            client.index_map_keys_create(ns, set_name, bin_name, datatype, name, ctx=ctx)
+        elif index_type == aerospike.INDEX_TYPE_MAPVALUES:
+            client.index_map_values_create(ns, set_name, bin_name, datatype, name, ctx=ctx)
+        else:
+            client.index_single_value_create(ns, set_name, bin_name, datatype, name, ctx=ctx)
+        made.append((ns, name))
+        wait_for(lambda: f"indexname={name}:" in info(client, f"sindex-list:ns={ns}") and
+                 parse_info(info(client, f"sindex-stat:ns={ns};indexname={name}")).get("load_pct") == "100",
+                 timeout=30, what=f"sindex {name} ready")
+        return name
+
+    yield make
+    for ns, name in made:
+        try:
+            client.index_remove(ns, name)
+        except ex.AerospikeError:
+            pass
+
+
+def sindex_list(client, ns=NS) -> dict:
+    """{indexname: {bin, type, indextype, context, exp, state, set}}"""
+    out = {}
+    for row in info(client, f"sindex-list:ns={ns};v=v2").strip(";").split(";"):
+        if row:
+            d = parse_info(row, sep=":")
+            out[d["indexname"]] = d
+    return out
+
+
 # ---- info 프로토콜 ----
 def parse_info(value: str, sep=None) -> dict:
     """'a=1;b=2'(statistics) 또는 'a=1:b=2'(sets) 를 dict 로. 값이 없는 토큰은 True. sep 을 안 주면 ';' 우선."""
