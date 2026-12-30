@@ -4,7 +4,7 @@
 
 - 버전: 서버 `slapd 2.6.10`(Debian trixie 패키지, 공식 이미지가 없어 [Dockerfile](Dockerfile) 로 `learn-openldap:2.6.10` 빌드), 클라이언트 `ldap3 2.9.1`(+pyasn1 0.6.5; python-ldap 은 libldap 헤더가 필요해 이 머신에 안 깔린다), `requests`(13장), Python 3.12. `pyproject.toml`/uv.lock 으로 고정
 - 띄우기: `cp .env.example .env` 뒤 `docker compose up -d --build --wait` (ldap `127.0.0.1:13890`, ldaps `:13896`, rootdn `cn=admin,dc=learn,dc=local`/`LEARN_LDAP_ADMIN_PASSWORD`, 설정 rootdn `cn=admin,cn=config` 같은 비밀번호, 시드 사용자 alice/bob/carol/dave 와 서비스 계정 비밀번호 `LEARN_LDAP_USER_PASSWORD`). 내리기: `docker compose down -v`. docker 기본 nofile 한도에서 slapd 가 멈추므로 compose 가 `ulimits` 를 준다
-- 프로필(그 장에서만, 없으면 skip): `--profile repl`(10~11장 ldap2/ldap3 `:13891`/`:13892`), `--profile apps`(13장)
+- 프로필(그 장에서만, 없으면 skip): `--profile repl`(10~11장 ldap2/ldap3 `:13891`/`:13892`), `--profile apps`(13장 Grafana `:13900` + PostgreSQL `:13901`), `--profile nss`(14장 nslcd+sshd 클라이언트 `:13922`, `client/` 빌드). 전부: `docker compose --profile repl --profile apps --profile nss up -d --build --wait`
 - 테스트: `uv sync && uv run pytest` (서버가 없으면 skip). 모듈마다 `ou=learn-NN-<uuid>` 를 만들고 끝나면 지운다. 시드 엔트리는 읽기/bind 에만 쓴다. 다른 서버는 `LEARN_LDAP_HOST/PORT` (실제 운영 디렉터리에 절대 돌리지 않는다: cn=config 를 바꾼다)
 - CLI: `docker exec learn-ldap ldapsearch -x -LLL -H ldap://localhost -D cn=admin,dc=learn,dc=local -w <pw> -b dc=learn,dc=local '(uid=alice)'`, 설정은 `docker exec learn-ldap ldapsearch -Y EXTERNAL -H ldapi:/// -Q -b cn=config`
 - 공식 문서: https://www.openldap.org/doc/admin26/ , man pages: https://www.openldap.org/software/man.cgi , RFC 4510~4519 (LDAPv3): https://www.rfc-editor.org/rfc/rfc4510 , ldap3: https://ldap3.readthedocs.io/
