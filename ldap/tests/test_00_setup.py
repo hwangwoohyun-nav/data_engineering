@@ -21,7 +21,7 @@ def test_root_dse_is_readable_anonymously_and_lists_contexts(ldap_server):
     anon = bind(srv=ldap_server)
     assert anon.search("", "(objectClass=*)", search_scope=SCOPE_BASE, attributes=["*", "+"])
     dse = attrs(anon)
-    assert dse["namingContexts"] == [BASE]
+    assert BASE in dse["namingContexts"]  # 15장이 cn=accesslog 를 더한다
     assert dse["configContext"] == ["cn=config"]
     assert dse["monitorContext"] == ["cn=Monitor"]
     assert dse["subschemaSubentry"] == ["cn=Subschema"]
@@ -34,7 +34,7 @@ def test_root_dse_is_readable_anonymously_and_lists_contexts(ldap_server):
 
 def test_server_info_and_schema_come_from_root_dse_and_subschema(ldap_server, admin):
     info = ldap_server.info
-    assert info.naming_contexts == [BASE]
+    assert BASE in info.naming_contexts  # 15장 뒤엔 cn=accesslog 도
     assert info.vendor_name is None or info.vendor_name == []  # 예측 1 틀림: 빈 값
     assert STARTTLS in {e[0] for e in info.supported_extensions}
     schema = ldap_server.schema

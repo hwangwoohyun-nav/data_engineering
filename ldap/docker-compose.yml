@@ -23,11 +23,14 @@ services:
       - ldap-certs:/etc/ldap/certs
     ulimits:
       nofile: { soft: 65536, hard: 65536 }   # docker 기본 nofile(10억) 이면 slapd 가 fd 테이블 초기화에서 멈춘다
+    logging: { driver: json-file, options: { max-size: "20m", max-file: "2" } }   # 디버그 로그 회전 (안 하면 docker logs --since 가 느려져 로그 검사 테스트가 깨진다)
     healthcheck:
       test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost", "-b", "", "-s", "base", "namingContexts"]
-      interval: 2s
+      interval: 10s
       timeout: 3s
       retries: 30
+      start_period: 60s
+      start_interval: 2s
 
   ldap2:
     image: learn-openldap:2.6.10
@@ -47,11 +50,14 @@ services:
       - ldap2-certs:/etc/ldap/certs
     ulimits:
       nofile: { soft: 65536, hard: 65536 }   # docker 기본 nofile(10억) 이면 slapd 가 fd 테이블 초기화에서 멈춘다
+    logging: { driver: json-file, options: { max-size: "20m", max-file: "2" } }   # 디버그 로그 회전 (안 하면 docker logs --since 가 느려져 로그 검사 테스트가 깨진다)
     healthcheck:
       test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost", "-b", "", "-s", "base", "namingContexts"]
-      interval: 2s
+      interval: 10s
       timeout: 3s
       retries: 30
+      start_period: 60s
+      start_interval: 2s
 
   ldap3:
     image: learn-openldap:2.6.10
@@ -71,11 +77,14 @@ services:
       - ldap3-certs:/etc/ldap/certs
     ulimits:
       nofile: { soft: 65536, hard: 65536 }   # docker 기본 nofile(10억) 이면 slapd 가 fd 테이블 초기화에서 멈춘다
+    logging: { driver: json-file, options: { max-size: "20m", max-file: "2" } }   # 디버그 로그 회전 (안 하면 docker logs --since 가 느려져 로그 검사 테스트가 깨진다)
     healthcheck:
       test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost", "-b", "", "-s", "base", "namingContexts"]
-      interval: 2s
+      interval: 10s
       timeout: 3s
       retries: 30
+      start_period: 60s
+      start_interval: 2s
 
   grafana:
     image: grafana/grafana:13.4.1
@@ -97,9 +106,11 @@ services:
       ldap: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
-      interval: 2s
+      interval: 10s
       timeout: 3s
       retries: 30
+      start_period: 60s
+      start_interval: 2s
 
   postgres-ldap:
     image: postgres:19.0
@@ -116,9 +127,11 @@ services:
       ldap: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres"]
-      interval: 2s
+      interval: 10s
       timeout: 3s
       retries: 30
+      start_period: 60s
+      start_interval: 2s
 
   client:
     build: ./client
@@ -135,9 +148,11 @@ services:
       ldap: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "getent", "passwd", "alice"]
-      interval: 2s
+      interval: 10s
       timeout: 5s
       retries: 30
+      start_period: 60s
+      start_interval: 2s
 
 volumes:
   ldap-config:

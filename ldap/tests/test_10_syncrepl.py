@@ -26,9 +26,10 @@ def set_syncrepl(cfg, value, *, updateref=None):
         assert ok or (v is None and cfg.result["result"] == 16), cfg.result
 
 
-def context_csn(conn, base=BASE):
+def context_csn(conn, base=BASE, sid="001"):
+    """provider(serverID 1) 몫의 contextCSN 값. 11장(멀티 프로바이더) 뒤엔 양쪽에 #002 값도 남는데 consumer 가 로컬 쓰기를 하면 그 값이 더 새로워 전체 집합은 안 맞는다."""
     r = search(conn, base, scope=SCOPE_BASE, attributes=["contextCSN"])
-    return r[0][1].get("contextCSN", []) if r else []
+    return [c for c in (r[0][1].get("contextCSN", []) if r else []) if c.split("#")[2] == sid]
 
 
 def entry(conn, dn, attrs=("*",)):
@@ -61,8 +62,7 @@ def test_consumer_refreshonly_copies_the_whole_tree(admin, consumers, c2):
     src, dst = entry(admin, user_dn("alice")), entry(c2, user_dn("alice"))
     assert src["entryUUID"] == dst["entryUUID"] and src["entryCSN"] == dst["entryCSN"]  # 예측 1 맞음: UUID/CSN 그대로
     assert src["userPassword"] == dst["userPassword"]  # replicator 가 userPassword 를 읽을 수 있어야 비밀번호도 온다
-    # consumer 가 로컬 쓰기를 한 적이 있으면 자기 serverID(#002) 의 contextCSN 값이 하나 더 남는다 → 포함 관계로 본다
-    wait_for(lambda: set(context_csn(admin)) <= set(context_csn(c2)), timeout=15, what="contextCSN 일치")
+    wait_for(lambda: context_csn(admin) == context_csn(c2) != [], timeout=15, what="contextCSN 일치")
     assert len(search(c2, BASE, "(objectClass=*)", attributes=[])) == len(search(admin, BASE, "(objectClass=*)", attributes=[]))
 
 
@@ -114,7 +114,7 @@ def test_consumer_catches_up_after_downtime(admin, consumers, c2, ou):
     assert admin.delete(dns[0])  # 죽어 있는 동안 생겼다 사라진 것
     assert admin.modify(user_dn("bob"), {"description": [(MODIFY_REPLACE, [unique("while-down")])]})
     subprocess.run(["docker", "start", repl_container(2)], check=True, capture_output=True)
-    wait_for(lambda: set(context_csn(admin)) <= set(context_csn(c2)), timeout=60, what="따라잡기")  # 예측 4 맞음
+    wait_for(lambda: context_csn(admin) == context_csn(c2), timeout=60, what="따라잡기")  # 예측 4 맞음
     assert [entry(c2, dn) is not None for dn in dns] == [False, True, True, True, True]
     assert entry(c2, user_dn("bob"))["description"] == entry(admin, user_dn("bob"))["description"]
 
