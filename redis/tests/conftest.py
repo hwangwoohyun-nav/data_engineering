@@ -175,10 +175,10 @@ def cluster():
         _skip_unless(p, "docker compose -f docker-compose.cluster.yml up -d --wait")
     c = fresh(port=CLUSTER_PORTS[0])
     try:
-        state = c.execute_command("CLUSTER INFO")
+        state = c.execute_command("CLUSTER INFO")                             # 한 토큰으로 주면 redis-py 가 dict 로 파싱한다 ("CLUSTER","INFO" 는 문자열)
     finally:
         c.close()
-    if "cluster_state:ok" not in state:
+    if state.get("cluster_state") != "ok":
         pytest.skip("클러스터가 아직 ok 상태가 아님 (cluster-init 컨테이너 로그 확인)")
     return {"ports": CLUSTER_PORTS, "containers": CLUSTER_CONTAINERS}
 
