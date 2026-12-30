@@ -55,7 +55,7 @@ def test_seed_dit(admin):
     posix = search(admin, GROUPS, "(objectClass=posixGroup)", attributes=["memberUid"])
     assert len(posix) == 2
     svc = search(admin, SERVICES, "(objectClass=simpleSecurityObject)", attributes=["cn"])
-    assert len(svc) == 3
+    assert len(svc) == 4  # svc-grafana/svc-trino/svc-etl/replicator
 
 
 def test_bind_as_user_and_wrong_password(ldap_server):

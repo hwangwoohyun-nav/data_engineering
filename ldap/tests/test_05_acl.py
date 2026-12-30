@@ -3,10 +3,11 @@ import pytest
 from ldap3 import BASE as SCOPE_BASE
 from ldap3 import LEVEL, MODIFY_REPLACE, SUBTREE
 
-from conftest import ADMIN_DN, BASE, GROUPS, PEOPLE, USER_PW, bind, docker_exec, search, user_dn
+from conftest import ADMIN_DN, BASE, GROUPS, PEOPLE, SERVICES, USER_PW, bind, docker_exec, search, user_dn
 
 DB = "olcDatabase={1}mdb,cn=config"
-BASE_RULES = ["to attrs=userPassword by self write by anonymous auth by * none", "to * by self write by * read"]
+REPLICATOR = f"cn=replicator,{SERVICES}"
+BASE_RULES = [f'to attrs=userPassword by dn.exact="{REPLICATOR}" read by self write by anonymous auth by * none', "to * by self write by * read"]
 
 
 def set_acl(config, rules):
@@ -130,7 +131,7 @@ def test_slapacl_simulates_evaluation(config, entries, ou):
 def test_safer_default_acl_protects_posix_attributes(config, entries, admin):
     u1, u2 = entries
     set_acl(config, [
-        "to attrs=userPassword by self write by anonymous auth by * none",
+        BASE_RULES[0],
         "to attrs=uid,uidNumber,gidNumber,homeDirectory,loginShell,objectClass by * read",  # self write 에서 뺀다
         "to * by self write by users read",  # 익명 read 제거
     ])
@@ -142,7 +143,7 @@ def test_safer_default_acl_protects_posix_attributes(config, entries, admin):
     anon.search(u1, "(objectClass=*)", search_scope=SCOPE_BASE, attributes=["uid"])
     assert anon.result["result"] == 32  # 속성 read 가 있어도 entry 의사 속성 read 가 없으면 엔트리 자체를 못 본다
     set_acl(config, [
-        "to attrs=userPassword by self write by anonymous auth by * none",
+        BASE_RULES[0],
         "to attrs=entry,uid,uidNumber,gidNumber,homeDirectory,loginShell,objectClass by * read",
         "to * by self write by users read",
     ])

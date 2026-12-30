@@ -23,6 +23,7 @@ olcModuleLoad: refint.la
 olcModuleLoad: dynlist.la
 olcModuleLoad: unique.la
 olcModuleLoad: ppolicy.la
+olcModuleLoad: syncprov.la
 
 dn: cn=schema,cn=config
 objectClass: olcSchemaConfig
@@ -62,7 +63,7 @@ olcDbIndex: objectClass eq
 olcDbIndex: entryUUID eq
 olcDbIndex: entryCSN eq
 olcDbIndex: uid eq
-olcAccess: {0}to attrs=userPassword by self write by anonymous auth by * none
+olcAccess: {0}to attrs=userPassword by dn.exact="cn=replicator,ou=services,dc=learn,dc=local" read by self write by anonymous auth by * none
 olcAccess: {1}to * by self write by * read
 
 # 06장 오버레이 (cn=config 에서는 지울 수 없어 처음부터 둔다). 테스트의 ensure_overlay 는 없을 때만 추가한다.
@@ -103,6 +104,14 @@ objectClass: olcPPolicyConfig
 olcOverlay: {4}ppolicy
 olcPPolicyDefault: cn=default,ou=policies,dc=learn,dc=local
 olcPPolicyUseLockout: TRUE
+
+# 10~11장 복제 provider (소비자 서버도 같은 이미지라 함께 갖는다)
+dn: olcOverlay={5}syncprov,olcDatabase={1}mdb,cn=config
+objectClass: olcOverlayConfig
+objectClass: olcSyncProvConfig
+olcOverlay: {5}syncprov
+olcSpCheckpoint: 100 10
+olcSpSessionLog: 100
 
 dn: olcDatabase={2}monitor,cn=config
 objectClass: olcDatabaseConfig

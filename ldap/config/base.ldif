@@ -141,6 +141,13 @@ cn: svc-trino
 description: Trino bind account
 userPassword: @USERPW@
 
+dn: cn=replicator,ou=services,dc=learn,dc=local
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: replicator
+description: syncrepl consumer bind account (userPassword read 허용)
+userPassword: @USERPW@
+
 dn: cn=svc-etl,ou=services,dc=learn,dc=local
 objectClass: organizationalRole
 objectClass: simpleSecurityObject

@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from ldap3 import ALL, LEVEL, RESTARTABLE, SUBTREE, Connection, Server
 from ldap3 import BASE as BASE_SCOPE
+from ldap3.core.exceptions import LDAPException
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -221,3 +222,32 @@ def ensure_schema(config, name):
     if not rows:
         docker_exec("ldapadd", "-Y", "EXTERNAL", "-Q", "-H", "ldapi:///", "-f", f"/etc/ldap/schema/{name}.ldif")
         config.server.get_info_from_server(config)
+
+
+# ---- 복제 서버 (ldap2/ldap3, `--profile repl`, 10~11장) ----
+REPL = {2: ("learn-ldap-2", 13891, "ldap2"), 3: ("learn-ldap-3", 13892, "ldap3")}
+REPLICATOR_DN = f"cn=replicator,{SERVICES}"
+
+
+def repl_port(n):
+    return int(os.environ.get(f"LEARN_LDAP{n}_PORT", REPL[n][1]))
+
+
+def repl_container(n):
+    return REPL[n][0]
+
+
+def repl_bind(n, user=ADMIN_DN, password=ADMIN_PW, **kw):
+    kw.setdefault("auto_referrals", False)  # consumer 의 referral(compose 호스트명) 을 호스트에서 따라가면 실패한다
+    return bind(user, password, srv=Server(HOST, port=repl_port(n), get_info=ALL, connect_timeout=5), client_strategy=RESTARTABLE, **kw)
+
+
+@pytest.fixture(scope="session")
+def repl(ldap_server):
+    for n in REPL:
+        try:
+            c = Connection(Server(HOST, port=repl_port(n), connect_timeout=2), auto_bind=True)
+            c.unbind()
+        except LDAPException as e:
+            pytest.skip(f"복제 서버 ldap{n}(:{repl_port(n)}) 없음 (docker compose --profile repl up -d): {e}")
+    return REPL
