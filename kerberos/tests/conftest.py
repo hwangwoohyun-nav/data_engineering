@@ -86,11 +86,14 @@ def getprinc(name, **kw):
     out = kadmin_local(f"getprinc {name}", **kw)
     if "does not exist" in out:
         return None
-    info = {}
+    info = {"keys": []}
     for line in out.splitlines():
-        if ": " in line:
+        if line.startswith("Key: "):
+            info["keys"].append(line[5:].strip())  # "vno N, enctype[:salt]"
+        elif ": " in line:
             k, v = line.split(": ", 1)
             info[k.strip()] = v.strip()
+    info["kvno"] = int(info["keys"][0].split()[1].rstrip(",")) if info["keys"] else 0  # 첫 줄이 현재 kvno
     return info
 
 
@@ -177,7 +180,7 @@ def kinit(name, password, ccache_name, *, lifetime=None, renew_life=None, forwar
     if proxiable is not None:
         krb5.get_init_creds_opt_set_proxiable(opt, proxiable)
     if etypes is not None:
-        krb5.get_init_creds_opt_set_etype_list(opt, [krb5.string_to_enctype(ctx, e.encode()) for e in etypes])
+        krb5.get_init_creds_opt_set_etype_list(opt, [krb5.string_to_enctype(ctx, e) for e in etypes])
     creds = krb5.get_init_creds_password(ctx, princ, opt, password.encode())
     cc = krb5.cc_resolve(ctx, ccache_name.encode())
     krb5.cc_initialize(ctx, cc, princ)
