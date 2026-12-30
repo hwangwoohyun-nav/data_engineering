@@ -1,0 +1,2 @@
+# MySQL 로컬 산출물 (mysqldump 파일, binlog 복사본, .ibd 복사본 등)
+.mysql/

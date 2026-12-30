@@ -1,0 +1,50 @@
+# 소스(primary) 설정. 공식 이미지의 /etc/my.cnf 가 !includedir /etc/mysql/conf.d/ 로 읽는다.
+# 바꾸면 docker compose restart mysql (SET PERSIST 로 바꾼 값은 datadir 의 mysqld-auto.cnf 에 남아 이 파일보다 우선한다).
+[mysqld]
+server-id = 1
+report_host = mysql
+
+# --- binlog / GTID (10장 binlog, 11장 복제, Debezium 선행) ---
+log_bin = binlog                 # 기본값이지만 명시 (파일 이름 binlog.000001, 인덱스 binlog.index)
+binlog_format = ROW
+binlog_row_image = FULL
+binlog_row_metadata = FULL       # Table_map 이벤트에 열 이름/타입 메타데이터 포함 (CDC 가 스키마 없이 읽는다)
+binlog_rows_query_log_events = ON
+binlog_expire_logs_seconds = 604800
+gtid_mode = ON
+enforce_gtid_consistency = ON
+sync_binlog = 1
+
+# --- InnoDB (01/02/04/09장) ---
+innodb_buffer_pool_size = 256M
+innodb_buffer_pool_instances = 1
+innodb_redo_log_capacity = 128M
+innodb_flush_log_at_trx_commit = 1
+innodb_file_per_table = ON
+innodb_monitor_enable = all      # information_schema.INNODB_METRICS 전부 켬 (history list, purge, buffer pool)
+innodb_print_all_deadlocks = ON  # 데드락을 에러 로그에도 남긴다 (03장)
+innodb_status_output_locks = ON  # SHOW ENGINE INNODB STATUS 에 잠금 상세 (03장)
+
+# --- 관찰 (14장) ---
+performance_schema = ON
+performance-schema-consumer-events-statements-history-long = ON
+performance-schema-consumer-events-waits-current = ON
+performance-schema-consumer-events-waits-history = ON
+performance-schema-instrument = 'wait/%=ON'
+performance-schema-instrument = 'memory/%=ON'
+slow_query_log = ON
+long_query_time = 0.5
+log_output = TABLE,FILE          # mysql.slow_log 테이블 + /var/lib/mysql/*-slow.log
+log_slow_extra = ON
+log_error_verbosity = 3
+
+# --- 플러그인 (loose- 는 없어도 기동 실패하지 않게) ---
+plugin-load-add = semisync_source.so
+plugin-load-add = mysql_clone.so
+loose-rpl_semi_sync_source_enabled = OFF   # 11장 테스트가 켠다
+loose-rpl_semi_sync_source_timeout = 3000
+
+# --- 기타 ---
+local_infile = ON                # LOAD DATA LOCAL INFILE (15장)
+max_connections = 200
+default_time_zone = SYSTEM       # 08장: TIMESTAMP 변환 실험은 세션 time_zone 으로

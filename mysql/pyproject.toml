@@ -1,0 +1,15 @@
+[project]
+name = "learn-mysql"
+version = "0.0.0"
+description = "MySQL(InnoDB) 내부 구조 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+dependencies = [
+    "mysql-connector-python==26.10.0",
+    "pymysql==1.2.4",
+    "mysql-replication==1.0.17",
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

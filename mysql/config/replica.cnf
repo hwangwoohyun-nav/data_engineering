@@ -1,0 +1,32 @@
+# 레플리카 설정 (11장). super_read_only 는 init 스크립트가 SET PERSIST 로 켠다 (설정 파일에 두면 entrypoint 의 root 사용자 생성이 거부된다).
+[mysqld]
+server-id = 2
+report_host = mysql-replica
+
+log_bin = binlog
+binlog_format = ROW
+binlog_row_image = FULL
+binlog_row_metadata = FULL
+gtid_mode = ON
+enforce_gtid_consistency = ON
+log_replica_updates = ON         # 받은 변경을 자기 binlog 에도 써서 체인(레플리카의 레플리카) 이 가능하다
+relay_log = relay-bin
+replica_parallel_workers = 4     # 멀티스레드 applier (기본값이지만 명시)
+replica_preserve_commit_order = ON
+skip_replica_start = OFF         # 재시작하면 복제 스레드가 자동으로 다시 돈다
+
+innodb_buffer_pool_size = 256M
+innodb_buffer_pool_instances = 1
+innodb_redo_log_capacity = 128M
+innodb_monitor_enable = all
+
+performance_schema = ON
+log_error_verbosity = 3
+
+plugin-load-add = semisync_replica.so
+plugin-load-add = mysql_clone.so
+loose-rpl_semi_sync_replica_enabled = OFF   # 11장 테스트가 켠다
+
+local_infile = ON
+max_connections = 200
+default_time_zone = SYSTEM

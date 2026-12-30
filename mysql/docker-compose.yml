@@ -1,0 +1,68 @@
+# MySQL 26.10.0 (Community, innovation) 학습용: 소스(primary) 1 + GTID 복제 레플리카 1.
+#   cp .env.example .env
+#   docker compose up -d --build --wait       # 이미지(Dockerfile: + innochecksum/ibd2sdi/mysqlbinlog/mysqlslap) 빌드 후 두 노드
+#   docker compose down -v                    # 내리기 + 데이터 삭제
+# 호스트 포트는 이 머신의 다른 주제(kafka-connect 의 MySQL 13306, ldap 13890) 와 겹치지 않게 1331x 로 둔다.
+#   source   127.0.0.1:13316 → 3306   (00~10, 12~15장)
+#   replica  127.0.0.1:13317 → 3306   (11장 복제; 첫 기동 때 init 스크립트가 CHANGE REPLICATION SOURCE + START REPLICA, super_read_only)
+#   extra    127.0.0.1:13318 → 3306   (--profile extra, 11장 clone 플러그인으로 프로비저닝하는 빈 노드)
+x-mysql: &mysql
+  image: learn-mysql:26.10.0.1
+  build: .
+  environment: &mysql-env
+    MYSQL_ROOT_PASSWORD: ${LEARN_MYSQL_ROOT_PASSWORD:?.env 에 LEARN_MYSQL_ROOT_PASSWORD 가 필요하다 (.env.example 참고)}
+    LEARN_MYSQL_REPL_PASSWORD: ${LEARN_MYSQL_REPL_PASSWORD:?.env 에 LEARN_MYSQL_REPL_PASSWORD 가 필요하다}
+    TZ: Asia/Seoul
+  healthcheck:
+    test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+    interval: 2s
+    timeout: 3s
+    retries: 60
+    start_period: 10s
+  cap_add:
+    - SYS_NICE        # mysqld 의 "mbind: Operation not permitted" 경고 제거
+
+services:
+  mysql:
+    <<: *mysql
+    container_name: learn-mysql
+    hostname: mysql
+    ports:
+      - "127.0.0.1:13316:3306"
+    volumes:
+      - ./config/source.cnf:/etc/mysql/conf.d/learn.cnf:ro
+      - ./config/init-source:/docker-entrypoint-initdb.d:ro     # 복제 사용자 (첫 초기화 때만 실행, binlog 에 남아 레플리카로도 간다)
+      - mysql-data:/var/lib/mysql
+      - mysql-files:/var/lib/mysql-files                         # secure_file_priv (LOAD DATA INFILE / SELECT INTO OUTFILE)
+
+  mysql-replica:
+    <<: *mysql
+    container_name: learn-mysql-replica
+    hostname: mysql-replica
+    depends_on:
+      mysql: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:13317:3306"
+    volumes:
+      - ./config/replica.cnf:/etc/mysql/conf.d/learn.cnf:ro
+      - ./config/init-replica:/docker-entrypoint-initdb.d:ro    # CHANGE REPLICATION SOURCE ... SOURCE_AUTO_POSITION=1 + START REPLICA + SET PERSIST super_read_only
+      - mysql-replica-data:/var/lib/mysql
+
+  mysql-extra:
+    <<: *mysql
+    container_name: learn-mysql-extra
+    hostname: mysql-extra
+    profiles: [extra]
+    depends_on:
+      mysql: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:13318:3306"
+    volumes:
+      - ./config/extra.cnf:/etc/mysql/conf.d/learn.cnf:ro
+      - mysql-extra-data:/var/lib/mysql
+
+volumes:
+  mysql-data:
+  mysql-files:
+  mysql-replica-data:
+  mysql-extra-data:

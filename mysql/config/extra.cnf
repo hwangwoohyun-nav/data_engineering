@@ -1,0 +1,24 @@
+# 11장에서 clone 플러그인으로 소스 데이터를 통째로 받아 레플리카가 되는 빈 노드 (--profile extra).
+[mysqld]
+server-id = 3
+report_host = mysql-extra
+
+log_bin = binlog
+binlog_format = ROW
+binlog_row_image = FULL
+binlog_row_metadata = FULL
+gtid_mode = ON
+enforce_gtid_consistency = ON
+log_replica_updates = ON
+relay_log = relay-bin
+
+innodb_buffer_pool_size = 256M
+innodb_buffer_pool_instances = 1
+innodb_redo_log_capacity = 128M
+
+plugin-load-add = mysql_clone.so
+plugin-load-add = semisync_replica.so
+loose-rpl_semi_sync_replica_enabled = OFF
+
+local_infile = ON
+default_time_zone = SYSTEM
