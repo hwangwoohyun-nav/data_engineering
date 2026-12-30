@@ -15,7 +15,7 @@
 | # | 노트 | 배우는 것 | 핵심 질문 | 상태 |
 |---|------|-----------|-----------|------|
 | 00 | [환경과 구성 요소](notes/00-setup.md) | docker dev 모드 + PostgreSQL, 임시 bootstrap admin, master realm, discovery 문서(`iss` 는 요청 Host), Admin REST API(python-keycloak/kcadm), 관리 포트 health/metrics, DB 스키마(세션도 DB), dev vs prod 기동 조건, feature 목록 | 운영 모드는 왜 hostname 없이 안 뜨나? | ✅ |
-| 01 | [Realm, 사용자, 그룹, 사용자 프로필](notes/01-realm-users-groups.md) | realm 설정 모델(수명/이벤트/로그인 옵션), 사용자 CRUD·자격 증명·임시 비밀번호→required action, 선언적 User Profile(허용 속성/검증/권한), 비밀번호 정책, 그룹 계층·속성, brute force lockout, 검색/페이지네이션, realm export/import | 사용자 속성은 아무 키나 넣을 수 있나? | ✅ |
+| 01 | [Realm, 사용자, 그룹, 사용자 프로필](notes/01-realm-users-groups.md) | realm 설정 모델(수명/이벤트/로그인 옵션), 사용자 CRUD·자격 증명·임시 비밀번호→required action, 선언적 User Profile(허용 속성/검증/권한), 비밀번호 정책, 그룹 계층·속성, brute force lockout, 검색/페이지네이션, realm export/import | 사용자 속성은 아무 키나 넣을 수 있나? | ⬜ |
 | 02 | [클라이언트, 클라이언트 스코프, 프로토콜 매퍼](notes/02-clients-scopes-mappers.md) | public/confidential/bearer-only, 클라이언트 인증(secret·signed JWT), redirect URI/web origins, 기본/선택 스코프, 매퍼(속성→클레임, audience, hardcoded), service account(client credentials), consent, full scope, 동적 클라이언트 등록 | access token 의 `aud` 는 왜 `account` 인가? | ⬜ |
 | 03 | [OIDC/OAuth2 플로우](notes/03-oidc-flows.md) | authorization code + PKCE(로그인 폼을 requests 로), direct grant(ROPC), client credentials, refresh, device authorization grant, 토큰 응답 구조, state/nonce, 오류 응답, prompt/max_age/login_hint, response_mode, implicit 비권장 | 공개 클라이언트의 code 를 가로채면 토큰을 받을 수 있나? | ⬜ |
 | 04 | [토큰 해부와 검증](notes/04-tokens.md) | JWT 헤더/클레임(iss/aud/azp/sub/sid/typ/scope/exp), JWKS 로 서명 검증(PyJWT), 키 로테이션(kid, 옛 키 토큰), 알고리즘 변경(ES256/HS256), introspection(confidential 만), revocation, 수명(realm/client override), lightweight access token, offline token, refresh 재사용 감지, not-before | 로그아웃하면 access token 은 즉시 무효가 되나? | ⬜ |
@@ -36,4 +36,3 @@
 | # | 노트 | 테스트 |
 |---|------|--------|
 | 00 | [환경과 구성 요소](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
-| 01 | [Realm, 사용자, 그룹, 사용자 프로필](notes/01-realm-users-groups.md) | [test_01_realm_users_groups.py](tests/test_01_realm_users_groups.py) |
