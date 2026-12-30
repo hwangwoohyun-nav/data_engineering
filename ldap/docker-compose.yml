@@ -1,7 +1,7 @@
 # OpenLDAP 2.6.10 (Debian trixie slapd 를 Dockerfile 로 빌드). `docker compose up -d --build --wait`
 # - ldap  : 기본 서버 (ldap 127.0.0.1:13890, ldaps :13896). 시드 dc=learn,dc=local
 # - ldap2/ldap3 (--profile repl, 10~11장): 복제/참조 실험용 빈 서버 (:13891/:13897, :13892/:13898)
-# - grafana/trino (--profile apps, 13장): LDAP 인증 연동 (:13900, https :13910)
+# - grafana/postgres-ldap (--profile apps, 13장): LDAP 인증 연동 (Grafana :13900, PostgreSQL :13901)
 services:
   ldap:
     build: .
@@ -72,6 +72,49 @@ services:
       nofile: { soft: 65536, hard: 65536 }   # docker 기본 nofile(10억) 이면 slapd 가 fd 테이블 초기화에서 멈춘다
     healthcheck:
       test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost", "-b", "", "-s", "base", "namingContexts"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    container_name: learn-ldap-grafana
+    profiles: ["apps"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${LEARN_GRAFANA_PASSWORD:-learn-grafana-pw0}
+      GF_AUTH_LDAP_ENABLED: "true"
+      GF_AUTH_LDAP_CONFIG_FILE: /etc/grafana/ldap.toml
+      GF_AUTH_LDAP_ALLOW_SIGN_UP: "true"
+      GF_AUTH_LDAP_SYNC_CRON: ""          # 백그라운드 sync 끔 (테스트가 API 로 돌린다)
+      GF_LOG_FILTERS: "ldap:debug"
+      LDAP_SVC_PASSWORD: ${LEARN_LDAP_USER_PASSWORD:-learn-user-pw0}
+    volumes:
+      - ./config/apps/ldap.toml:/etc/grafana/ldap.toml:ro
+    ports:
+      - "127.0.0.1:13900:3000"
+    depends_on:
+      ldap: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  postgres-ldap:
+    image: postgres:19.0
+    container_name: learn-ldap-postgres
+    profiles: ["apps"]
+    environment:
+      POSTGRES_PASSWORD: ${LEARN_LDAP_ADMIN_PASSWORD:-learn-ldap-pw0}
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf", "-c", "log_connections=on"]
+    volumes:
+      - ./config/apps/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    ports:
+      - "127.0.0.1:13901:5432"
+    depends_on:
+      ldap: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
       interval: 2s
       timeout: 3s
       retries: 30
