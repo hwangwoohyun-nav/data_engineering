@@ -18,7 +18,7 @@ def overlays(config):
         "olcMemberOfGroupOC": "groupOfNames", "olcMemberOfMemberAD": "member", "olcMemberOfMemberOfAD": "memberOf",
         "olcMemberOfRefInt": "TRUE"})
     refint = ensure_overlay(config, "refint", "olcRefintConfig", {
-        "olcRefintAttribute": "member uniqueMember manager", "olcRefintNothing": NOTHING})
+        "olcRefintAttribute": ["member", "uniqueMember", "manager"], "olcRefintNothing": NOTHING})  # 값 하나에 이름 하나 (복수 이름은 2.6 에서 경고·곧 금지)
     dynlist = ensure_overlay(config, "dynlist", "olcDynListConfig", {"olcDynListAttrSet": "groupOfURLs memberURL member"})
     unique = ensure_overlay(config, "unique", "olcUniqueConfig", {"olcUniqueURI": f"ldap:///{PEOPLE}?mail,uidNumber?sub"})
     return {"memberof": memberof, "refint": refint, "dynlist": dynlist, "unique": unique}

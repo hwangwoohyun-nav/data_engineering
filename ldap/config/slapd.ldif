@@ -79,7 +79,9 @@ dn: olcOverlay={1}refint,olcDatabase={1}mdb,cn=config
 objectClass: olcOverlayConfig
 objectClass: olcRefintConfig
 olcOverlay: {1}refint
-olcRefintAttribute: member uniqueMember manager
+olcRefintAttribute: member
+olcRefintAttribute: uniqueMember
+olcRefintAttribute: manager
 olcRefintNothing: cn=refint-nothing,dc=learn,dc=local
 
 dn: olcOverlay={2}dynlist,olcDatabase={1}mdb,cn=config

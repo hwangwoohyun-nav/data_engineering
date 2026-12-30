@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from ldap3 import ALL, LEVEL, SUBTREE, Connection, Server
+from ldap3 import ALL, LEVEL, RESTARTABLE, SUBTREE, Connection, Server
 from ldap3 import BASE as BASE_SCOPE
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -159,16 +159,27 @@ def ldap_server():
 
 @pytest.fixture(scope="session")
 def admin(ldap_server):
-    conn = bind(ADMIN_DN, ADMIN_PW, srv=ldap_server)
+    conn = bind(ADMIN_DN, ADMIN_PW, srv=ldap_server, client_strategy=RESTARTABLE)  # 08장 등이 서버를 재시작해도 다시 붙는다
     yield conn
     conn.unbind()
 
 
 @pytest.fixture(scope="session")
 def config(ldap_server):
-    conn = bind(CONFIG_DN, ADMIN_PW, srv=ldap_server)
+    conn = bind(CONFIG_DN, ADMIN_PW, srv=ldap_server, client_strategy=RESTARTABLE)
     yield conn
     conn.unbind()
+
+
+def restart_server(container=CONTAINER):
+    """컨테이너를 재시작하고 rootDSE 가 다시 응답할 때까지 기다린다."""
+    subprocess.run(["docker", "restart", container], check=True, capture_output=True)
+
+    def up():
+        c = Connection(Server(HOST, port=PORT, connect_timeout=2), auto_bind=True)
+        c.unbind()
+        return True
+    wait_for(up, timeout=60, interval=1, what="slapd 재시작")
 
 
 @pytest.fixture(scope="module")
