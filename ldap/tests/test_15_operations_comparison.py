@@ -12,6 +12,9 @@ from conftest import (ADMIN_DN, ADMIN_PW, BASE, CONTAINER, MDB, MODULE_LIST, PEO
 
 IMAGE = "learn-openldap:2.6.10"
 N = 3000
+# 복원 전 준비: 설정 덤프의 모든 olcDbDirectory(accesslog DB 포함) 가 있어야 slapadd/slapd 가 뜬다 (없으면 overlay 가 "logdb missing" 으로 db_open 실패)
+PREP = ("set -e; mkdir -p /etc/ldap/slapd.d /var/lib/ldap && rm -rf /etc/ldap/slapd.d/* /var/lib/ldap/*;"
+        " for d in $(sed -n 's/^olcDbDirectory: //p' /tmp/config.ldif); do mkdir -p $d; done;")
 
 
 def people_ldif(ou, n):
@@ -48,8 +51,7 @@ def test_online_backup_restores_into_a_fresh_server(admin):
     cfg, data = docker_exec("slapcat", "-n0"), docker_exec("slapcat", "-n1")  # slapd 가 도는 중에도 일관된 덤프
     assert "olcRootPW:: " in cfg and f"dn: {user_dn('alice')}" in data
     live = len(search(admin, BASE, attributes=[]))
-    out = throwaway("set -e; mkdir -p /etc/ldap/slapd.d /var/lib/ldap && rm -rf /etc/ldap/slapd.d/* /var/lib/ldap/*;"
-                    " slapadd -n0 -F /etc/ldap/slapd.d -l /tmp/config.ldif 2>/dev/null; slapadd -q -n1 -F /etc/ldap/slapd.d -l /tmp/data.ldif 2>/dev/null;"
+    out = throwaway(PREP + " slapadd -n0 -F /etc/ldap/slapd.d -l /tmp/config.ldif 2>/dev/null; slapadd -q -n1 -F /etc/ldap/slapd.d -l /tmp/data.ldif 2>/dev/null;"
                     " slapcat -n1 -F /etc/ldap/slapd.d 2>/dev/null | grep -c '^dn:'; slapcat -n1 -F /etc/ldap/slapd.d 2>/dev/null | grep -c '^entryUUID'",
                     {"/tmp/config.ldif": cfg, "/tmp/data.ldif": data})
     dns, uuids = map(int, out.split())
@@ -61,17 +63,17 @@ def test_bulk_load_slapadd_is_much_faster_than_ldapadd(admin, ou):
     t = time.monotonic()
     docker_exec("ldapadd", "-x", "-H", "ldap://localhost", "-D", ADMIN_DN, "-w", ADMIN_PW, input=ldif)  # Debian 의 ldapadd 엔 -q(비동기) 가 없다
     t_ldapadd = time.monotonic() - t
-    assert len(search(admin, ou, "(mail=*@bulk.local)", attributes=[])) == N or wait_for(lambda: len(search(admin, ou, "(mail=*@bulk.local)", attributes=[])) == N, timeout=60, what="ldapadd -q 반영")
+    assert len(search(admin, ou, "(mail=*@bulk.local)", attributes=[])) == N or wait_for(lambda: len(search(admin, ou, "(mail=*@bulk.local)", attributes=[])) == N, timeout=60, what="ldapadd 반영")
     cfg = docker_exec("slapcat", "-n0")
-    base = docker_exec("slapcat", "-n1", "-s", BASE, "-a", f"(|(objectClass=domain)(ou={ou.split(',')[0][3:]}))")  # 부모 엔트리만
-    out = throwaway("set -e; mkdir -p /etc/ldap/slapd.d /var/lib/ldap && rm -rf /etc/ldap/slapd.d/* /var/lib/ldap/*;"
-                    " slapadd -n0 -F /etc/ldap/slapd.d -l /tmp/config.ldif 2>/dev/null; slapadd -q -n1 -F /etc/ldap/slapd.d -l /tmp/base.ldif 2>/dev/null;"
-                    " s=$(date +%s.%N); slapadd -q -n1 -F /etc/ldap/slapd.d -l /tmp/bulk.ldif 2>/dev/null; e=$(date +%s.%N); echo \"$e - $s\" | bc;"
+    base = docker_exec("slapcat", "-n1", "-s", BASE, "-a", f"(|(dc=learn)(ou={ou.split(',')[0][3:]}))")  # 부모 엔트리만 (suffix 는 dcObject+organization 이라 objectClass=domain 이 아니다)
+    assert base.count("\ndn: ") + base.startswith("dn: ") == 2, base[:300]
+    out = throwaway(PREP + " slapadd -n0 -F /etc/ldap/slapd.d -l /tmp/config.ldif 2>/dev/null; slapadd -q -n1 -F /etc/ldap/slapd.d -l /tmp/base.ldif;"
+                    " s=$(date +%s%N); slapadd -q -n1 -F /etc/ldap/slapd.d -l /tmp/bulk.ldif 2>/dev/null; e=$(date +%s%N); echo $(( (e - s) / 1000000 ));"  # ms (이미지에 bc 없음)
                     " slapcat -n1 -F /etc/ldap/slapd.d 2>/dev/null | grep -c '^dn: uid=u'",
                     {"/tmp/config.ldif": cfg, "/tmp/base.ldif": base, "/tmp/bulk.ldif": ldif})
-    t_slapadd, loaded = float(out.split()[0]), int(out.split()[1])
+    t_slapadd, loaded = int(out.split()[0]) / 1000, int(out.split()[1])
     assert loaded == N
-    print(f"\nldapadd -q {N} entries: {t_ldapadd:.2f}s, slapadd -q: {t_slapadd:.2f}s")
+    print(f"\nldapadd {N} entries: {t_ldapadd:.2f}s, slapadd -q: {t_slapadd:.2f}s")
     assert t_slapadd * 2 < t_ldapadd  # 예측 2 맞음: 오프라인 slapadd 가 훨씬 빠르다 (프로토콜/ACL/오버레이/트랜잭션 fsync 생략)
     docker_exec("ldapdelete", "-x", "-H", "ldap://localhost", "-D", ADMIN_DN, "-w", ADMIN_PW, "-r", ou)
     admin.add(ou, ["organizationalUnit"])  # 픽스처가 지울 수 있게 다시 만든다
@@ -115,7 +117,9 @@ def test_accesslog_overlay_records_changes_in_a_log_database(admin, config, ou):
         docker_exec("sh", "-c", "mkdir -p /var/lib/ldap/accesslog && chown openldap:openldap /var/lib/ldap/accesslog")
         assert config.add("olcDatabase=mdb,cn=config", ["olcDatabaseConfig", "olcMdbConfig"],
                           {"olcDatabase": "mdb", "olcSuffix": "cn=accesslog", "olcDbDirectory": "/var/lib/ldap/accesslog", "olcRootDN": "cn=accesslog",
-                           "olcDbIndex": ["reqStart eq", "reqDN eq", "reqResult eq"], "olcDbMaxSize": "104857600"}), config.result
+                           "olcDbIndex": ["reqStart eq", "reqDN eq", "reqResult eq"], "olcDbMaxSize": "104857600",
+                           # 함정: olcAccess 가 없는 DB 는 frontend 의 규칙(rootDSE/Subschema 만 read) 으로 떨어져 아무도 못 읽는다 (base 검색도 32)
+                           "olcAccess": f'{{0}}to * by dn.exact="{ADMIN_DN}" read by * none'}), config.result
     ensure_overlay(config, "accesslog", "olcAccessLogConfig", {"olcAccessLogDB": "cn=accesslog", "olcAccessLogOps": "writes", "olcAccessLogSuccess": "TRUE",
                                                                "olcAccessLogPurge": "07+00:00 01+00:00"})
     dn = f"cn={unique('acc')},{ou}"
@@ -125,7 +129,9 @@ def test_accesslog_overlay_records_changes_in_a_log_database(admin, config, ou):
     types = [a["reqType"][0] for _, a in sorted(rows)]
     assert types == ["add", "modify"]  # 예측 5 맞음
     mod = [a for _, a in rows if a["reqType"] == ["modify"]][0]
-    assert "description:= v2" in mod["reqMod"] and mod["reqAuthzID"] == [ADMIN_DN] and mod["reqResult"] == [0]
+    mods = [v.decode() if isinstance(v, bytes) else v for v in mod["reqMod"]]  # reqMod 는 octetString 이라 ldap3 가 bytes 로 준다
+    assert "description:= v2" in mods and any(m.startswith("modifiersName:= ") for m in mods)  # 운영 속성 변경도 같이 기록
+    assert mod["reqAuthzID"] == [ADMIN_DN] and mod["reqResult"] == [0]
     assert search(admin, "cn=accesslog", scope=SCOPE_BASE, attributes=["contextCSN"])[0][1]["contextCSN"]  # delta-syncrepl 의 재료
     assert search(admin, "cn=accesslog", f"(&(reqDN={dn})(reqResult=68))", attributes=[]) == []
 

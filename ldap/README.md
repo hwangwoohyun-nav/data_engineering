@@ -30,7 +30,7 @@
 | 12 | [ldap3 클라이언트 심화](notes/12-ldap3-advanced.md) | 전략(SYNC/ASYNC/RESTARTABLE/REUSABLE/SAFE_SYNC), ServerPool(failover/round robin), 타임아웃, 추상화 계층(ObjectDef/Reader/Writer/Cursor), Entry 커밋, 컨트롤·확장 연산 직접 구성, LDIF/JSON 내보내기, MOCK_SYNC 오프라인 테스트, raise_exceptions, python-ldap 비교 | 서버가 재시작되면 Connection 은 어떻게 되나? | ✅ |
 | 13 | [앱 연계](notes/13-apps.md) | Grafana LDAP(ldap.toml bind DN·search filter·group→role·사용자 sync), PostgreSQL pg_hba ldap(simple bind vs search+bind), 공통 패턴(서비스 계정·search 필터·그룹 매핑·TLS·로그로 추적) | 앱의 LDAP 로그인은 어떤 순서로 진행되나? | ✅ |
 | 14 | [Linux 계정 연동](notes/14-linux-nss-pam.md) | posixAccount/posixGroup, nslcd(libnss-ldapd)+PAM 컨테이너, getent passwd/group, id, su 로그인, sudoers-ldap, 홈 디렉터리(pam_mkhomedir), SSH 공개키(ldapPublicKey + AuthorizedKeysCommand), 캐시 | uidNumber 가 겹치면? | ✅ |
-| 15 | [운영과 비교](notes/15-operations-comparison.md) | 백업/복원(slapcat/slapadd·온라인), 대량 적재(slapadd vs ldapadd), mdb 크기/maxsize, cn=Monitor 지표, accesslog/auditlog 오버레이, 로그 레벨, idle timeout/제한, 보안 점검표, Active Directory 차이(sAMAccountName/내장 memberOf/objectGUID), 389ds/FreeIPA/Keycloak/Vault 비교와 선택 기준 | 10만 엔트리를 넣는 가장 빠른 방법은? | ⬜ |
+| 15 | [운영과 비교](notes/15-operations-comparison.md) | 백업/복원(slapcat/slapadd·온라인), 대량 적재(slapadd vs ldapadd), mdb 크기/maxsize, cn=Monitor 지표, accesslog/auditlog 오버레이, 로그 레벨, idle timeout/제한, 보안 점검표, Active Directory 차이(sAMAccountName/내장 memberOf/objectGUID), 389ds/FreeIPA/Keycloak/Vault 비교와 선택 기준 | 10만 엔트리를 넣는 가장 빠른 방법은? | ✅ |
 
 ## 노트
 
