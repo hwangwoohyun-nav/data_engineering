@@ -15,7 +15,7 @@
 |---|------|-----------|-----------|------|
 | 00 | [환경과 KDC](notes/00-setup.md) | 세 당사자와 realm, docker KDC(krb5kdc/kadmind), `krb5.conf`/`kdc.conf`/`kadm5.acl`, kinit/klist/kdestroy, pykrb5 로 kinit, `KRB5_TRACE` 로 본 AS 교환 두 왕복(preauth 필요 → 암호화 타임스탬프), ccache, 오류 코드, KDC 로그 | 비밀번호는 정말 네트워크에 안 가나? | ✅ |
 | 01 | [프린시펄과 kadmin](notes/01-principals-kadmin.md) | 이름 구조(`primary/instance@REALM`), `kadmin.local` vs 네트워크 `kadmin`(admin/admin, kadm5.acl 권한 문자), addprinc/getprinc/modprinc/delprinc/randkey, 속성(`DISALLOW_*`, `REQUIRES_PRE_AUTH`), 만료(`expire`/`pwexpire`), 정책(minlength/minclasses/history/maxlife/lockout), `kpasswd`/`cpw`, 비밀번호 변경 뒤 kvno | 비밀번호 5번 틀리면 어떻게 되나? | ✅ |
-| 02 | [AS 교환, 사전 인증, 자격 증명 캐시](notes/02-as-exchange-preauth-ccache.md) | AS-REQ/REP 필드, `requires_preauth` 끈 프린시펄의 오프라인 공격면, PA-ENC-TIMESTAMP vs SPAKE vs FAST, etype-info2/salt, 수명(`-l`/`-r`, `max_life` 로 잘림), 갱신(`kinit -R`, renew_till), 만료 뒤, 시계 skew(clockskew), ccache 타입(FILE/DIR/MEMORY/KEYRING), `KRB5CCNAME`, `kswitch`, 캐시 설정 항목(`X-CACHECONF`) | 시계가 10분 틀리면 왜 못 붙나? | ⬜ |
+| 02 | [AS 교환, 사전 인증, 자격 증명 캐시](notes/02-as-exchange-preauth-ccache.md) | AS-REQ/REP 필드, `requires_preauth` 끈 프린시펄의 오프라인 공격면, PA-ENC-TIMESTAMP vs SPAKE vs FAST, etype-info2/salt, 수명(`-l`/`-r`, `max_life` 로 잘림), 갱신(`kinit -R`, renew_till), 만료 뒤, 시계 skew(clockskew), ccache 타입(FILE/DIR/MEMORY/KEYRING), `KRB5CCNAME`, `kswitch`, 캐시 설정 항목(`X-CACHECONF`) | 시계가 10분 틀리면 왜 못 붙나? | ✅ |
 | 03 | [TGS 교환, 서비스 티켓, keytab](notes/03-tgs-service-tickets-keytab.md) | 서비스 프린시펄, `ktadd`(kvno 증가)/`ktutil`/`klist -k`/`kinit -kt`, `kvno` 명령으로 TGS 교환, 캐시에 쌓이는 서비스 티켓(재사용, TGS 재요청 없음), 서비스 쪽 복호화(`krb5_rd_req` 급), kvno 불일치(`ktadd` 뒤 옛 keytab), 서비스 이름 정규화, replay cache | 서비스는 KDC 에 물어보지 않고 어떻게 티켓을 믿나? | ⬜ |
 | 04 | [GSSAPI](notes/04-gssapi.md) | python-gssapi `Name`/`Credentials`/`SecurityContext`, 토큰 왕복(initiator/acceptor), 상호 인증, flags, `wrap`/`unwrap`/`get_signature`(기밀성·무결성·순서), cred store(ccache/keytab/client_keytab), 수명, acceptor 가 keytab 없을 때, 채널 바인딩 | 티켓을 받은 뒤 통신 암호화는 누구 키로 하나? | ⬜ |
 | 05 | [SPNEGO 와 HTTP Negotiate](notes/05-spnego-http-negotiate.md) | pyspnego 로 negTokenInit/negTokenResp 해부(mech 목록, OID), `WWW-Authenticate: Negotiate` 401 흐름, requests-gssapi(`HTTPSPNEGOAuth`, 상호 인증 헤더, opportunistic), `HTTP/<host>` 프린시펄과 호스트 이름 정규화, 서비스 쪽 검증 서버 직접 구현 | 브라우저 SSO 는 어떻게 비밀번호 없이 로그인되나? | ⬜ |
@@ -35,3 +35,4 @@
 |---|------|--------|
 | 00 | [환경과 KDC](notes/00-setup.md) | [test_00_setup.py](tests/test_00_setup.py) |
 | 01 | [프린시펄과 kadmin](notes/01-principals-kadmin.md) | [test_01_principals_kadmin.py](tests/test_01_principals_kadmin.py) |
+| 02 | [AS 교환, 사전 인증, 자격 증명 캐시](notes/02-as-exchange-preauth-ccache.md) | [test_02_as_exchange_preauth_ccache.py](tests/test_02_as_exchange_preauth_ccache.py) |

@@ -206,3 +206,40 @@ def policy(kdc):
     yield make
     for name in made:
         kadmin(f"delpol -force {name}", check=False)
+
+
+def wait_for(pred, timeout=30, interval=0.3, what="condition"):
+    """pred() 가 참을 돌려줄 때까지 기다렸다가 그 값을 돌려준다 (예외는 삼키지 않는다)."""
+    import time
+
+    deadline = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < deadline:
+        last = pred()
+        if last:
+            return last
+        time.sleep(interval)
+    raise AssertionError(f"{timeout}s 안에 '{what}' 이 되지 않음. 마지막 값: {last!r}")
+
+
+def restart_kdc(container=CONTAINER, host=HOST, port=PORT, admin_port=KADMIN_PORT):
+    subprocess.run(["docker", "restart", container], check=True, capture_output=True)
+    wait_for(lambda: _tcp_open(host, port) and _tcp_open(host, admin_port), what=f"{container} 재시작")
+
+
+class kdc_conf_d:
+    """컨테이너 /etc/krb5.conf.d/<name>.conf 에 설정 조각을 넣고 KDC 를 재시작한다. with 블록을 나가면 지우고 다시 재시작한다."""
+
+    def __init__(self, name, content, container=CONTAINER):
+        self.path = f"/etc/krb5.conf.d/{name}.conf"
+        self.content = content
+        self.container = container
+
+    def __enter__(self):
+        docker_exec(self.container, "sh", "-c", f"cat > {self.path}", input=self.content)
+        restart_kdc(self.container)
+        return self
+
+    def __exit__(self, *exc):
+        docker_exec(self.container, "rm", "-f", self.path)
+        restart_kdc(self.container)
