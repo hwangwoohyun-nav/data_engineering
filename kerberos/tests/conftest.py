@@ -36,6 +36,9 @@ LOCAL_DIR = ROOT / ".kerberos"
 os.environ["KRB5_CONFIG"] = KRB5_CONFIG
 os.environ.pop("KRB5CCNAME", None)
 os.environ.pop("KRB5_KTNAME", None)
+# acceptor 의 replay cache(krb5_<uid>.rcache2) 위치. 프로세스 시작 뒤 os.environ 으로 바꾸면 libkrb5 가 못 본다 (04장)
+LOCAL_DIR.mkdir(exist_ok=True)
+os.environ["KRB5RCACHEDIR"] = str(LOCAL_DIR)
 
 _conda_bin = pathlib.Path.home() / "anaconda3" / "bin"
 KRB5_BIN = pathlib.Path(os.environ.get("KRB5_BIN", _conda_bin if (_conda_bin / "kinit").exists() else "/usr/bin"))
