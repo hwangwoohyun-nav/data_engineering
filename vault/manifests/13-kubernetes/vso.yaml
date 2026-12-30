@@ -1,0 +1,28 @@
+# 13장: Vault Secrets Operator — kubernetes 인증(VaultAuth) 으로 KV 를 읽어 k8s Secret 으로 동기화(VaultStaticSecret)
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: app-auth
+spec:
+  vaultConnectionRef: vault-secrets-operator-system/default   # 차트의 defaultVaultConnection (http://vault.vault.svc:8200)
+  method: kubernetes
+  mount: __AUTH_PATH__
+  kubernetes:
+    role: app
+    serviceAccount: app
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: app-kv
+spec:
+  vaultAuthRef: app-auth
+  mount: __KV__
+  type: kv-v2
+  path: app
+  refreshAfter: 5s
+  hmacSecretData: true
+  destination:
+    name: app-secret
+    create: true
+    labels: { learn: "13" }
