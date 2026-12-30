@@ -243,3 +243,19 @@ class kdc_conf_d:
     def __exit__(self, *exc):
         docker_exec(self.container, "rm", "-f", self.path)
         restart_kdc(self.container)
+
+
+def klist_entries(ccache_name, *flags):
+    """klist(LANG=C) 출력을 [(start_epoch, end_epoch, service, 나머지 줄)] 로 파싱한다."""
+    import time
+
+    out = klist(ccache_name, *flags)
+    entries = []
+    lines = out.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r"^(\d\d/\d\d/\d\d \d\d:\d\d:\d\d)\s+(\d\d/\d\d/\d\d \d\d:\d\d:\d\d)\s+(\S+)$", line)
+        if m:
+            to_epoch = lambda s: time.mktime(time.strptime(s, "%m/%d/%y %H:%M:%S"))  # noqa: E731
+            extra = lines[i + 1].strip() if i + 1 < len(lines) and lines[i + 1].startswith("\t") else ""
+            entries.append((to_epoch(m.group(1)), to_epoch(m.group(2)), m.group(3), extra))
+    return entries
