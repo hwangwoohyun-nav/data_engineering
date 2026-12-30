@@ -1,0 +1,182 @@
+"""docker-compose.yml 로 띄운 학습용 KDC(learn-kdc, realm LEARN.LOCAL, 127.0.0.1:18800) 에 붙는 공용 픽스처.
+
+- KDC 가 없으면 세션 전체를 skip 한다 (`docker compose up -d --build --wait` 안내). 다른 KDC 는 LEARN_KDC_HOST/PORT 로 지정한다
+  (실제 운영 realm 에 절대 돌리지 않는다: 테스트가 kadmin 으로 프린시펄/정책을 만들고 지운다).
+- 호스트 클라이언트 설정은 config/krb5.conf 다. conftest 가 import 시점에 KRB5_CONFIG 를 그 파일로 고정하므로 /etc/krb5.conf 는 안 본다.
+  pykrb5/python-gssapi 는 anaconda 의 libkrb5 1.19 에 링크돼 있고(RPATH), CLI(kinit/klist/kvno/ktutil/kadmin) 도 anaconda3/bin 것이다 (`KRB5_BIN`).
+- 자격 증명 캐시는 테스트마다 `ccache` 픽스처(tmp_path 의 FILE: 캐시, KRB5CCNAME 도 그리로) 로 격리한다. keytab 도 tmp_path.
+- 프린시펄은 `principal(prefix)` 픽스처(`learn-<prefix>-<uuid8>@LEARN.LOCAL`, 모듈 끝에 삭제) 로 만든다. 한 모듈 안의 테스트는 상태를 공유한다.
+- kadmin.local 은 컨테이너 안에서 `docker exec` 로 돈다 (`kadmin_local("getprinc alice")`). 네트워크 kadmin(01장) 은 호스트 CLI.
+"""
+import os
+import pathlib
+import shutil
+import socket
+import subprocess
+import uuid
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+HOST = os.environ.get("LEARN_KDC_HOST", "127.0.0.1")
+PORT = int(os.environ.get("LEARN_KDC_PORT", "18800"))
+KADMIN_PORT = int(os.environ.get("LEARN_KADMIN_PORT", "18749"))
+CONTAINER = os.environ.get("LEARN_KDC_CONTAINER", "learn-kdc")
+REALM = "LEARN.LOCAL"
+OTHER_REALM = "OTHER.LOCAL"
+ADMIN = f"admin/admin@{REALM}"
+ADMIN_PASSWORD = os.environ.get("LEARN_KRB_ADMIN_PASSWORD", "learn-admin-pw0")
+USER_PASSWORD = os.environ.get("LEARN_KRB_USER_PASSWORD", "learn-user-pw0")
+MASTER_PASSWORD = os.environ.get("LEARN_KRB_MASTER_PASSWORD", "learn-master-pw0")
+KRB5_CONFIG = str(ROOT / "config" / "krb5.conf")
+LOCAL_DIR = ROOT / ".kerberos"
+
+# 클라이언트 라이브러리(pykrb5/gssapi) 가 컨텍스트를 만들 때 읽으므로 import 시점에 고정한다.
+os.environ["KRB5_CONFIG"] = KRB5_CONFIG
+os.environ.pop("KRB5CCNAME", None)
+os.environ.pop("KRB5_KTNAME", None)
+
+_conda_bin = pathlib.Path.home() / "anaconda3" / "bin"
+KRB5_BIN = pathlib.Path(os.environ.get("KRB5_BIN", _conda_bin if (_conda_bin / "kinit").exists() else "/usr/bin"))
+
+
+def unique(prefix="p"):
+    return f"learn-{prefix}-{uuid.uuid4().hex[:8]}"
+
+
+def cli(*args, env=None, input=None, check=True, timeout=30):
+    """호스트 krb5 CLI(kinit/klist/kvno/ktutil/kadmin/kdestroy) 실행. env 에 KRB5CCNAME 등을 준다."""
+    exe = KRB5_BIN / args[0]
+    if not exe.exists():
+        exe = shutil.which(args[0]) or exe
+    full_env = os.environ | {"KRB5_CONFIG": KRB5_CONFIG, "LANG": "C"} | (env or {})
+    p = subprocess.run([str(exe), *args[1:]], env=full_env, input=input, capture_output=True, text=True, timeout=timeout)
+    if check and p.returncode != 0:
+        raise AssertionError(f"{' '.join(map(str, args))} rc={p.returncode}\nstdout: {p.stdout}\nstderr: {p.stderr}")
+    return p
+
+
+def docker_exec(container, *cmd, check=True, input=None, timeout=60):
+    p = subprocess.run(["docker", "exec", "-i", container, *cmd], capture_output=True, text=True, input=input, timeout=timeout)
+    if check and p.returncode != 0:
+        raise AssertionError(f"docker exec {container} {' '.join(cmd)} rc={p.returncode}\nstdout: {p.stdout}\nstderr: {p.stderr}")
+    return p
+
+
+def kadmin_local(query, container=CONTAINER, realm=None, check=True):
+    """컨테이너 안 kadmin.local -q. 출력(stdout+stderr) 을 돌려준다 (kadmin.local 은 오류도 stderr 로만 내고 rc 0 인 경우가 있다)."""
+    args = ["kadmin.local"]
+    if realm:
+        args += ["-r", realm]
+    p = docker_exec(container, *args, "-q", query, check=False)
+    out = p.stdout + p.stderr
+    if check and (p.returncode != 0 or "kadmin.local: " in out and "Authenticating" not in out.split("kadmin.local: ", 1)[1][:0]):
+        pass
+    if check and p.returncode != 0:
+        raise AssertionError(f"kadmin.local -q {query!r} rc={p.returncode}\n{out}")
+    return out
+
+
+def getprinc(name, **kw):
+    """kadmin.local getprinc 출력을 dict 로. 없는 프린시펄이면 None."""
+    out = kadmin_local(f"getprinc {name}", **kw)
+    if "does not exist" in out:
+        return None
+    info = {}
+    for line in out.splitlines():
+        if ": " in line:
+            k, v = line.split(": ", 1)
+            info[k.strip()] = v.strip()
+    return info
+
+
+def docker_logs(container, since=None):
+    args = ["docker", "logs", container]
+    if since:
+        args += ["--since", since]
+    p = subprocess.run(args, capture_output=True, text=True)
+    return p.stdout + p.stderr
+
+
+def _tcp_open(host, port, timeout=1.0):
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def require_tcp(host, port, hint):
+    if not _tcp_open(host, port):
+        pytest.skip(f"{host}:{port} 에 접근할 수 없음. kerberos/ 에서 `{hint}`")
+
+
+@pytest.fixture(scope="session")
+def kdc():
+    """KDC(88) 와 kadmind(749) 가 떠 있는지. 없으면 세션 skip."""
+    require_tcp(HOST, PORT, "docker compose up -d --build --wait")
+    require_tcp(HOST, KADMIN_PORT, "docker compose up -d --build --wait")
+    LOCAL_DIR.mkdir(exist_ok=True)
+    return {"host": HOST, "port": PORT, "realm": REALM}
+
+
+@pytest.fixture
+def ccache(kdc, tmp_path, monkeypatch):
+    """테스트 전용 FILE 자격 증명 캐시 경로 (KRB5CCNAME 도 가리킨다)."""
+    path = f"FILE:{tmp_path / 'krb5cc'}"
+    monkeypatch.setenv("KRB5CCNAME", path)
+    return path
+
+
+@pytest.fixture(scope="module")
+def principal(kdc):
+    """모듈 안에서 프린시펄을 만들고 끝나면 전부 지운다. principal("u", password=...) 또는 principal("svc/localhost", randkey=True)."""
+    made = []
+
+    def make(prefix, password=None, randkey=False, realm=REALM, container=CONTAINER, opts=""):
+        if "/" in prefix:
+            svc, host = prefix.split("/", 1)
+            name = f"{unique(svc)}/{host}@{realm}"
+        else:
+            name = f"{unique(prefix)}@{realm}"
+        if randkey:
+            how = "-randkey"
+        else:
+            password = password or USER_PASSWORD
+            how = f"-pw {password}"
+        out = kadmin_local(f"addprinc {opts} {how} {name}", container=container, realm=realm if realm != REALM else None)
+        assert "created" in out, out
+        made.append((name, container, realm))
+        return name
+
+    yield make
+    for name, container, realm in made:
+        kadmin_local(f"delprinc -force {name}", container=container, realm=realm if realm != REALM else None, check=False)
+
+
+def kinit(name, password, ccache_name, *, lifetime=None, renew_life=None, forwardable=None, proxiable=None, etypes=None):
+    """pykrb5 로 kinit: AS 교환 → 캐시 초기화 → TGT 저장. creds 를 돌려준다."""
+    import krb5
+
+    ctx = krb5.init_context()
+    princ = krb5.parse_name_flags(ctx, name.encode())
+    opt = krb5.get_init_creds_opt_alloc(ctx)
+    if lifetime is not None:
+        krb5.get_init_creds_opt_set_tkt_life(opt, lifetime)
+    if renew_life is not None:
+        krb5.get_init_creds_opt_set_renew_life(opt, renew_life)
+    if forwardable is not None:
+        krb5.get_init_creds_opt_set_forwardable(opt, forwardable)
+    if proxiable is not None:
+        krb5.get_init_creds_opt_set_proxiable(opt, proxiable)
+    if etypes is not None:
+        krb5.get_init_creds_opt_set_etype_list(opt, [krb5.string_to_enctype(ctx, e.encode()) for e in etypes])
+    creds = krb5.get_init_creds_password(ctx, princ, opt, password.encode())
+    cc = krb5.cc_resolve(ctx, ccache_name.encode())
+    krb5.cc_initialize(ctx, cc, princ)
+    krb5.cc_store_cred(ctx, cc, creds)
+    return creds
+
+
+def klist(ccache_name, *flags):
+    return cli("klist", *flags, env={"KRB5CCNAME": ccache_name}).stdout

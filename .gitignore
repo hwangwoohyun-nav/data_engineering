@@ -70,3 +70,6 @@ prometheus-grafana/manifests/15-kubernetes/bundle-*.yaml
 dagster/.dagster/
 dagster/.dg/
 dagster/instance/storage/
+
+# Kerberos 주제: 로컬 산출물(자격 증명 캐시, keytab, 덤프)
+kerberos/.kerberos/

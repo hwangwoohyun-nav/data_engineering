@@ -1,0 +1,60 @@
+# Keycloak 26.8.4 학습용 로컬 스택. keycloak/ 에서 `docker compose up -d --wait` (`.env` 필요, `.env.example` 참고).
+#
+#   keycloak   quay.io/keycloak/keycloak:26.8.4  dev 모드(start-dev) + PostgreSQL DB
+#              HTTP  127.0.0.1:18190 (관리 콘솔 http://127.0.0.1:18190/admin/, admin/LEARN_KC_ADMIN_PASSWORD)
+#              관리 포트 127.0.0.1:18199 (/health, /metrics)
+#   postgres   postgres:19.0  Keycloak 메타데이터 DB  127.0.0.1:15480 (keycloak/LEARN_KC_DB_PASSWORD)
+#
+# 프로필(필요한 장에서만 띄운다, 없으면 그 장은 skip):
+#   --profile ldap      09장 OpenLDAP (127.0.0.1:13890)
+#   --profile cluster   14장 프로덕션 모드 2 노드(kc1/kc2) + nginx 리버스 프록시 (127.0.0.1:18195)
+#   --profile grafana   13장 Grafana OIDC 로그인 (127.0.0.1:13001)
+#   --profile kafka     13장 Kafka OAUTHBEARER 브로커 (127.0.0.1:19490)
+services:
+  postgres:
+    image: postgres:19.0
+    container_name: learn-keycloak-pg
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${LEARN_KC_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:15480:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    container_name: learn-keycloak
+    # start-dev: HTTP 허용, hostname 강제 없음(발급자 iss 가 요청 Host 를 따른다), 로컬 캐시, 테마 캐시 끔.
+    # 운영 모드(start + hostname + TLS/프록시) 는 14장 cluster 프로필에서 다룬다.
+    command: ["start-dev"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${LEARN_KC_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${LEARN_KC_ADMIN_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      KC_EVENT_METRICS_USER_ENABLED: "true"
+      KC_LOG_LEVEL: info
+    ports:
+      - "127.0.0.1:18190:8080"
+      - "127.0.0.1:18199:9000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # 12장 back-channel logout 수신기(호스트) 로 보내기 위해
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # 이미지에 curl/wget 이 없어 bash 의 /dev/tcp 로 관리 포트의 /health/ready 를 읽는다
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"status\": \"UP\"' <&3"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 20s

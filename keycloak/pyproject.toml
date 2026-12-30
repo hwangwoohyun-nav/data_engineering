@@ -1,0 +1,22 @@
+[project]
+name = "learn-keycloak"
+version = "0.0.0"
+description = "Keycloak 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 docker-compose.yml 의 이미지 태그(quay.io/keycloak/keycloak:26.8.4)로 고정한다.
+dependencies = [
+    "python-keycloak==7.1.1",   # Admin REST API + OpenID 클라이언트 (KeycloakAdmin / KeycloakOpenID)
+    "pyjwt[crypto]==2.15.1",    # 토큰 검증 (JWKS, RS256/ES256)
+    "requests==2.34.2",         # 로그인 폼/엔드포인트 직접 호출
+    "pyotp==2.12.5",            # 07장 TOTP
+    "authlib==1.10.0",          # 12장 OIDC relying party
+    "fastapi==0.170.1",         # 06/12장 리소스 서버
+    "uvicorn==0.58.0",
+    "ldap3==2.9.1",             # 09장 LDAP
+    "confluent-kafka==2.16.2",  # 13장 Kafka OAUTHBEARER
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

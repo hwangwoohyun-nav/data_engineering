@@ -1,0 +1,3 @@
+# kadmind 권한: <principal> <권한> [<대상 principal 패턴>]. 권한 문자: a 추가, d 삭제, m 수정, c 비밀번호 변경, i 조회, l 목록, p 비밀번호 변경(자기), x/* 전부, e 키 추출, s 문자열 속성
+*/admin@LEARN.LOCAL *
+*/admin@OTHER.LOCAL *

@@ -1,0 +1,85 @@
+# 학습용 MIT Kerberos KDC (kdc/Dockerfile: debian trixie, krb5 1.21). realm LEARN.LOCAL.
+#   docker compose up -d --build --wait            # KDC 하나 (00~07, 10~ 장)
+#   docker compose --profile other up -d --wait    # + 08장 교차 realm 용 두 번째 KDC (OTHER.LOCAL)
+#   docker compose --profile replica up -d --wait  # + 09장 kprop 복제본 KDC
+#   docker compose --profile '*' down -v           # 내리기 + DB 삭제
+# 호스트 포트는 다른 주제와 겹치지 않게 188xx 로 둔다: KDC 18800(udp/tcp), kadmin 18749, kpasswd 18464; OTHER 18801/18750/18465; replica 18802.
+# 관리자 admin/admin, 실습 사용자 alice/bob 비밀번호는 .env (.env.example) 또는 아래 기본값.
+x-kdc: &kdc
+  build: ./kdc
+  image: learn-kdc:1.21
+  environment:
+    KRB_MASTER_PASSWORD: ${LEARN_KRB_MASTER_PASSWORD:-learn-master-pw0}
+    KRB_ADMIN_PASSWORD: ${LEARN_KRB_ADMIN_PASSWORD:-learn-admin-pw0}
+    KRB_USER_PASSWORD: ${LEARN_KRB_USER_PASSWORD:-learn-user-pw0}
+  healthcheck:
+    test: ["CMD-SHELL", "nc -z 127.0.0.1 88 && nc -z 127.0.0.1 749"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  kdc:
+    <<: *kdc
+    container_name: learn-kdc
+    hostname: kdc
+    ports:
+      - "127.0.0.1:18800:88/udp"
+      - "127.0.0.1:18800:88/tcp"
+      - "127.0.0.1:18464:464/udp"
+      - "127.0.0.1:18464:464/tcp"
+      - "127.0.0.1:18749:749/tcp"
+    volumes:
+      - ./kdc/krb5.conf:/etc/krb5.conf:ro
+      - ./kdc/kdc.conf:/etc/krb5kdc/kdc.conf:ro
+      - ./kdc/kadm5.acl:/etc/krb5kdc/kadm5.acl:ro
+      - kdc-data:/var/lib/krb5kdc
+
+  kdc2:
+    <<: *kdc
+    container_name: learn-kdc2
+    hostname: kdc2
+    profiles: [other]
+    environment:
+      KRB_REALM: OTHER.LOCAL
+      KRB_MASTER_PASSWORD: ${LEARN_KRB_MASTER_PASSWORD:-learn-master-pw0}
+      KRB_ADMIN_PASSWORD: ${LEARN_KRB_ADMIN_PASSWORD:-learn-admin-pw0}
+      KRB_USER_PASSWORD: ${LEARN_KRB_USER_PASSWORD:-learn-user-pw0}
+    ports:
+      - "127.0.0.1:18801:88/udp"
+      - "127.0.0.1:18801:88/tcp"
+      - "127.0.0.1:18465:464/udp"
+      - "127.0.0.1:18465:464/tcp"
+      - "127.0.0.1:18750:749/tcp"
+    volumes:
+      - ./kdc/krb5.conf:/etc/krb5.conf:ro
+      - ./kdc/kdc.conf:/etc/krb5kdc/kdc.conf:ro
+      - ./kdc/kadm5.acl:/etc/krb5kdc/kadm5.acl:ro
+      - kdc2-data:/var/lib/krb5kdc
+
+  kdc-replica:
+    <<: *kdc
+    container_name: learn-kdc-replica
+    hostname: kdc-replica
+    profiles: [replica]
+    environment:
+      KDC_ROLE: replica
+      KRB_MASTER_PASSWORD: ${LEARN_KRB_MASTER_PASSWORD:-learn-master-pw0}
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 754"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    ports:
+      - "127.0.0.1:18802:88/udp"
+      - "127.0.0.1:18802:88/tcp"
+    volumes:
+      - ./kdc/krb5.conf:/etc/krb5.conf:ro
+      - ./kdc/kdc.conf:/etc/krb5kdc/kdc.conf:ro
+      - ./kdc/kadm5.acl:/etc/krb5kdc/kadm5.acl:ro
+      - replica-data:/var/lib/krb5kdc
+
+volumes:
+  kdc-data:
+  kdc2-data:
+  replica-data:

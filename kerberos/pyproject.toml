@@ -1,0 +1,23 @@
+[project]
+name = "learn-kerberos"
+version = "0.0.0"
+description = "Kerberos (MIT krb5) 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. KDC 는 docker 이미지(kdc/Dockerfile, debian trixie 의 krb5 1.21) 로 고정한다.
+dependencies = [
+    "gssapi==1.12.0",          # python-gssapi: GSSAPI 컨텍스트/자격 증명 (호스트 libgssapi_krb5 사용)
+    "krb5==0.10.0",            # pykrb5: kinit/keytab/ccache 를 파이썬에서 (libkrb5 바인딩)
+    "requests-gssapi==1.4.0", # HTTP SPNEGO(Negotiate) 클라이언트
+    "pyspnego==0.13.0",        # SPNEGO/Kerberos 토큰 해부
+    "requests==2.34.2",
+    "psycopg[binary]==3.3.11", # 10장 PostgreSQL GSSAPI 인증
+    "kafka-python==3.0.13",    # 11장 Kafka SASL/GSSAPI (순수 파이썬, gssapi 패키지 사용)
+    "pytest==9.0.2",
+]
+
+[dependency-groups]
+spark = ["pyspark==4.1.1"]   # 14장 Spark + Kerberos HDFS (Java 17 필요)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
