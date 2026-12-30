@@ -54,7 +54,7 @@ def test_latency_histograms_and_log_levels(client, setname):
     time.sleep(0.5)
     names = [h.split(":")[0] for h in info(client, "latencies:").split(";")]
     assert "{test}-read" in names and "{test}-write" in names and "batch-index" in names and "{test}-si-query" in names
-    w = info(client, "latencies:hist={test}-write")                              # "{ns}-write:msec,ops/sec,>1ms%,>2ms%,>4ms%,..." (최근 ticker 슬라이스)
+    w = wait_for(lambda: (lambda v: v if "," in v else None)(info(client, "latencies:hist={test}-write")), timeout=15, what="write slice")   # "{ns}-write:msec,ops/sec,>1ms%,>2ms%,..." — ticker(10초) 슬라이스라 비어 있으면 다음 틱까지 기다린다
     unit, ops, *pcts = w.split(":", 1)[1].split(",")
     assert unit == "msec" and float(ops) > 0 and len(pcts) == 17 and float(pcts[0]) < 100
     assert "ops/sec" in asadm("show latencies") and ">1ms" in asadm("show latencies")

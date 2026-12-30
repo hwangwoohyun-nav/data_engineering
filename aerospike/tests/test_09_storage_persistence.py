@@ -36,9 +36,10 @@ def test_engines_and_layout(client, setname):
     fs = file_stats(client)
     assert int(st["data_total_bytes"]) == 2 * 1024**3
     assert fs["free_wblocks"] <= 2 * 1024**3 // WBLOCK - 1                                               # 256 블록 중 하나는 쓰는 중
-    # 파일은 sparse: 2GiB 로 보이지만 실제 할당은 쓴 만큼
+    # 파일은 sparse: ls/stat 은 2GiB, 실제 할당(du) 은 한 번이라도 쓴 블록만 (갓 만든 파일은 수십 MB, 오래 쓴 서버는 truncate 된 블록도 남아 커진다)
+    apparent = int(docker("exec", CONTAINER, "stat", "-c", "%s", "/opt/aerospike/data/test.dat"))
     du = int(docker("exec", CONTAINER, "du", "-k", "/opt/aerospike/data/test.dat").split()[0]) * 1024
-    assert du < 200 * 1024**2
+    assert apparent == 2 * 1024**3 and int(st["data_used_bytes"]) <= du <= apparent
     # 인덱스 엔트리는 레코드당 64B, 레코드는 16B 정렬
     assert int(st["index_used_bytes"]) == 64 * int(st["objects"])
     client.put((NS, s, "r1"), {"a": 1})
