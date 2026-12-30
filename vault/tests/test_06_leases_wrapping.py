@@ -92,10 +92,11 @@ def test_revoke_force_drops_lease_even_if_backend_fails(vault, db, mgr):
 def test_lease_count_and_irrevocable_listing(vault, db, reader):
     r = creds(vault, db)
     assert raw("GET", "sys/leases/count").status_code == 404                  # type=irrevocable 이 필수
+    # 실패한 이전 실행이 마운트를 지운 뒤 남긴 lease 가 irrevocable 로 남을 수 있다(예: learn-05db-…/creds/…) → `lease revoke -force -prefix` 로 치운다
     counts = raw("GET", "sys/leases/count?type=irrevocable").json()["data"]
-    assert counts["lease_count"] == 0
     irrevocable = raw("GET", "sys/leases?type=irrevocable").json()["data"]
-    assert irrevocable["lease_count"] == 0 and irrevocable["leases"] == []     # 재시도 한도를 넘긴 lease 만 여기 온다
+    assert counts["lease_count"] == irrevocable["lease_count"] == len(irrevocable["leases"])
+    assert not [l for l in irrevocable["leases"] if l["lease_id"].startswith(f"{db}/")]   # 재시도 한도를 넘긴 lease 만 여기 온다; 이 모듈의 것은 없다
     vault.sys.revoke_lease(lease_id=r["lease_id"])
 
 

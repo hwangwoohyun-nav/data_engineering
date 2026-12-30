@@ -237,6 +237,8 @@ def au(vault, seal_token):
     wait_for(lambda: requests.get(f"{AU_ADDR}/v1/sys/health", timeout=2).status_code == 501 if _reachable(AU_ADDR) else False, timeout=60, what="autounseal 노드 기동(uninitialized)")
     init = json.loads(xcli(AU_ADDR, "operator", "init", "-recovery-shares=3", "-recovery-threshold=2", "-format=json"))
     AU_INIT.write_text(json.dumps(init, indent=2))
+    # init 직후엔 auto-unseal → post-unseal 셋업이 끝날 때까지 "local node not active but active cluster node not found"(500) 가 날 수 있다
+    wait_for(lambda: requests.get(f"{AU_ADDR}/v1/sys/health", timeout=2).status_code == 200, timeout=60, what="autounseal 노드 active")
     client(token=init["root_token"], addr=AU_ADDR).sys.enable_secrets_engine("kv", path="secret", options={"version": "2"})
     yield {"token": init["root_token"], "recovery": init["recovery_keys_b64"], "env": env}
     subprocess.run(["docker", "compose", "--profile", "autounseal", "rm", "-sf", "vault-autounseal"], cwd=ROOT, capture_output=True)
