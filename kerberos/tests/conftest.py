@@ -137,8 +137,11 @@ def principal(kdc):
     """모듈 안에서 프린시펄을 만들고 끝나면 전부 지운다. principal("u", password=...) 또는 principal("svc/localhost", randkey=True)."""
     made = []
 
-    def make(prefix, password=None, randkey=False, realm=REALM, container=CONTAINER, opts=""):
-        if "/" in prefix:
+    def make(prefix, password=None, randkey=False, realm=REALM, container=CONTAINER, opts="", exact=False):
+        """exact=True 면 이름을 그대로 쓴다 (HTTP/localhost 처럼 프로토콜이 이름을 정하는 경우)."""
+        if exact:
+            name = prefix if "@" in prefix else f"{prefix}@{realm}"
+        elif "/" in prefix:
             svc, host = prefix.split("/", 1)
             name = f"{unique(svc)}/{host}@{realm}"
         else:
@@ -262,3 +265,14 @@ def klist_entries(ccache_name, *flags):
             extra = lines[i + 1].strip() if i + 1 < len(lines) and lines[i + 1].startswith("\t") else ""
             entries.append((to_epoch(m.group(1)), to_epoch(m.group(2)), m.group(3), extra))
     return entries
+
+
+@pytest.fixture(scope="module")
+def tgt(kdc, tmp_path_factory):
+    """모듈 공용 alice 의 TGT(FILE 캐시, 1시간, forwardable) 를 기본 캐시(KRB5CCNAME) 로 둔다. 끝나면 되돌린다."""
+    cc = f"FILE:{tmp_path_factory.mktemp('tgt') / 'cc'}"
+    cli("kinit", "-f", "-l", "1h", "alice", env={"KRB5CCNAME": cc}, input=USER_PASSWORD + "\n")
+    old = os.environ.get("KRB5CCNAME")
+    os.environ["KRB5CCNAME"] = cc
+    yield cc
+    os.environ.pop("KRB5CCNAME", None) if old is None else os.environ.__setitem__("KRB5CCNAME", old)
