@@ -17,6 +17,7 @@ dependencies = [
     "pytest==9.0.2",
     "apache-airflow-providers-trino==7.0.1",
     "acryl-datahub-airflow-plugin[datahub-rest]==1.9.0.8",
+    "apache-airflow-providers-hashicorp==4.8.6",
 ]
 
 [tool.pytest.ini_options]
