@@ -9,6 +9,7 @@
 - ldap3 는 raise_exceptions=False 가 기본이라 실패가 반환값 False + `conn.result` 로 온다. 결과 코드를 보는 테스트는 그 dict 를 쓴다.
 """
 import os
+import re
 import subprocess
 import time
 import uuid
@@ -17,7 +18,6 @@ from pathlib import Path
 import pytest
 from ldap3 import ALL, SUBTREE, Connection, Server
 from ldap3 import BASE as BASE_SCOPE
-from ldap3.utils.dn import parse_dn
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -107,7 +107,8 @@ def delete_subtree(conn, base):
     """base 아래 엔트리를 깊은 것부터 지우고 base 도 지운다 (있을 때만)."""
     if not conn.search(base, "(objectClass=*)", search_scope=SUBTREE, attributes=[]):
         return
-    dns = sorted((e.entry_dn for e in conn.entries), key=lambda d: -len(parse_dn(d)))
+    # parse_dn 은 서버가 돌려준 DN 의 가운데 '#' 을 거부하므로 이스케이프되지 않은 쉼표 수로 깊이를 잰다
+    dns = sorted((e.entry_dn for e in conn.entries), key=lambda d: -len(re.split(r"(?<!\\),", d)))
     for dn in dns:
         conn.delete(dn)
 
