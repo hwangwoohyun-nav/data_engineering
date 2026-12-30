@@ -6,8 +6,7 @@
 - `admin` 은 master realm 의 KeycloakAdmin(세션). 모듈마다 `realm` 픽스처가 `learn-NN-<uuid8>` realm 을 만들고 끝나면 지운다.
   `kc` 는 그 realm 을 보는 KeycloakAdmin. 한 모듈 안의 테스트는 realm 상태를 공유한다.
 - OIDC 는 `openid(realm, client_id, secret)`(KeycloakOpenID) 와 raw 엔드포인트(`well_known`/`token_url`) 를 쓴다.
-  브라우저 없이 authorization code 플로우를 돌릴 땐 `browser_login()` 이 requests 로 로그인 폼을 제출하고 code 를 돌려준다
-  (세션은 `browser_session()`: Keycloak 이 HTTP 에도 Secure 쿠키를 내리므로 Secure 검사를 끈 cookiejar).
+  브라우저 없이 authorization code 플로우를 돌릴 땐 `browser_login()` 이 requests 로 로그인 폼을 제출하고 code 를 돌려준다.
 - 비동기(이벤트 저장, 세션 만료, 클러스터 전파) 는 `wait_for` 로 기다린다.
 """
 import html
@@ -145,21 +144,6 @@ class LoginError(AssertionError):
     pass
 
 
-class BrowserSession(requests.Session):
-    """Keycloak 26 은 HTTP 여도 쿠키를 `Secure; SameSite=None` 으로 내린다(브라우저는 localhost 를 secure context 로 본다).
-    requests 는 요청마다 기본 정책의 새 cookiejar 로 병합하므로 Secure 쿠키를 http:// 로 보내지 않는다 → 받은 쿠키의 secure 플래그를 지운다."""
-
-    def request(self, *args, **kwargs):
-        r = super().request(*args, **kwargs)
-        for c in self.cookies:
-            c.secure = False
-        return r
-
-
-def browser_session():
-    return BrowserSession()
-
-
 def browser_login(realm, client_id, redirect_uri, username, password, scope="openid", session=None, **params):
     """브라우저 없이 authorization code 플로우를 흉내 낸다.
 
@@ -168,7 +152,7 @@ def browser_login(realm, client_id, redirect_uri, username, password, scope="ope
     같은 requests.Session 을 다시 주면 SSO 쿠키로 폼 없이 바로 code 를 받는다.
     반환: (code, parsed query dict, session)
     """
-    s = session or browser_session()
+    s = session or requests.Session()
     q = {"client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code", "scope": scope,
          "state": uuid.uuid4().hex} | params
     r = s.get(f"{BASE}/realms/{realm}/protocol/openid-connect/auth?{urlencode(q)}", allow_redirects=False, timeout=10)
@@ -189,19 +173,12 @@ def form_action(page_html):
     m = re.search(r'<form[^>]*id="kc-form-login"[^>]*action="([^"]+)"', page_html) or re.search(r'<form[^>]*action="([^"]+)"', page_html)
     if not m:
         raise LoginError("폼을 찾을 수 없음: " + re.sub(r"\s+", " ", page_html)[:400])
-    action = html.unescape(m.group(1))
-    return action if action.startswith("http") else BASE + action  # consent 폼은 상대 경로
-
-
-def hidden_fields(page_html):
-    """첫 폼의 hidden input (consent 의 session_code 등)."""
-    m = re.search(r"<form.*?</form>", page_html, re.S)
-    return dict(re.findall(r'<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"', m.group(0))) if m else {}
+    return html.unescape(m.group(1))
 
 
 def submit_form(s, page_html, fields, redirect_uri):
-    """로그인/OTP/consent 같은 Keycloak 폼을 hidden input 과 함께 제출하고 code 를 돌려준다. 302 가 아니면 (None, page_html, s) 로 다음 단계 폼을 돌려준다."""
-    r = s.post(form_action(page_html), data=hidden_fields(page_html) | fields, allow_redirects=False, timeout=10)
+    """로그인/OTP 같은 Keycloak 폼을 제출하고 code 를 돌려준다. 302 가 아니면 (None, page_html, s) 로 다음 단계 폼을 돌려준다."""
+    r = s.post(form_action(page_html), data=fields, allow_redirects=False, timeout=10)
     if r.status_code == 302:
         loc = r.headers["Location"]
         if loc.startswith(redirect_uri):
