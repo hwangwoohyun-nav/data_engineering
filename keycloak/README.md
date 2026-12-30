@@ -4,7 +4,7 @@
 
 - 버전: 서버 `quay.io/keycloak/keycloak:26.8.4` (dev 모드 `start-dev` + PostgreSQL 19, `docker-compose.yml` 로 고정), 클라이언트 `python-keycloak 7.1.1`(Admin REST + OpenID) · `PyJWT 2.15.1`(토큰 검증) · `requests`(로그인 폼/엔드포인트 직접 호출) · `Authlib 1.10`/`FastAPI`(12장) · `ldap3`(09장) · `confluent-kafka`(13장), Python 3.12. `pyproject.toml`/uv.lock 으로 고정
 - 띄우기: `cp .env.example .env` 뒤 `docker compose up -d --wait` (HTTP `127.0.0.1:18190`, 관리 콘솔 `http://127.0.0.1:18190/admin/` admin/`LEARN_KC_ADMIN_PASSWORD`, 관리 포트 `:18199` /health·/metrics, PostgreSQL `:15480`). 내리기: `docker compose down -v`
-- 프로필(그 장에서만, 없으면 skip): `--profile ldap`(09장 OpenLDAP `:13990`, ldap 주제의 `learn-openldap:2.6.10` 이미지), `--profile grafana`/`--profile kafka`(13장 Grafana `:13001`, Kafka OAUTHBEARER `:19490`), `--profile cluster`(14장 프로덕션 모드 2 노드 + nginx `:18195`)
+- 프로필(그 장에서만, 없으면 skip): `--profile ldap`(09장 OpenLDAP `:13990`, ldap 주제의 `learn-openldap:2.6.10` 이미지), `--profile grafana`/`--profile kafka`(13장 Grafana `:13001`, Kafka OAUTHBEARER `:19495`), `--profile cluster`(14장 프로덕션 모드 2 노드 + nginx `:18195`)
 - 테스트: `uv sync && uv run pytest` (서버가 없으면 skip). 모듈마다 realm `learn-NN-<uuid>` 를 만들고 끝나면 지운다. master realm 은 조회만 한다. 다른 서버는 `LEARN_KC_URL` (실제 운영 서버에 절대 돌리지 않는다)
 - 공식 문서: https://www.keycloak.org/documentation , 서버 관리: https://www.keycloak.org/docs/latest/server_admin/ , 설정 가이드: https://www.keycloak.org/guides#server , Admin REST API: https://www.keycloak.org/docs-api/latest/rest-api/ , python-keycloak: https://python-keycloak.readthedocs.io/
 
@@ -27,7 +27,7 @@
 | 10 | [Authorization Services](notes/10-authorization-services.md) | resource server, resource/scope/policy(role/user/group/time/aggregate/client)/permission, decision strategy, RPT(uma-ticket grant), response_mode decision/permissions, 권한 평가 API, UMA permission ticket, PEP 패턴 | 역할 정책 하나로 리소스별 권한을 어떻게 나누나? | ✅ |
 | 11 | [Admin REST API, 이벤트, 관리 권한](notes/11-admin-api-events.md) | python-keycloak/kcadm/raw REST, 로그인·관리자 이벤트(저장/만료/리스너), realm partial export/import, 관리자 세분화 권한(admin-permissions v2), realm-management 역할(manage-users 등), service account 로 Admin API, SCIM API 소개 | manage-users 역할만 있으면 비밀번호도 바꿀 수 있나? | ✅ |
 | 12 | [애플리케이션 연계: FastAPI](notes/12-fastapi-app.md) | Authlib 로 code flow(RP), 세션 쿠키 vs bearer, 리소스 서버 검증(JWKS 캐시·kid 로테이션·aud/azp), 역할 가드, back-channel logout 수신, 토큰 갱신, 서비스 간 호출(client credentials), API gateway 패턴 | 리소스 서버는 매 요청마다 Keycloak 에 물어봐야 하나? | ✅ |
-| 13 | [데이터 플랫폼 연계: Grafana, Kafka](notes/13-data-platform.md) | Grafana generic OAuth(역할 매핑 JMESPath, 그룹→org role), Kafka OAUTHBEARER(브로커가 JWKS 로 검증, confluent-kafka OIDC client credentials), MinIO/Trino/Airflow/Superset/Argo CD 설정 모델 정리 | 브로커는 Keycloak 이 죽어도 토큰을 검증할 수 있나? | ⬜ |
+| 13 | [데이터 플랫폼 연계: Grafana, Kafka](notes/13-data-platform.md) | Grafana generic OAuth(역할 매핑 JMESPath, 그룹→org role), Kafka OAUTHBEARER(브로커가 JWKS 로 검증, confluent-kafka OIDC client credentials), MinIO/Trino/Airflow/Superset/Argo CD 설정 모델 정리 | 브로커는 Keycloak 이 죽어도 토큰을 검증할 수 있나? | ✅ |
 | 14 | [운영: 프로덕션 모드, 프록시, 클러스터](notes/14-production-cluster.md) | `start` + hostname v2 + http-enabled/proxy-headers, nginx 뒤 X-Forwarded, 2 노드 Infinispan 클러스터(jdbc-ping), 세션 공유(한 노드 로그인→다른 노드 introspect), 노드 kill, 지속 세션, 캐시, 메트릭/이벤트 메트릭, 로깅, DB 마이그레이션/백업, 롤링 업데이트 | 노드가 죽으면 그 노드가 만든 세션은? | ⬜ |
 | 15 | [고급 프로토콜, Organizations, 비교](notes/15-advanced-comparison.md) | 표준 token exchange v2(audience 축소), 클라이언트 정책/프로필(PKCE 강제·FAPI), PAR, DPoP, CIBA 언급, Organizations(멀티 테넌트·도메인·초대), Workflows, Auth0/Dex/Authentik/Ory/Cognito 비교와 선택 기준 | token exchange 로 받은 토큰의 aud/azp 는? | ⬜ |
 
@@ -48,3 +48,4 @@
 | 10 | [Authorization Services](notes/10-authorization-services.md) | [test_10_authorization_services.py](tests/test_10_authorization_services.py) |
 | 11 | [Admin REST API, 이벤트, 관리 권한](notes/11-admin-api-events.md) | [test_11_admin_api_events.py](tests/test_11_admin_api_events.py) |
 | 12 | [애플리케이션 연계: FastAPI](notes/12-fastapi-app.md) | [test_12_fastapi_app.py](tests/test_12_fastapi_app.py) |
+| 13 | [데이터 플랫폼 연계: Grafana, Kafka](notes/13-data-platform.md) | [test_13_data_platform.py](tests/test_13_data_platform.py) |
