@@ -43,13 +43,13 @@ def side():
 
 
 def test_info_sections_and_config(r):
+    r.set(f"{PREFIX}k", 1, ex=100)                                             # 빈 DB 면 keyspace 섹션에 db0 줄이 없다
     default, all_, everything = r.info(), r.info("all"), r.info("everything")
     assert len(default) < len(all_) < len(everything)                          # 기본은 commandstats/latencystats 제외, everything 은 모듈 섹션까지
     for sec, key in [("server", "redis_version"), ("clients", "connected_clients"), ("memory", "used_memory"), ("persistence", "rdb_last_save_time"),
                      ("stats", "total_commands_processed"), ("replication", "role"), ("cpu", "used_cpu_sys"), ("errorstats", None), ("keyspace", "db0")]:
         sec_info = r.info(sec)
         assert key is None or key in sec_info, sec
-    r.set(f"{PREFIX}k", 1, ex=100)
     ks = r.info("keyspace")["db0"]
     assert {"keys", "expires", "avg_ttl", "subexpiry"} <= set(ks) and ks["expires"] >= 1   # redis-py 가 db0=keys=…,expires=… 를 dict 로 푼다
     assert "db0_distrib_strings_sizes" in r.info("keysizes")                   # 8.0+: 타입별 크기 분포 히스토그램 (2 의 거듭제곱 구간)
@@ -130,8 +130,7 @@ def test_common_failures_oom_and_connection_storm(r):
         c.ping()
     st = r.info("clients")
     assert st["connected_clients"] >= base + 100 and r.info("stats")["total_connections_received"] >= received0 + 100
-    per_conn = (r.memory_stats()["clients.normal"] - mem0) / 100
-    assert 300 < per_conn < 5000                                               # 놀고 있는 연결은 ~1 KB (질의/출력 버퍼는 쓸 때 커진다, 13장 MONITOR 의 omem)
+    wait_for(lambda: r.memory_stats()["clients.normal"] - mem0 > 100 * 500, timeout=5, what="clients.normal grows")   # clientsCron 이 조금씩 재계산해 값이 흔들린다 (놀고 있는 연결 하나는 ~1 KB 안팎, 버퍼는 쓸 때 커진다)
     killed = sum(r.client_kill_filter(_id=int(x["id"])) for x in r.client_list() if x["name"] == "learn-15-storm")
     assert killed == 100
     wait_for(lambda: r.info("clients")["connected_clients"] <= base + 2)

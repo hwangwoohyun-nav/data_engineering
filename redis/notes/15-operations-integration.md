@@ -16,7 +16,7 @@
 ### 흔한 장애
 - **fork 지연**: BGSAVE/AOF rewrite 마다 fork 하고 `INFO stats` 의 `latest_fork_usec` 에 남는다. 데이터가 크고(페이지 테이블 복사) THP 가 켜져 있으면 수십~수백 ms 동안 모든 명령이 멈춘다(07장 LRU 함정, 09장). 대응: THP off, 메모리 여유(COW), 복제본에서 백업.
 - **OOM**: `maxmemory` 를 넘기면 `noeviction` 에서는 쓰기만 `OOM command not allowed when used memory > 'maxmemory'`(redis-py `OutOfMemoryError`, `errorstat_OOM`) 이고 읽기/삭제는 된다. eviction 정책을 두면 조용히 키가 사라진다(07장). 둘 중 뭐가 "장애" 인지는 용도(캐시 vs 저장소) 가 정한다. 컨테이너 OOM-kill 은 다른 문제: `maxmemory` 는 데이터만 세고 fork COW·클라이언트 버퍼·단편화는 바깥이라 cgroup 한도보다 넉넉히 작게 둔다.
-- **연결 폭주**: 연결 100 개를 더 열면 `connected_clients`/`total_connections_received` 가 그만큼 오르고 `MEMORY STATS` 의 `clients.normal` 은 연결당 ~800 바이트만 는다(질의/출력 버퍼는 쓸 때 커진다, 13·14장). 한도는 `maxclients`(13장) 이고 정리는 `CLIENT KILL`(ID/ADDR/USER/TYPE/`SKIPME`/`MAXAGE`). 원인은 거의 애플리케이션의 풀 설정(풀 없이 요청마다 연결, 누수) 이라 `CLIENT LIST` 의 `name`/`addr`/`age`/`cmd` 로 범인을 찾는다.
+- **연결 폭주**: 연결 100 개를 더 열면 `connected_clients`/`total_connections_received` 가 그만큼 오르고 `MEMORY STATS` 의 `clients.normal`(= `INFO memory` 의 `mem_clients_normal`) 이 는다. 이 값은 clientsCron 이 연결을 조금씩 돌며 재계산하므로 몇 초 동안 수십 KB~MB 사이를 오르내린다 — 놀고 있는 연결 하나는 ~1 KB 안팎이고 질의/출력 버퍼는 쓸 때 커진다(13·14장). 한도는 `maxclients`(13장) 이고 정리는 `CLIENT KILL`(ID/ADDR/USER/TYPE/`SKIPME`/`MAXAGE`). 원인은 거의 애플리케이션의 풀 설정(풀 없이 요청마다 연결, 누수) 이라 `CLIENT LIST` 의 `name`/`addr`/`age`/`cmd` 로 범인을 찾는다.
 
 ### JSON 과 검색 (Redis 8 내장 모듈)
 - `JSON.SET key $ '{…}'`(키 타입 `ReJSON-RL`), JSONPath 로 부분 읽기/갱신: `JSON.GET key $.addr.city`, `JSON.NUMINCRBY key $.age 1`, `JSON.ARRAPPEND`, `JSON.TYPE`. **JSONPath(`$…`) 결과는 항상 리스트** 다(여러 경로를 주면 경로별 dict). 해시로 평탄화하기 싫은 중첩 문서에 쓴다.
@@ -44,11 +44,11 @@
 - `DUMP` 는 바이너리라 `decode_responses=True` 클라이언트로 부르면 `UnicodeDecodeError`. `rb`(bytes) 로.
 - redis-py `migrate(host, port, keys, destination_db, timeout, copy=, replace=)` 의 세 번째 인자가 키(리스트 가능) 다.
 - `FT.CREATE` 직후 검색하면 기존 문서가 아직 안 보일 수 있다(`FT.INFO` 의 `indexing` 0 까지 대기).
-- 연결 하나의 메모리를 "수 KB" 로 잡으면 과대평가다(놀고 있는 연결 ~800 바이트). 반대로 버퍼가 커진 연결은 수십 MB 도 된다 — `CLIENT LIST` 의 `tot-mem`.
+- `clients.normal`/`mem_clients_normal` 은 cron 이 증분 재계산하는 값이라 순간값으로 연결당 메모리를 계산하면 틀린다(첫 측정 0 → 1.7 MB → 0.7 MB 로 흔들렸다). 연결 하나의 실제 사용량은 `CLIENT LIST` 의 `tot-mem` 으로 본다. 버퍼가 커진 연결은 수십 MB 도 된다.
 
 ## 오해 → 실제
 - 오해: `Lock.extend(5)` 는 TTL 을 5 초로 다시 맞춘다. → 실제: 기본 `replace_ttl=False` 라 남은 시간에 5 초를 **더한다**(5 초 남은 락이 10 초). 다시 맞추려면 `replace_ttl=True`.
-- 오해: 연결 100 개면 클라이언트 버퍼로 수백 KB 는 는다. → 실제: `clients.normal` 은 ~80 KB(연결당 ~800 바이트) 만 늘었다. 버퍼는 쓸 때 할당된다.
+- 오해: 연결 100 개면 `clients.normal` 이 바로 수백 KB 늘어 연결당 비용을 읽을 수 있다. → 실제: 직후엔 0~80 KB, 1 초 뒤 1.7 MB, 다시 0.7 MB 로 흔들린다(cron 증분 재계산). 연결당 비용은 `CLIENT LIST` 의 `tot-mem` 으로 봐야 한다.
 - 오해: `XTRIM MINID` 로 방금 추가한 ID 보다 오래된 2 개가 지워진다. → 실제: redis-py 기본 `~`(approximate) 라 0 개. `approximate=False` 로 2 개.
 - 오해(예측 맞음): 다중 `CONFIG SET` 은 전부 아니면 전무, `MIGRATE` 는 TTL 을 들고 이동하며 원본을 지운다, 정확한 `MAXLEN 3` 은 최신 3 개를 남긴다, 락 없는 cache-aside 는 동시 미스마다 원천을 때린다.
 

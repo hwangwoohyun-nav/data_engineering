@@ -74,7 +74,7 @@ def test_lazy_vs_active_expiry(r, key):
         size0, expired0 = r.dbsize(), r.info("stats")["expired_keys"]
         assert r.info("keyspace")["db0"]["keys"] == size0 >= 1               # TTL 이 지나도 키는 아직 메모리에 있다 (DBSIZE/INFO 는 센다)
         assert r.keys(k) == [] and r.dbsize() == size0                         # KEYS 는 만료 키를 숨기기만 하고
-        assert r.scan(0, match=k)[1] == [] and r.dbsize() == size0 - 1 and r.info("stats")["expired_keys"] == expired0 + 1   # SCAN/EXISTS/GET… 키를 만지는 명령이 lazy 삭제
+        assert list(r.scan_iter(match=k)) == [] and r.dbsize() == size0 - 1 and r.info("stats")["expired_keys"] == expired0 + 1   # SCAN(전체 순회)/EXISTS/GET… 키를 만지는 명령이 lazy 삭제
         assert r.exists(k) == 0 and r.type(k) == "none"
         r.set(k, "v", px=50)
         time.sleep(0.15)

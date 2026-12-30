@@ -332,4 +332,8 @@ def test_monitor_cost_io_threads_benchmark(r):
         r.config_set("io-threads", 4)                                          # 재시작 필요. 명령 실행은 여전히 메인 스레드, I/O 만 나눈다
     out = docker("exec", CONTAINER, "redis-benchmark", "-q", "-n", "20000", "-t", "set,get", "-P", "16", "-c", "8", "-r", "1000", "--threads", "2")
     rps = {m.group(1): float(m.group(2)) for m in re.finditer(r"^(SET|GET): ([\d.]+) requests per second", out, re.M)}
+    pipe = r.pipeline(transaction=False)                                       # 벤치마크가 남긴 key:000000000NNN 정리 (-r 1000)
+    for k in r.scan_iter("key:0000*", count=5000):
+        pipe.unlink(k)
+    pipe.execute()
     assert set(rps) == {"SET", "GET"} and all(v > 10_000 for v in rps.values())   # -P 파이프라인 깊이, -c 동시 연결, -r 키 범위(랜덤), --threads 벤치 클라이언트 스레드
