@@ -25,11 +25,28 @@ services:
       start_period: 5s
 
   tools:
-    # aql / asadm / asinfo / asbackup / asrestore / asbench. `docker compose run --rm tools aql -h aerospike`
+    # aql / asadm / asinfo / asbench / asconfig. `docker compose run --rm tools aql -h aerospike`
+    # (tools 14 부터 asbackup/asrestore 는 빠졌다 → 아래 asbackup 서비스)
     image: aerospike/aerospike-tools:14.0.0
+    profiles: ["tools"]
+
+  asbackup:
+    # asbackup / asrestore (deprecated, 4.6.0). `docker compose run --rm asbackup asbackup -h aerospike -n test -d /backup/x`
+    image: aerospike/aerospike-asbackup:latest
     profiles: ["tools"]
     volumes:
       - ./.aerospike/backup:/backup
+
+  exporter:
+    # Prometheus exporter (13장). http://127.0.0.1:19145/metrics
+    image: aerospike/aerospike-prometheus-exporter:latest
+    container_name: learn-aerospike-exporter
+    profiles: ["tools"]
+    environment:
+      AS_HOST: aerospike
+      AS_PORT: "3000"
+    ports:
+      - "127.0.0.1:19145:9145"
 
   aerospike-1:
     image: aerospike/aerospike-server:8.2.0.2

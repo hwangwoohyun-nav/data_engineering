@@ -195,13 +195,15 @@ def asadm(cmd, container=CONTAINER) -> str:
     return docker("exec", container, "asadm", "-e", cmd)
 
 
-def tools(*args, check=True) -> str:
-    """tools 이미지(aql/asbackup/asrestore/asbench) 를 compose 네트워크에서 일회성으로 돌린다. 서버 호스트 이름은 'aerospike'."""
-    p = subprocess.run(["docker", "compose", "run", "--rm", "-T", "tools", *args], cwd=ROOT,
+def tools(*args, check=True, service="tools", volumes=()) -> str:
+    """tools 이미지(aql/asadm/asinfo/asbench/asconfig) 또는 asbackup 이미지(service="asbackup") 를 compose 네트워크에서 일회성으로 돌린다.
+    서버 호스트 이름은 'aerospike'. stdout+stderr 를 합쳐 돌려준다 (asbackup/asbench 는 stderr 에 로그를 쓴다)."""
+    vols = [a for v in volumes for a in ("-v", v)]
+    p = subprocess.run(["docker", "compose", "run", "--rm", "-T", *vols, service, *args], cwd=ROOT,
                        capture_output=True, text=True, timeout=600)
     if check and p.returncode != 0:
-        raise RuntimeError(f"$ tools {' '.join(args)}\n{p.stdout}\n{p.stderr.strip()}")
-    return p.stdout
+        raise RuntimeError(f"$ {service} {' '.join(args)}\n{p.stdout}\n{p.stderr.strip()}")
+    return p.stdout + p.stderr
 
 
 def aql(sql: str, host="aerospike") -> str:
