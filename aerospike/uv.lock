@@ -1,0 +1,107 @@
+version = 1
+revision = 5
+requires-python = ">=3.12"
+
+[[package]]
+name = "aerospike"
+version = "20.0.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/e9/261be5c8e771bcdb71fe8446dee9b61cf11f806c4e6ac97308673ecd4046/aerospike-20.0.0.tar.gz", hash = "sha256:a35d4505d5b4ea5c2050dc86ce5f2d254256c17a8ddaffb73e001644355139ea", size = 3116859, upload-time = "2026-12-23T17:36:13.878Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3d/0a/d86f589cf2621b35775dd0e1de2f9a4004a4d3dfb626cfcfd5ca75731f7d/aerospike-20.0.0-cp312-cp312-macosx_15_0_arm64.whl", hash = "sha256:089444efa16d391a8f9f61aeac53d36fdc3c8b09a2bef6c688583334ce3269f8", size = 3528958, upload-time = "2026-12-23T17:35:43.056Z" },
+    { url = "https://files.pythonhosted.org/packages/78/21/093c0a1dba169e9a396b4a169a5960c133147f0a318b7771877bcfa0e588/aerospike-20.0.0-cp312-cp312-macosx_15_0_x86_64.whl", hash = "sha256:dc82130ffee0939008a765ad25c0abe7792db499742e606f4f456dcc2f70d8de", size = 3397021, upload-time = "2026-12-23T17:35:44.603Z" },
+    { url = "https://files.pythonhosted.org/packages/10/ec/abde744e51ced0a9ec7ecf53f47406aaf37c87bd1b1914eb39caeec93333/aerospike-20.0.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:5c0f39ebd16a46da3c377bcd50a95b9e58d7387d96664d14b5c5a40998688c88", size = 7133344, upload-time = "2026-12-23T17:35:46.188Z" },
+    { url = "https://files.pythonhosted.org/packages/ca/e8/7f47fa89c360cedbbbfadb7c665277f004a92b1be2e6d07421a0bc11fd39/aerospike-20.0.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:32e44c823609e2aed199e463aafb0859471cdfa4744dd437fbe0326e81a7e6d5", size = 7261797, upload-time = "2026-12-23T17:35:47.82Z" },
+    { url = "https://files.pythonhosted.org/packages/71/52/92271251a2bd267984ddcc2213b0f53ec742c6151f9b959f5171880eb704/aerospike-20.0.0-cp312-cp312-win_amd64.whl", hash = "sha256:295160729c03acd1e033329a85d234535e9828fbc55257bcd71c8ed62c0e16f8", size = 3605934, upload-time = "2026-12-23T17:35:49.432Z" },
+    { url = "https://files.pythonhosted.org/packages/13/5f/241e7b62ff01f10f374debff9e5beab01e5da0d150f008ea184000729b21/aerospike-20.0.0-cp313-cp313-macosx_15_0_arm64.whl", hash = "sha256:99f1057f540bbdccbc8c0f3ca965264ad84b4d75ec7a4121696b8f78446cdd36", size = 3528543, upload-time = "2026-12-23T17:35:50.759Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/d6/8cf0f63a0fee50e445ecf53be01c3cb851c6cc10a18524a8d69b301099d6/aerospike-20.0.0-cp313-cp313-macosx_15_0_x86_64.whl", hash = "sha256:2205482e700d7abddcac72b3d9c94ff8b4097b264d20944854ecfd803109d9d7", size = 3396663, upload-time = "2026-12-23T17:35:52.205Z" },
+    { url = "https://files.pythonhosted.org/packages/ce/7a/8e1d9c0a62f076574360c64a4be64572f49a52814a6b30784bf4aaf4bd9f/aerospike-20.0.0-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:c4dda58a7f331204cf559b6610000e34f42b2cb1950f8e623c27c3e3d8d244ae", size = 7137574, upload-time = "2026-12-23T17:35:53.568Z" },
+    { url = "https://files.pythonhosted.org/packages/93/05/a3ce398f31d59d0859c1b5f338b38256a1b2508a67498bcdd319c65605cf/aerospike-20.0.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:57144c657b032b46744a025eb60be618bd9972cb74aee70dc5f655aaac0dd129", size = 7263137, upload-time = "2026-12-23T17:35:55.222Z" },
+    { url = "https://files.pythonhosted.org/packages/70/8b/044968c28dc96bfbe2073a06d01560dfc0164a8cb75327b22641190c45eb/aerospike-20.0.0-cp313-cp313-win_amd64.whl", hash = "sha256:d2d71753666d7558f651b44f66b9ea7eb9fd3bfab92b7e10e49fef3e31910202", size = 3605775, upload-time = "2026-12-23T17:35:56.964Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/28/61843f137276db8fc8cb64121157ddebeee13262a96dcbbaa1887d74b046/aerospike-20.0.0-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:3647afe56fbc390ba66c6a4f97ff083a3a615ce80f5b382e5fceeab4a4f1fdc5", size = 3528916, upload-time = "2026-12-23T17:35:58.484Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/c7/ae1317b0685518337d4b8b7484881cd7fa39c99beb2738dbd909ee5d3c74/aerospike-20.0.0-cp314-cp314-macosx_15_0_x86_64.whl", hash = "sha256:cd2fbd1f14975dc8c76b60b89e4c2b60d22a9451b77124ed45927bb544ab3715", size = 3396586, upload-time = "2026-12-23T17:36:00.023Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/d9/dfd952b1483631be9200080c59add9ad3decb205009b0cb472e8a31a3f86/aerospike-20.0.0-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:352566e1299ccd4faf70bcb405782a43466a52abb38c70da39a805c50cb11d1a", size = 7127616, upload-time = "2026-12-23T17:36:01.555Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/92/e9793561fc1a6a413b8c8e03e468b09b1e39f13e56857eab5eed04257ca6/aerospike-20.0.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:1d775b12a9f18e7516b320849d885d5870bbfd3563479f5891c45ef28567035f", size = 7255461, upload-time = "2026-12-23T17:36:03.142Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/51/0a9b4e9a3ec918d6cac958165b82730484bc973e47a1c070c9943e7025fe/aerospike-20.0.0-cp314-cp314-win_amd64.whl", hash = "sha256:2e33af05d17d8b5e6d52643427eac14946e6d946d6ccd8f2ab16560db4b45cb4", size = 3730145, upload-time = "2026-12-23T17:36:04.743Z" },
+    { url = "https://files.pythonhosted.org/packages/17/e6/d2023163b7e345dfddcca35a0dc7944269ebdf901f702150f5907ede2074/aerospike-20.0.0-cp315-cp315-macosx_15_0_arm64.whl", hash = "sha256:0762c964b45ec93a0d2389568b8dd1c3426504b2399f696e6829493a49b12aad", size = 3529082, upload-time = "2026-12-23T17:36:06.112Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/39/f72995ba55e4aaa25fcacb6b1f31685e8441b59551460eb5771c6b77978f/aerospike-20.0.0-cp315-cp315-macosx_15_0_x86_64.whl", hash = "sha256:6ef9d76673fdc3b0396f0567893681c36121999f293159081c75ba1d2858170d", size = 3396639, upload-time = "2026-12-23T17:36:07.618Z" },
+    { url = "https://files.pythonhosted.org/packages/80/75/f0e590b351aa0643643b40c11dcaf9531bd737701a77bd94e47399e03d01/aerospike-20.0.0-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:cb567d9248fae41b66a36549e895b4664bd68205461842cab24ef4b050a295db", size = 7140905, upload-time = "2026-12-23T17:36:09.074Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/eb/89559b3cbf68306cc781c1a48fc149df94be0cc85c88995fb3b7e0e879bc/aerospike-20.0.0-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:52a20a1b9ba2f6ee278c0380a3f89d18e931dc14d2c9ba2268bee08a368143be", size = 7267470, upload-time = "2026-12-23T17:36:10.824Z" },
+    { url = "https://files.pythonhosted.org/packages/30/88/8112f304ed4e9dc7823a8707d5ec1087e96e88ee660a7b56c4fd313dd460/aerospike-20.0.0-cp315-cp315-win_amd64.whl", hash = "sha256:bacb38ed81034082ff2129238c915e2da4cdfd33c6bd6e312239dcc60a9cc019", size = 3730194, upload-time = "2026-12-23T17:36:12.456Z" },
+]
+
+[[package]]
+name = "colorama"
+version = "0.4.6"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d8/53/6f443c9a4a8358a93a6792e2acffb9d9d5cb0a5cfd8802644b7b1c9a02e4/colorama-0.4.6.tar.gz", hash = "sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44", size = 27697, upload-time = "2022-10-25T02:36:22.414Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6", size = 25335, upload-time = "2022-10-25T02:36:20.889Z" },
+]
+
+[[package]]
+name = "iniconfig"
+version = "2.3.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/01/e1/2069291243c926a2ff1cd706c7f3eeb9b62144bf60f77c9fb9ff2fb26bd3/iniconfig-2.3.1.tar.gz", hash = "sha256:67f4b9c50da0dedf52af349e7749a80a9057a5031199791b906c3bb3ae878960", size = 21209, upload-time = "2026-10-06T22:48:38.076Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/56/43/4ca9e49d27a1fcf6bece6f6aec0ea46bb9112489b93d4b688fb415457bdb/iniconfig-2.3.1-py3-none-any.whl", hash = "sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7", size = 7552, upload-time = "2026-10-06T22:48:36.959Z" },
+]
+
+[[package]]
+name = "learn-aerospike"
+version = "0.0.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "aerospike" },
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aerospike", specifier = "==20.0.0" },
+    { name = "pytest", specifier = "==9.0.2" },
+]
+
+[[package]]
+name = "packaging"
+version = "26.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/75/ffb1dc0ed12352139fb4ca0e3fde4325a23e3d0f3f40efe89717bc4f557b/packaging-26.4.tar.gz", hash = "sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a", size = 355877, upload-time = "2026-11-23T21:44:11.152Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl", hash = "sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2", size = 140049, upload-time = "2026-11-23T21:44:09.531Z" },
+]
+
+[[package]]
+name = "pluggy"
+version = "1.7.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/bf/db/7fc19e6f2dc92a966727031389fc2e08b558f0f25eb7403c1119ad4713cd/pluggy-1.7.0.tar.gz", hash = "sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8", size = 123304, upload-time = "2026-10-15T09:50:58.343Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl", hash = "sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec", size = 27082, upload-time = "2026-10-15T09:50:56.808Z" },
+]
+
+[[package]]
+name = "pygments"
+version = "2.21.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/79/ed/5d12f19e8ad5e6a2ba0e1e10cdb1de6ee77a266065dc893645412aeb82bc/pygments-2.21.1.tar.gz", hash = "sha256:53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d", size = 5025033, upload-time = "2026-12-22T15:22:01.358Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1e/69/7571ad1e4f4bc84a53d917d18e4cf0b75c2c71b2ee5baeb44637a91c47f6/pygments-2.21.1-py3-none-any.whl", hash = "sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6", size = 1256096, upload-time = "2026-12-22T15:21:59.604Z" },
+]
+
+[[package]]
+name = "pytest"
+version = "9.0.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "iniconfig" },
+    { name = "packaging" },
+    { name = "pluggy" },
+    { name = "pygments" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d1/db/7ef3487e0fb0049ddb5ce41d3a49c235bf9ad299b6a25d5780a89f19230f/pytest-9.0.2.tar.gz", hash = "sha256:75186651a92bd89611d1d9fc20f0b4345fd827c41ccd5c299a868a05d70edf11", size = 1568901, upload-time = "2025-12-06T21:30:51.014Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3b/ab/b3226f0bd7cdcf710fbede2b3548584366da3b19b5021e74f5bde2a8fa3f/pytest-9.0.2-py3-none-any.whl", hash = "sha256:711ffd45bf766d5264d487b917733b453d917afd2b0ad65223959f59089f875b", size = 374801, upload-time = "2025-12-06T21:30:49.154Z" },
+]

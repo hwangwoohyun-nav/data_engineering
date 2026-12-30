@@ -1,0 +1,68 @@
+# 학습용 Aerospike Database Community Edition 8.2 (CE 는 네임스페이스 2개·8 노드 한도, SC/트랜잭션/ACL/TLS/XDR 없음).
+#   docker compose up -d --wait                       # 단일 노드 (00~09, 12~15장)
+#   docker compose --profile cluster up -d --wait     # + 3 노드 클러스터 (10~11장)
+#   docker compose --profile cluster down -v          # 내리기 + 볼륨 삭제 (bind mount .aerospike/ 는 남는다)
+# 호스트 포트는 다른 주제와 겹치지 않게 127.0.0.1:13000 (단일), 13010/13020/13030 (클러스터) 로 둔다.
+# 클러스터 노드는 bridge 네트워크라 컨테이너 IP 를 광고하므로 alternate-access-address 127.0.0.1 + 호스트 포트를 같이 광고하고
+# 클라이언트는 use_services_alternate=True 로 붙는다.
+# 설정은 /opt/aerospike/etc/ 에 읽기 전용으로 마운트한다 (entrypoint 가 /etc/aerospike/aerospike.conf 를 템플릿에서 다시 쓰므로 그 경로엔 ro 마운트 불가).
+services:
+  aerospike:
+    image: aerospike/aerospike-server:8.2.0.2
+    container_name: learn-aerospike
+    command: ["asd", "--foreground", "--config-file", "/opt/aerospike/etc/aerospike.conf"]
+    ports:
+      - "127.0.0.1:13000:3000"   # service (클라이언트)
+      - "127.0.0.1:13003:3003"   # admin port (8.1+; asinfo 전용)
+    volumes:
+      - ./config/single/aerospike.conf:/opt/aerospike/etc/aerospike.conf:ro
+      - ./.aerospike/single:/opt/aerospike/data
+    healthcheck:
+      test: ["CMD", "asinfo", "-v", "status"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+  tools:
+    # aql / asadm / asinfo / asbackup / asrestore / asbench. `docker compose run --rm tools aql -h aerospike`
+    image: aerospike/aerospike-tools:14.0.0
+    profiles: ["tools"]
+    volumes:
+      - ./.aerospike/backup:/backup
+
+  aerospike-1:
+    image: aerospike/aerospike-server:8.2.0.2
+    container_name: learn-aerospike-1
+    command: ["asd", "--foreground", "--config-file", "/opt/aerospike/etc/aerospike.conf"]
+    profiles: ["cluster"]
+    ports:
+      - "127.0.0.1:13010:3000"
+    volumes:
+      - ./config/cluster/node1.conf:/opt/aerospike/etc/aerospike.conf:ro
+    healthcheck: &hc
+      test: ["CMD", "asinfo", "-v", "status"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+  aerospike-2:
+    image: aerospike/aerospike-server:8.2.0.2
+    container_name: learn-aerospike-2
+    command: ["asd", "--foreground", "--config-file", "/opt/aerospike/etc/aerospike.conf"]
+    profiles: ["cluster"]
+    ports:
+      - "127.0.0.1:13020:3000"
+    volumes:
+      - ./config/cluster/node2.conf:/opt/aerospike/etc/aerospike.conf:ro
+    healthcheck: *hc
+  aerospike-3:
+    image: aerospike/aerospike-server:8.2.0.2
+    container_name: learn-aerospike-3
+    command: ["asd", "--foreground", "--config-file", "/opt/aerospike/etc/aerospike.conf"]
+    profiles: ["cluster"]
+    ports:
+      - "127.0.0.1:13030:3000"
+    volumes:
+      - ./config/cluster/node3.conf:/opt/aerospike/etc/aerospike.conf:ro
+    healthcheck: *hc
