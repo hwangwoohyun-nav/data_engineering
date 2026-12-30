@@ -7,7 +7,7 @@
 #
 # 프로필(필요한 장에서만 띄운다, 없으면 그 장은 skip):
 #   --profile ldap      09장 OpenLDAP (127.0.0.1:13990; ldap 주제의 learn-openldap:2.6.10 이미지 재사용 — 없으면 ../ldap 에서 `docker compose build ldap`)
-#   --profile cluster   14장 프로덕션 모드 2 노드(kc1/kc2) + nginx 리버스 프록시 (127.0.0.1:18195)
+#   --profile cluster   14장 프로덕션 모드(start) 2 노드 kc1/kc2 + nginx 리버스 프록시 (127.0.0.1:18195; 노드 직접 18191/18192, 관리 18196/18197), 전용 DB postgres-cluster
 #   --profile grafana   13장 Grafana OIDC 로그인 (127.0.0.1:13001) — realm `learn-platform` 의 클라이언트 grafana 를 본다 (테스트가 realm 을 만든다)
 #   --profile kafka     13장 Kafka OAUTHBEARER 브로커 (127.0.0.1:19495) — realm `learn-platform` 의 JWKS 로 토큰을 검증한다
 services:
@@ -169,3 +169,78 @@ services:
       interval: 5s
       timeout: 10s
       retries: 30
+
+  postgres-cluster:
+    # 14장 클러스터 전용 DB (dev 서버의 DB 와 분리). jdbc-ping 테이블(JGROUPSPING) 도 여기 생긴다.
+    image: postgres:19.0
+    container_name: learn-keycloak-pg-cluster
+    profiles: ["cluster"]
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${LEARN_KC_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  kc1: &kc-node
+    # 프로덕션 모드: start (기동 때 build 를 겸해 30~60초). hostname 고정(iss 는 항상 프록시 주소), HTTP 는 프록시 뒤라서 허용,
+    # X-Forwarded-* 신뢰, Infinispan 클러스터는 jdbc-ping(26 기본) 으로 DB 를 통해 서로를 찾는다.
+    image: quay.io/keycloak/keycloak:26.8.4
+    container_name: learn-keycloak-kc1
+    profiles: ["cluster"]
+    command: ["start"]
+    environment: &kc-node-env
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-cluster:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${LEARN_KC_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${LEARN_KC_ADMIN_PASSWORD}
+      KC_HOSTNAME: http://127.0.0.1:18195
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_CACHE: ispn
+      KC_CACHE_STACK: jdbc-ping
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      KC_EVENT_METRICS_USER_ENABLED: "true"
+      KC_LOG_LEVEL: info,org.keycloak.events:debug
+    ports:
+      - "127.0.0.1:18191:8080"
+      - "127.0.0.1:18196:9000"
+    depends_on:
+      postgres-cluster:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"status\": \"UP\"' <&3"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  kc2:
+    <<: *kc-node
+    container_name: learn-keycloak-kc2
+    environment:
+      <<: *kc-node-env
+      KC_LOG_CONSOLE_OUTPUT: json   # 노드 2 는 JSON 로그 (14장 로깅)
+    ports:
+      - "127.0.0.1:18192:8080"
+      - "127.0.0.1:18197:9000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: learn-keycloak-nginx
+    profiles: ["cluster"]
+    volumes:
+      - ./config/nginx-cluster.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:18195:80"
+    depends_on:
+      kc1:
+        condition: service_healthy
+      kc2:
+        condition: service_healthy
