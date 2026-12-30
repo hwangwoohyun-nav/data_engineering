@@ -83,7 +83,7 @@ services:
     profiles: [autounseal]
     ports: ["127.0.0.1:18204:8200"]
     environment:
-      VAULT_TRANSIT_SEAL_TOKEN: ${LEARN_VAULT_SEAL_TOKEN:-}
+      VAULT_TOKEN: ${LEARN_VAULT_SEAL_TOKEN:-}        # transit seal 의 token 은 VAULT_TOKEN 환경 변수로 준다 (VAULT_TRANSIT_SEAL_TOKEN 은 없다)
     volumes:
       - ./config/autounseal:/vault/config:ro
       - vault-au-data:/vault/file
