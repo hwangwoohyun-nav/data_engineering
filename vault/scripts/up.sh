@@ -22,12 +22,15 @@ init_and_unseal() {   # $1 = 주소, $2 = init.json 경로
   unseal_with "$addr" "$out"
 }
 
-unseal_with() {       # $1 = 주소, $2 = 키가 든 init.json
+sealed() { $VAULT_BIN status -format=json | python3 -c 'import sys,json; print(json.load(sys.stdin)["sealed"])'; }
+
+unseal_with() {       # $1 = 주소, $2 = 키가 든 init.json. raft 합류 중인 노드는 키를 받아도 join 이 끝나기 전엔 sealed 로 남으므로 확인한다
   export VAULT_ADDR=$1
-  if [ "$($VAULT_BIN status -format=json | python3 -c 'import sys,json; print(json.load(sys.stdin)["sealed"])')" = "True" ]; then
+  if [ "$(sealed)" = "True" ]; then
     for k in $(python3 -c 'import sys,json; print(" ".join(json.load(open(sys.argv[1]))["unseal_keys_b64"][:2]))' "$2"); do
       $VAULT_BIN operator unseal "$k" > /dev/null
     done
+    [ "$(sealed)" = "False" ] || return 1
     echo "unsealed $1"
   fi
 }
