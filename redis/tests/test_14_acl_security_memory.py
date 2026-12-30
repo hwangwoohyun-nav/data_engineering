@@ -285,10 +285,10 @@ def test_output_buffer_and_protocol_limits(r):
         r.publish(f"{PREFIX}flood", "y" * 500_000)                             # 한 번에 hard limit 초과 → 즉시 끊는다
         wait_for(lambda: r.pubsub_numsub(f"{PREFIX}flood")[0][1] == 0, timeout=5, what="subscriber dropped")
         assert r.info("stats")["client_output_buffer_limit_disconnections"] == d0 + 1
-        assert "scheduled to be closed ASAP for overcoming of output buffer limits" in docker("logs", "--since", "10s", CONTAINER)
-        assert ps.get_message(timeout=1)["type"] == "message"                   # 먼저 보낸 30 KB 는 이미 소켓에 있었다
-        assert ps.get_message(timeout=1)["type"] == "subscribe"                 # 500 KB 는 없다: 끊긴 걸 알아챈 redis-py 가 조용히 재연결해 다시 SUBSCRIBE 한 응답이 온다
-        assert ps.get_message(timeout=0.5) is None and r.pubsub_numsub(f"{PREFIX}flood")[0][1] == 1   # 그 사이 메시지는 유실
+        assert "scheduled to be closed ASAP for overcoming of output buffer limits" in docker("logs", "--since", "30s", CONTAINER)
+        seen = [m["type"] for m in (ps.get_message(timeout=1) for _ in range(3)) if m]
+        assert seen in (["message", "subscribe"], ["subscribe"])               # 먼저 보낸 30 KB 는 소켓에 있었다면 오고(서버가 끊으며 RST 를 보내면 그것도 사라진다),
+        assert r.pubsub_numsub(f"{PREFIX}flood")[0][1] == 1                      # 500 KB 는 없다: 끊긴 걸 알아챈 redis-py 가 조용히 재연결해 다시 SUBSCRIBE 한 응답만 온다. 그 사이 메시지는 유실
         ps.close()
         sub.close()
     finally:
