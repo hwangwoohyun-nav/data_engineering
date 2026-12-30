@@ -21,7 +21,7 @@
 | 04 | [토큰 해부와 검증](notes/04-tokens.md) | JWT 헤더/클레임(iss/aud/azp/sub/sid/typ/scope/exp), JWKS 로 서명 검증(PyJWT), 키 로테이션(kid, 옛 키 토큰), 알고리즘 변경(ES256/HS256), introspection(confidential 만), revocation, 수명(realm/client override), lightweight access token, offline token, refresh 재사용 감지, not-before | 로그아웃하면 access token 은 즉시 무효가 되나? | ✅ |
 | 05 | [세션과 로그아웃](notes/05-sessions-logout.md) | SSO 세션 idle/max, 클라이언트 세션, offline 세션, Admin API 세션 조회/강제 종료, RP-initiated logout(end_session), back-channel logout(logout_token 수신), front-channel, `sid`, remember me, 사용자당 세션 수 제한, 지속 세션(재시작 뒤 유지) | Keycloak 을 재시작하면 로그인 세션이 날아가나? | ✅ |
 | 06 | [역할과 권한 매핑](notes/06-roles.md) | realm/client/composite role, 그룹 role mapping, default roles, 토큰의 realm_access/resource_access, full scope off + scope mapping, 역할 속성, 역할 기반 가드(FastAPI dependency), impersonation, 역할 vs 그룹 vs 속성 선택 | composite role 을 지우면 하위 역할 매핑도 사라지나? | ✅ |
-| 07 | [인증 플로우와 MFA](notes/07-auth-flows-mfa.md) | browser flow 복제·실행 단계(REQUIRED/ALTERNATIVE/CONDITIONAL), TOTP(pyotp)·required action, Conditional OTP(역할별), recovery codes, step-up(acr/loa), passkeys 소개, brute force(일시/영구 lockout), 로그인 실패 이벤트 | ALTERNATIVE 단계 둘이면 둘 다 통과해야 하나? | ⬜ |
+| 07 | [인증 플로우와 MFA](notes/07-auth-flows-mfa.md) | browser flow 복제·실행 단계(REQUIRED/ALTERNATIVE/CONDITIONAL), TOTP(pyotp)·required action, Conditional OTP(역할별), recovery codes, step-up(acr/loa), passkeys 소개, brute force(일시/영구 lockout), 로그인 실패 이벤트 | ALTERNATIVE 단계 둘이면 둘 다 통과해야 하나? | ✅ |
 | 08 | [Identity brokering](notes/08-identity-brokering.md) | 두 realm(learn-idp 가 외부 OIDC IdP), first broker login flow(계정 생성/연결), IdP mapper(클레임→속성/역할), kc_idp_hint, federated identity 조회, 외부 토큰 저장·조회, SAML/소셜 설정 모델 | 브로커 로그인 사용자의 비밀번호는 어디 있나? | ⬜ |
 | 09 | [User Federation: LDAP](notes/09-ldap-federation.md) | OpenLDAP docker, LDAP provider(edit mode READ_ONLY/WRITABLE/UNSYNCED), import 여부, 동기화(full/changed), 매퍼(attribute/group/role), LDAP 비밀번호 로그인, Keycloak 수정의 LDAP 반영, LDAP 다운 때 동작, 캐시 | import 를 끄면 사용자는 Keycloak DB 에 없나? | ⬜ |
 | 10 | [Authorization Services](notes/10-authorization-services.md) | resource server, resource/scope/policy(role/user/group/time/aggregate/client)/permission, decision strategy, RPT(uma-ticket grant), response_mode decision/permissions, 권한 평가 API, UMA permission ticket, PEP 패턴 | 역할 정책 하나로 리소스별 권한을 어떻게 나누나? | ⬜ |
@@ -42,3 +42,4 @@
 | 04 | [토큰 해부와 검증](notes/04-tokens.md) | [test_04_tokens.py](tests/test_04_tokens.py) |
 | 05 | [세션과 로그아웃](notes/05-sessions-logout.md) | [test_05_sessions_logout.py](tests/test_05_sessions_logout.py) |
 | 06 | [역할과 권한 매핑](notes/06-roles.md) | [test_06_roles.py](tests/test_06_roles.py) |
+| 07 | [인증 플로우와 MFA](notes/07-auth-flows-mfa.md) | [test_07_auth_flows_mfa.py](tests/test_07_auth_flows_mfa.py) |
