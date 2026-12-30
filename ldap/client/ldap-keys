@@ -1,0 +1,4 @@
+#!/bin/sh
+# sshd AuthorizedKeysCommand: LDAP 의 sshPublicKey (openssh-lpk 스키마) 를 돌려준다 (ldif-wrap=no: 긴 키가 76자에서 접히지 않게)
+exec ldapsearch -x -LLL -o ldif-wrap=no -H "${LDAP_URI:-ldap://ldap}" -b "${LDAP_BASE:-ou=people,dc=learn,dc=local}" "(&(objectClass=ldapPublicKey)(uid=$1))" sshPublicKey \
+  | sed -n 's/^sshPublicKey: //p'

@@ -2,6 +2,7 @@
 # - ldap  : 기본 서버 (ldap 127.0.0.1:13890, ldaps :13896). 시드 dc=learn,dc=local
 # - ldap2/ldap3 (--profile repl, 10~11장): 복제/참조 실험용 빈 서버 (:13891/:13897, :13892/:13898)
 # - grafana/postgres-ldap (--profile apps, 13장): LDAP 인증 연동 (Grafana :13900, PostgreSQL :13901)
+# - client (--profile nss, 14장): nslcd+PAM+sshd 리눅스 클라이언트 (ssh :13922)
 services:
   ldap:
     build: .
@@ -117,6 +118,25 @@ services:
       test: ["CMD", "pg_isready", "-U", "postgres"]
       interval: 2s
       timeout: 3s
+      retries: 30
+
+  client:
+    build: ./client
+    image: learn-ldap-client:trixie
+    container_name: learn-ldap-client
+    hostname: client
+    profiles: ["nss"]
+    environment:
+      LDAP_URI: ldap://ldap
+      LDAP_BASE: dc=learn,dc=local
+    ports:
+      - "127.0.0.1:13922:22"
+    depends_on:
+      ldap: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "getent", "passwd", "alice"]
+      interval: 2s
+      timeout: 5s
       retries: 30
 
 volumes:
