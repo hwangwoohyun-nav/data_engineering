@@ -27,5 +27,5 @@
 | 13 | [Delta Lake 연결 (deltalake 14장)](../deltalake/notes/14-airflow.md) | [dags/13_delta_pipeline.py](dags/13_delta_pipeline.py) | [test_13_delta_pipeline.py](tests/test_13_delta_pipeline.py) |
 | 14 | [dbt 연결 (dbt 13장)](../dbt/notes/13-airflow.md) | [dags/14_dbt_pipeline.py](dags/14_dbt_pipeline.py) | [test_14_dbt_pipeline.py](tests/test_14_dbt_pipeline.py) |
 | 15 | [Trino 연결 (trino 14장)](../trino/notes/14-airflow.md) | [dags/15_trino_pipeline.py](dags/15_trino_pipeline.py) | [test_15_trino_pipeline.py](tests/test_15_trino_pipeline.py) (trino 주제의 클러스터가 없으면 skip) |
-| 16 | [DataHub 계보 플러그인 (datahub 14장)](../datahub/notes/14-pipeline-lineage.md) | [dags/16_datahub_lineage.py](dags/16_datahub_lineage.py) | [test_16_datahub_lineage.py](tests/test_16_datahub_lineage.py) (datahub 주제의 GMS 가 없으면 skip) |
+| 16 | [DataHub 계보 플러그인 (datahub 14장)](../datahub/notes/14-openlineage-spark-airflow.md) | [dags/16_datahub_lineage.py](dags/16_datahub_lineage.py) | [test_16_datahub_lineage.py](tests/test_16_datahub_lineage.py) (datahub 주제의 GMS 가 없으면 skip) |
 | 17 | [Vault secrets backend (vault 14장)](../vault/notes/14-data-engineering.md) | [dags/17_vault_secrets.py](dags/17_vault_secrets.py) | [test_17_vault_secrets.py](tests/test_17_vault_secrets.py) (vault 주제의 서버가 없으면 skip) |

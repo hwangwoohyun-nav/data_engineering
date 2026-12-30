@@ -25,7 +25,7 @@
 | 07 | [런타임 컨텍스트, 로깅, 아티팩트, 태그](notes/07-runtime-logging-artifacts.md) | [flows/07_runtime_logging_artifacts.py](flows/07_runtime_logging_artifacts.py) | [test_07_runtime_logging_artifacts.py](tests/test_07_runtime_logging_artifacts.py) |
 | 08 | [트랜잭션: commit/rollback 훅, 멱등성 키](notes/08-transactions.md) | [flows/08_transactions.py](flows/08_transactions.py) | [test_08_transactions.py](tests/test_08_transactions.py) |
 | 09 | [배포(Deployment) 와 스케줄: serve/deploy/prefect.yaml](notes/09-deployments-schedules.md) | [flows/09_deployments_schedules.py](flows/09_deployments_schedules.py) | [test_09_deployments_schedules.py](tests/test_09_deployments_schedules.py) |
-| 10 | [Work pool 과 Worker: 큐, job template, 코드 저장소](notes/10-work-pools-workers.md) | [flows/10_work_pools_workers.py](flows/10_work_pools_workers.py) | [test_10_work_pools_workers.py](tests/test_10_work_pools_workers.py) |
+| 10 | [Work pool 과 Worker: 큐, job template, 코드 저장소](notes/10-work-pools-workers.md) | [flows/10_work_pools.py](flows/10_work_pools.py) | [test_10_work_pools_workers.py](tests/test_10_work_pools_workers.py) |
 | 11 | [Blocks, Variables, Secrets](notes/11-blocks-variables.md) | [flows/11_blocks_variables.py](flows/11_blocks_variables.py) | [test_11_blocks_variables.py](tests/test_11_blocks_variables.py) |
 | 12 | [이벤트와 자동화(Automation), 배포 트리거](notes/12-events-automations.md) | [flows/12_events_automations.py](flows/12_events_automations.py) | [test_12_events_automations.py](tests/test_12_events_automations.py) |
 | 13 | [Assets: materialize, 의존성, 메타데이터, 리니지](notes/13-assets.md) | [flows/13_assets.py](flows/13_assets.py) | [test_13_assets.py](tests/test_13_assets.py) |
