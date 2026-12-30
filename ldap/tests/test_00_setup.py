@@ -46,8 +46,8 @@ def test_server_info_and_schema_come_from_root_dse_and_subschema(ldap_server, ad
 
 
 def test_seed_dit(admin):
-    top = search(admin, BASE, scope=LEVEL, attributes=["ou"])
-    assert sorted(dn for dn, _ in top) == sorted([GROUPS, PEOPLE, SERVICES, f"ou=policies,{BASE}"])
+    top = [dn for dn, _ in search(admin, BASE, scope=LEVEL, attributes=["ou"]) if "ou=learn-" not in dn]  # 다른 모듈의 실험 ou 제외
+    assert sorted(top) == sorted([GROUPS, PEOPLE, SERVICES, f"ou=policies,{BASE}"])
     people = search(admin, PEOPLE, "(objectClass=inetOrgPerson)", attributes=["uid", "cn", "uidNumber"])
     assert sorted(a["uid"][0] for _, a in people) == ["alice", "bob", "carol", "dave"]
     groups = search(admin, GROUPS, "(objectClass=groupOfNames)", attributes=["member"])
@@ -56,8 +56,6 @@ def test_seed_dit(admin):
     assert len(posix) == 2
     svc = search(admin, SERVICES, "(objectClass=simpleSecurityObject)", attributes=["cn"])
     assert len(svc) == 3
-    everything = search(admin, BASE, scope=LEVEL, attributes=[])
-    assert len(everything) == 4  # 아래 전체 수는 테스트가 만든 ou 가 섞여 세지 않는다
 
 
 def test_bind_as_user_and_wrong_password(ldap_server):
@@ -93,9 +91,9 @@ def test_cn_config_tree(config):
     assert by_name["{0}config"]["olcRootDN"] == [CONFIG_DN]
     assert by_name["{0}config"]["olcSuffix"] == []  # ldap3 return_empty_attributes=True: 요청한 속성이 없으면 빈 리스트
     mods = search(config, "cn=config", "(objectClass=olcModuleList)", attributes=["olcModuleLoad"])
-    assert [m.split("}")[-1] for m in mods[0][1]["olcModuleLoad"]] == ["back_mdb.la", "back_monitor.la"]
+    assert {"back_mdb.la", "back_monitor.la"} <= {m.split("}")[-1] for m in mods[0][1]["olcModuleLoad"]}  # 뒤 장이 오버레이 모듈을 더 싣는다
     schemas = search(config, "cn=schema,cn=config", "(objectClass=olcSchemaConfig)", scope=LEVEL, attributes=["cn"])
-    assert [a["cn"][0].split("}")[-1] for _, a in sorted(schemas)] == ["core", "cosine", "inetorgperson", "nis"]
+    assert {"core", "cosine", "inetorgperson", "nis"} <= {a["cn"][0].split("}")[-1] for _, a in schemas}
 
 
 def test_directory_admin_cannot_read_cn_config_but_config_admin_cannot_read_directory(admin, config):
@@ -151,7 +149,7 @@ def test_ldapi_sasl_external_as_root_manages_cn_config():
 
 def test_slapcat_dumps_while_running_and_files_on_disk(admin):
     out = docker_exec("slapcat", "-n", "1")
-    dns = re.findall(r"^dn: (.*)$", out, re.M)
+    dns = re.findall(r"^dn::? (.*)$", out, re.M)  # 특수 문자 DN 은 "dn::" base64
     assert len(dns) == len(search(admin, BASE, attributes=[]))
     assert "entryUUID:" in out and "entryCSN:" in out  # 운영 속성까지 포함 (백업용)
     cfg = docker_exec("slapcat", "-n", "0")
