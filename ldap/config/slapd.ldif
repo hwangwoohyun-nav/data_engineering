@@ -17,6 +17,11 @@ cn: module{0}
 olcModulePath: /usr/lib/ldap
 olcModuleLoad: back_mdb.la
 olcModuleLoad: back_monitor.la
+olcModuleLoad: argon2.la
+olcModuleLoad: memberof.la
+olcModuleLoad: refint.la
+olcModuleLoad: dynlist.la
+olcModuleLoad: unique.la
 
 dn: cn=schema,cn=config
 objectClass: olcSchemaConfig
@@ -26,6 +31,7 @@ include: file:///etc/ldap/schema/core.ldif
 include: file:///etc/ldap/schema/cosine.ldif
 include: file:///etc/ldap/schema/inetorgperson.ldif
 include: file:///etc/ldap/schema/nis.ldif
+include: file:///etc/ldap/schema/dyngroup.ldif
 
 dn: olcDatabase={-1}frontend,cn=config
 objectClass: olcDatabaseConfig
@@ -57,6 +63,35 @@ olcDbIndex: entryCSN eq
 olcDbIndex: uid eq
 olcAccess: {0}to attrs=userPassword by self write by anonymous auth by * none
 olcAccess: {1}to * by self write by * read
+
+# 06장 오버레이 (cn=config 에서는 지울 수 없어 처음부터 둔다). 테스트의 ensure_overlay 는 없을 때만 추가한다.
+dn: olcOverlay={0}memberof,olcDatabase={1}mdb,cn=config
+objectClass: olcOverlayConfig
+objectClass: olcMemberOf
+olcOverlay: {0}memberof
+olcMemberOfGroupOC: groupOfNames
+olcMemberOfMemberAD: member
+olcMemberOfMemberOfAD: memberOf
+olcMemberOfRefInt: TRUE
+
+dn: olcOverlay={1}refint,olcDatabase={1}mdb,cn=config
+objectClass: olcOverlayConfig
+objectClass: olcRefintConfig
+olcOverlay: {1}refint
+olcRefintAttribute: member uniqueMember manager
+olcRefintNothing: cn=refint-nothing,dc=learn,dc=local
+
+dn: olcOverlay={2}dynlist,olcDatabase={1}mdb,cn=config
+objectClass: olcOverlayConfig
+objectClass: olcDynListConfig
+olcOverlay: {2}dynlist
+olcDynListAttrSet: groupOfURLs memberURL member
+
+dn: olcOverlay={3}unique,olcDatabase={1}mdb,cn=config
+objectClass: olcOverlayConfig
+objectClass: olcUniqueConfig
+olcOverlay: {3}unique
+olcUniqueURI: ldap:///ou=people,dc=learn,dc=local?mail,uidNumber?sub
 
 dn: olcDatabase={2}monitor,cn=config
 objectClass: olcDatabaseConfig

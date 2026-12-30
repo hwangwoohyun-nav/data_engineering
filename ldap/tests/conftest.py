@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from ldap3 import ALL, SUBTREE, Connection, Server
+from ldap3 import ALL, LEVEL, SUBTREE, Connection, Server
 from ldap3 import BASE as BASE_SCOPE
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -179,3 +179,34 @@ def ou(admin, request):
     assert admin.add(dn, ["organizationalUnit"]), admin.result
     yield dn
     delete_subtree(admin, dn)
+
+
+MODULE_LIST = "cn=module{0},cn=config"
+MDB = "olcDatabase={1}mdb,cn=config"
+
+
+def ensure_module(config, name):
+    """동적 모듈(예 'memberof.la') 이 로드되어 있지 않으면 로드한다 (재시작 없음)."""
+    from ldap3 import MODIFY_ADD
+    loaded = search(config, MODULE_LIST, scope=BASE_SCOPE, attributes=["olcModuleLoad"])[0][1]["olcModuleLoad"]
+    if name not in [m.split("}", 1)[-1] for m in loaded]:
+        assert config.modify(MODULE_LIST, {"olcModuleLoad": [(MODIFY_ADD, [name])]}), config.result
+        config.server.get_info_from_server(config)  # 모듈이 등록한 objectClass/속성(olcMemberOf, memberOf…) 을 ldap3 스키마에 반영
+
+
+def ensure_overlay(config, name, object_class, attributes=None, db=MDB):
+    """DB 에 오버레이가 없으면 추가하고 그 DN 을 돌려준다. 오버레이는 cn=config 에서 지울 수 없으므로 환경에 남는다."""
+    rows = search(config, db, f"(olcOverlay={name})", scope=LEVEL, attributes=["olcOverlay"])
+    if rows:
+        return rows[0][0]
+    dn = f"olcOverlay={name},{db}"
+    assert config.add(dn, ["olcOverlayConfig", object_class], {"olcOverlay": name, **(attributes or {})}), config.result
+    return search(config, db, f"(olcOverlay={name})", scope=LEVEL, attributes=["olcOverlay"])[0][0]
+
+
+def ensure_schema(config, name):
+    """/etc/ldap/schema/<name>.ldif 가 cn=schema,cn=config 에 없으면 ldapi(root peercred) 로 추가한다."""
+    rows = search(config, "cn=schema,cn=config", f"(cn={{*}}{name})", scope=LEVEL, attributes=["cn"])
+    if not rows:
+        docker_exec("ldapadd", "-Y", "EXTERNAL", "-Q", "-H", "ldapi:///", "-f", f"/etc/ldap/schema/{name}.ldif")
+        config.server.get_info_from_server(config)
