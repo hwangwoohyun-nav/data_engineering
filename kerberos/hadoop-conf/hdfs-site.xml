@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<configuration>
+  <!-- 클라이언트는 NN 의 프린시펄을 알아야 서비스 티켓을 받는다 (_HOST 없이 고정) -->
+  <property><name>dfs.namenode.kerberos.principal</name><value>nn/hdfs@LEARN.LOCAL</value></property>
+  <!-- DataNode 와 같은 QOP 이어야 한다 (12장: 다르면 deadbeef / No common protection layer) -->
+  <property><name>dfs.data.transfer.protection</name><value>privacy</value></property>
+  <!-- DataNode 는 localhost 로 광고되고 호스트 포트 9866 이 매핑돼 있다 -->
+  <property><name>dfs.client.use.datanode.hostname</name><value>true</value></property>
+  <property><name>dfs.replication</name><value>1</value></property>
+</configuration>

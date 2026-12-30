@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!-- 13장: 호스트 Spark/Hadoop 클라이언트가 12장 Kerberos HDFS(docker, 127.0.0.1:19820) 를 보게 하는 설정. HADOOP_CONF_DIR=kerberos/hadoop-conf -->
+<configuration>
+  <property><name>fs.defaultFS</name><value>hdfs://localhost:19820</value></property>
+  <property><name>hadoop.security.authentication</name><value>kerberos</value></property>
+  <property><name>hadoop.security.authorization</name><value>true</value></property>
+</configuration>
