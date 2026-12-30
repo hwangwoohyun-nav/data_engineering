@@ -65,6 +65,10 @@ services:
     environment:
       KDC_ROLE: replica
       KRB_MASTER_PASSWORD: ${LEARN_KRB_MASTER_PASSWORD:-learn-master-pw0}
+      KRB_ADMIN_PASSWORD: ${LEARN_KRB_ADMIN_PASSWORD:-learn-admin-pw0}
+    depends_on:
+      kdc:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "nc -z 127.0.0.1 754"]
       interval: 2s
