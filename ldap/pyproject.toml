@@ -1,0 +1,17 @@
+[project]
+name = "learn-ldap"
+version = "0.0.0"
+description = "LDAP (OpenLDAP 2.6 + ldap3) 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 Dockerfile(Debian trixie 의 slapd 2.6.10) 로 고정한다.
+# python-ldap 은 libldap 헤더(C 빌드)가 필요해 이 머신에서 설치되지 않으므로 순수 파이썬 ldap3 로 배운다.
+dependencies = [
+    "ldap3==2.9.1",          # 순수 파이썬 LDAP v3 클라이언트 (pyasn1 BER 인코더 포함)
+    "pyasn1==0.6.5",
+    "requests==2.32.5",      # 13장 Grafana/Trino REST
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

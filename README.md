@@ -40,7 +40,6 @@
 | [parquet-arrow](parquet-arrow/README.md) | Parquet + Apache Arrow (pyarrow 27, 서버 없음; 파일 바이트를 Thrift 디코더로 직접 대조): 파일 해부, Arrow 메모리 모델, row group/page/footer 구조, 인코딩, dictionary, 압축, 통계/page index, predicate pushdown, 컬럼 프루닝, bloom filter, 중첩 타입/레벨, 다중 파일 데이터셋, IPC/zero-copy, Iceberg/Delta/DuckDB/polars/Spark 가 쓴 parquet, 체크섬/암호화/운영 | 완료 (00~15) |
 | [duckdb-ducklake](duckdb-ducklake/README.md) | DuckDB 2.0.1 LTS + DuckLake 1.1 (서버 없음, 09/14장만 PostgreSQL·10/15장만 Iceberg REST docker; pyiceberg/deltalake/polars 와 비교): 환경과 2.0 변경점, 저장 포맷(블록/row group/WAL), 벡터화 실행, 옵티마이저/통계, out-of-core spill, CSV/Parquet/JSON, Python/Arrow 통합과 연결 모델, DuckDB SQL, httpfs/S3, postgres/sqlite 확장, Iceberg 확장, Delta 확장, DuckLake 입문/쓰기 경로/카탈로그 교체·동시성, DuckLake vs Iceberg vs Delta | 00~15 완료 |
 | [redis](redis/README.md) | Redis 8.12 (docker 단일 노드 + 마스터/복제본 2/Sentinel 3 + 6 노드 클러스터; redis-py 8.2): RESP/단일 스레드, 키·문자열, 컬렉션 인코딩, 비트맵/HLL/Geo/확률 자료구조, Streams(기초, consumer group, Kafka 비교), Pub/Sub·keyspace notification·client-side caching, 만료/eviction, 트랜잭션/Lua/Functions, RDB/AOF, 복제, Sentinel, Cluster, 클라이언트/성능, ACL/보안/메모리, 운영/JSON·검색/캐시 패턴/비교 | 진행 중 |
-| [vault](vault/README.md) | HashiCorp Vault 2.2.3 (docker server 모드 + raft, 3 노드 클러스터·auto-unseal·OpenBao 비교; hvac 2.4/CLI 2.2.3): 아키텍처/seal, 토큰, ACL 정책, KV v1/v2, 인증 메서드/Identity, database 동적 비밀, lease/cubbyhole/wrapping, transit, PKI, 감사/텔레메트리, raft HA, seal/rekey/auto-unseal, Agent/Proxy, Kubernetes, 데이터 엔지니어링 연계, 운영 한도/OpenBao | 진행 중 (00~00) |
 
 ## 새 주제 시작
 

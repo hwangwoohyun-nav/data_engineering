@@ -1,0 +1,137 @@
+# 시드 데이터 (slapadd -n1). 테스트는 이 엔트리를 읽기만 하고, 쓰기 실험은 자기 OU(ou=learn-NN-<uuid>) 에서 한다. @USERPW@ 는 entrypoint 가 채운다.
+dn: dc=learn,dc=local
+objectClass: dcObject
+objectClass: organization
+dc: learn
+o: Learn LDAP
+
+dn: ou=people,dc=learn,dc=local
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=learn,dc=local
+objectClass: organizationalUnit
+ou: groups
+
+dn: ou=services,dc=learn,dc=local
+objectClass: organizationalUnit
+ou: services
+
+dn: uid=alice,ou=people,dc=learn,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: alice
+cn: Alice Kim
+sn: Kim
+givenName: Alice
+mail: alice@learn.local
+title: Data Engineer
+departmentNumber: data
+uidNumber: 10001
+gidNumber: 10001
+homeDirectory: /home/alice
+loginShell: /bin/bash
+userPassword: @USERPW@
+
+dn: uid=bob,ou=people,dc=learn,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: bob
+cn: Bob Lee
+sn: Lee
+givenName: Bob
+mail: bob@learn.local
+title: Data Engineer
+departmentNumber: data
+uidNumber: 10002
+gidNumber: 10001
+homeDirectory: /home/bob
+loginShell: /bin/bash
+userPassword: @USERPW@
+
+dn: uid=carol,ou=people,dc=learn,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: carol
+cn: Carol Park
+sn: Park
+givenName: Carol
+mail: carol@learn.local
+title: Analyst
+departmentNumber: analytics
+uidNumber: 10003
+gidNumber: 10002
+homeDirectory: /home/carol
+loginShell: /bin/bash
+userPassword: @USERPW@
+
+dn: uid=dave,ou=people,dc=learn,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: dave
+cn: Dave Choi
+sn: Choi
+givenName: Dave
+mail: dave@learn.local
+title: Analyst
+departmentNumber: analytics
+uidNumber: 10004
+gidNumber: 10002
+homeDirectory: /home/dave
+loginShell: /bin/bash
+userPassword: @USERPW@
+
+dn: cn=data-eng,ou=groups,dc=learn,dc=local
+objectClass: groupOfNames
+cn: data-eng
+description: Data engineering team
+member: uid=alice,ou=people,dc=learn,dc=local
+member: uid=bob,ou=people,dc=learn,dc=local
+
+dn: cn=analysts,ou=groups,dc=learn,dc=local
+objectClass: groupOfNames
+cn: analysts
+description: Analytics team
+member: uid=carol,ou=people,dc=learn,dc=local
+member: uid=dave,ou=people,dc=learn,dc=local
+
+dn: cn=admins,ou=groups,dc=learn,dc=local
+objectClass: groupOfNames
+cn: admins
+description: Platform admins
+member: uid=alice,ou=people,dc=learn,dc=local
+
+dn: cn=engineers,ou=groups,dc=learn,dc=local
+objectClass: posixGroup
+cn: engineers
+gidNumber: 10001
+memberUid: alice
+memberUid: bob
+
+dn: cn=analysts-posix,ou=groups,dc=learn,dc=local
+objectClass: posixGroup
+cn: analysts-posix
+gidNumber: 10002
+memberUid: carol
+memberUid: dave
+
+dn: cn=svc-grafana,ou=services,dc=learn,dc=local
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: svc-grafana
+description: Grafana bind account
+userPassword: @USERPW@
+
+dn: cn=svc-trino,ou=services,dc=learn,dc=local
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: svc-trino
+description: Trino bind account
+userPassword: @USERPW@
+
+dn: cn=svc-etl,ou=services,dc=learn,dc=local
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: svc-etl
+description: ETL sync account
+userPassword: @USERPW@

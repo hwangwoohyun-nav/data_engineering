@@ -1,0 +1,87 @@
+# OpenLDAP 2.6.10 (Debian trixie slapd 를 Dockerfile 로 빌드). `docker compose up -d --build --wait`
+# - ldap  : 기본 서버 (ldap 127.0.0.1:13890, ldaps :13896). 시드 dc=learn,dc=local
+# - ldap2/ldap3 (--profile repl, 10~11장): 복제/참조 실험용 빈 서버 (:13891/:13897, :13892/:13898)
+# - grafana/trino (--profile apps, 13장): LDAP 인증 연동 (:13900, https :13910)
+services:
+  ldap:
+    build: .
+    image: learn-openldap:2.6.10
+    container_name: learn-ldap
+    hostname: ldap
+    environment:
+      LDAP_ADMIN_PASSWORD: ${LEARN_LDAP_ADMIN_PASSWORD:-learn-ldap-pw0}
+      LDAP_USER_PASSWORD: ${LEARN_LDAP_USER_PASSWORD:-learn-user-pw0}
+      LDAP_SERVER_ID: "1"
+    ports:
+      - "127.0.0.1:13890:389"
+      - "127.0.0.1:13896:636"
+    volumes:
+      - ldap-config:/etc/ldap/slapd.d
+      - ldap-data:/var/lib/ldap
+      - ldap-certs:/etc/ldap/certs
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }   # docker 기본 nofile(10억) 이면 slapd 가 fd 테이블 초기화에서 멈춘다
+    healthcheck:
+      test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost", "-b", "", "-s", "base", "namingContexts"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ldap2:
+    image: learn-openldap:2.6.10
+    container_name: learn-ldap-2
+    hostname: ldap2
+    profiles: ["repl"]
+    environment:
+      LDAP_ADMIN_PASSWORD: ${LEARN_LDAP_ADMIN_PASSWORD:-learn-ldap-pw0}
+      LDAP_SERVER_ID: "2"
+      LDAP_SEED: "no"
+    ports:
+      - "127.0.0.1:13891:389"
+      - "127.0.0.1:13897:636"
+    volumes:
+      - ldap2-config:/etc/ldap/slapd.d
+      - ldap2-data:/var/lib/ldap
+      - ldap2-certs:/etc/ldap/certs
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }   # docker 기본 nofile(10억) 이면 slapd 가 fd 테이블 초기화에서 멈춘다
+    healthcheck:
+      test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost", "-b", "", "-s", "base", "namingContexts"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ldap3:
+    image: learn-openldap:2.6.10
+    container_name: learn-ldap-3
+    hostname: ldap3
+    profiles: ["repl"]
+    environment:
+      LDAP_ADMIN_PASSWORD: ${LEARN_LDAP_ADMIN_PASSWORD:-learn-ldap-pw0}
+      LDAP_SERVER_ID: "3"
+      LDAP_SEED: "no"
+    ports:
+      - "127.0.0.1:13892:389"
+      - "127.0.0.1:13898:636"
+    volumes:
+      - ldap3-config:/etc/ldap/slapd.d
+      - ldap3-data:/var/lib/ldap
+      - ldap3-certs:/etc/ldap/certs
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }   # docker 기본 nofile(10억) 이면 slapd 가 fd 테이블 초기화에서 멈춘다
+    healthcheck:
+      test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost", "-b", "", "-s", "base", "namingContexts"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  ldap-config:
+  ldap-data:
+  ldap-certs:
+  ldap2-config:
+  ldap2-data:
+  ldap2-certs:
+  ldap3-config:
+  ldap3-data:
+  ldap3-certs:
