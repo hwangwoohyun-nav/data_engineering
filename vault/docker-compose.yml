@@ -1,0 +1,106 @@
+# 학습용 HashiCorp Vault (server 모드 + 통합 저장소 raft, dev 모드 아님) + 05장 database secrets engine 대상 PostgreSQL.
+#   scripts/up.sh                       # 띄우기 + 최초 1회 init(Shamir 3/2) + unseal. 키/루트 토큰은 .vault/init.json (gitignore)
+#   scripts/up.sh --profile cluster     # + 10장 3 노드 raft 클러스터 (vault-1 이 리더, 2/3 은 retry_join)
+#   scripts/up.sh --profile openbao     # + 15장 비교용 OpenBao (dev 모드)
+#   docker compose --profile '*' down -v  # 내리기 + 데이터 삭제
+# 호스트 포트는 다른 주제와 겹치지 않게 182xx 로 둔다: 단일 노드 18200, 클러스터 18201~18203, auto-unseal 노드 18204, OpenBao 18210, PostgreSQL 15481.
+# UI: http://127.0.0.1:18200/ui (루트 토큰은 .vault/init.json)
+x-vault: &vault
+  image: hashicorp/vault:2.2.3
+  cap_add: [IPC_LOCK]
+  command: ["server"]                 # 이미지 entrypoint 가 -config=/vault/config 를 붙인다
+  healthcheck:
+    # 초기화 전/봉인 상태도 200 으로 받아 "프로세스가 떴는지" 만 본다. init/unseal 은 scripts/up.sh 가 한다
+    test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8200/v1/sys/health?uninitcode=200&sealedcode=200&standbyok=true"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  vault:
+    <<: *vault
+    container_name: learn-vault
+    hostname: vault
+    ports:
+      - "127.0.0.1:18200:8200"
+    volumes:
+      - ./config/main:/vault/config:ro
+      - vault-data:/vault/file
+      - vault-logs:/vault/logs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # 09장 socket audit device 수신기(호스트) 용
+
+  postgres:
+    image: postgres:19.0
+    container_name: learn-vault-pg
+    hostname: postgres
+    ports:
+      - "127.0.0.1:15481:5432"
+    environment:
+      POSTGRES_USER: vaultadmin
+      POSTGRES_PASSWORD: ${LEARN_VAULT_PG_PASSWORD:-learn-vault-pg-pw0}
+      POSTGRES_DB: appdb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vaultadmin -d appdb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # ---- 10장: 3 노드 raft 클러스터 ----
+  vault-1:
+    <<: *vault
+    container_name: learn-vault-1
+    hostname: vault-1
+    profiles: [cluster]
+    ports: ["127.0.0.1:18201:8200"]
+    volumes:
+      - ./config/cluster/vault-1.hcl:/vault/config/vault.hcl:ro
+      - vault1-data:/vault/file
+  vault-2:
+    <<: *vault
+    container_name: learn-vault-2
+    hostname: vault-2
+    profiles: [cluster]
+    ports: ["127.0.0.1:18202:8200"]
+    volumes:
+      - ./config/cluster/vault-2.hcl:/vault/config/vault.hcl:ro
+      - vault2-data:/vault/file
+  vault-3:
+    <<: *vault
+    container_name: learn-vault-3
+    hostname: vault-3
+    profiles: [cluster]
+    ports: ["127.0.0.1:18203:8200"]
+    volumes:
+      - ./config/cluster/vault-3.hcl:/vault/config/vault.hcl:ro
+      - vault3-data:/vault/file
+
+  # ---- 11장: transit auto-unseal 노드 (테스트가 LEARN_VAULT_SEAL_TOKEN 을 만들어 띄운다) ----
+  vault-autounseal:
+    <<: *vault
+    container_name: learn-vault-autounseal
+    hostname: vault-autounseal
+    profiles: [autounseal]
+    ports: ["127.0.0.1:18204:8200"]
+    environment:
+      VAULT_TRANSIT_SEAL_TOKEN: ${LEARN_VAULT_SEAL_TOKEN:-}
+    volumes:
+      - ./config/autounseal:/vault/config:ro
+      - vault-au-data:/vault/file
+
+  # ---- 15장: OpenBao 비교 (dev 모드, 루트 토큰 고정) ----
+  openbao:
+    image: openbao/openbao:2.7.4
+    container_name: learn-openbao
+    profiles: [openbao]
+    cap_add: [IPC_LOCK]
+    command: ["server", "-dev", "-dev-root-token-id=learn-openbao-root", "-dev-listen-address=0.0.0.0:8200"]
+    ports: ["127.0.0.1:18210:8200"]
+
+volumes:
+  vault-data:
+  vault-logs:
+  vault1-data:
+  vault2-data:
+  vault3-data:
+  vault-au-data:

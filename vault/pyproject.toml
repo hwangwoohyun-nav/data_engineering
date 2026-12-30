@@ -1,0 +1,16 @@
+[project]
+name = "learn-vault"
+version = "0.0.0"
+description = "HashiCorp Vault 학습 노트 검증 테스트"
+requires-python = ">=3.12"
+# 배우는 라이브러리는 여기에 정확한 버전으로 고정한다. 서버 버전은 docker-compose.yml 의 이미지 태그(hashicorp/vault:2.2.3)로,
+# CLI 는 README 의 설치 방법(~/.local/bin/vault, 2.2.3)으로 고정한다.
+dependencies = [
+    "hvac==2.4.0",          # Vault HTTP API 파이썬 클라이언트
+    "requests==2.32.5",     # 원시 HTTP 로 API/헤더를 직접 볼 때
+    "pytest==9.0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
