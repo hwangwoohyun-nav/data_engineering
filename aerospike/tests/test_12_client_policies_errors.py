@@ -7,7 +7,9 @@ import time
 import aerospike
 import pytest
 from aerospike import exception as ex
+from aerospike_helpers import expressions as exp
 from aerospike_helpers import metrics
+from aerospike_helpers.operations import expression_operations as eo
 
 from conftest import HOST, NS, PORT, aql, connect
 
@@ -28,13 +30,16 @@ def test_policy_layers_and_defaults(client, setname):
                            "policies": {"write": {"key": aerospike.POLICY_KEY_SEND, "total_timeout": 1234}, "read": {"total_timeout": 777}}}).connect()
     try:
         assert c2.get_policies()["write"]["key"] == aerospike.POLICY_KEY_SEND and c2.get_policies()["write"]["total_timeout"] == 1234 and c2.get_policies()["read"]["total_timeout"] == 777
+        def key_stored(k):   # 서버에 키가 저장됐는지는 KeyExists 표현식으로 본다 (get 의 key 는 요청에서 되돌려 줄 수도 있어 증거가 아니다)
+            return client.operate((NS, s, k), [eo.expression_read("ke", exp.KeyExists().compile())])[2]["ke"]
         c2.put((NS, s, "sk"), {"a": 1})
-        assert c2.get((NS, s, "sk"), policy={"key": aerospike.POLICY_KEY_SEND})[0][2] == "sk"   # config 의 key SEND 가 적용되어 키가 저장됨
+        assert key_stored("sk") is True                                                   # config 의 key SEND 가 적용되어 키가 저장됨
         assert c2.get((NS, s, "sk"))[0][2] is None                                        # 저장돼 있어도 읽기 policy 에 key SEND 가 없으면 돌려주지 않는다
+        assert c2.get((NS, s, "sk"), policy={"key": aerospike.POLICY_KEY_SEND})[0][2] == "sk"
         c2.put((NS, s, "sk2"), {"a": 1}, policy={"key": aerospike.POLICY_KEY_DIGEST})
-        assert c2.get((NS, s, "sk2"), policy={"key": aerospike.POLICY_KEY_SEND})[0][2] == "sk2"  # 함정: DIGEST(=0) 는 "미지정" 과 같은 값이라 config 의 SEND 를 못 되돌린다
-        c2.put((NS, s, "sk3"), {"a": 1}, policy={"total_timeout": 50})
-        assert c2.get((NS, s, "sk3"), policy={"key": aerospike.POLICY_KEY_SEND})[0][2] == "sk3"
+        assert key_stored("sk2") is True                                                  # 함정: DIGEST(=0) 는 "미지정" 과 같은 값이라 config 의 SEND 를 못 되돌린다
+        client.put((NS, s, "sk4"), {"a": 1})
+        assert key_stored("sk4") is False and client.get((NS, s, "sk4"), policy={"key": aerospike.POLICY_KEY_SEND})[0][2] == "sk4"   # 저장 안 됐는데도 돌려준다
     finally:
         c2.close()
     # 모르는 정책 키는 조용히 무시된다. validate_keys=True 로 만들어야 ParamError
@@ -149,11 +154,11 @@ def test_user_serializer_and_json(client, setname):
         client.put((NS, s, "p3"), {"p": Point(1, 2)})
 
 
-def test_client_metrics(setname):
+def test_client_metrics(setname, tmp_path):
     s = setname("12")
     c = connect()
     try:
-        c.enable_metrics(metrics.MetricsPolicy(interval=1))
+        c.enable_metrics(metrics.MetricsPolicy(interval=1, report_dir=str(tmp_path)))      # 기본 report_dir="." 에 metrics-*.log 를 쓴다
         for i in range(5):
             c.put((NS, s, i), {"a": 1})
             c.get((NS, s, i))

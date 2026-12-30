@@ -12,11 +12,11 @@
 - **클라이언트 metrics** (`test_client_metrics`): `enable_metrics(MetricsPolicy(interval=…))` → `get_stats()` 가 `ClusterStats(retry_count, nodes[NodeStats(address, port, name, error_count, timeout_count, conns(opened/closed/in_pool/in_use…))])`. 동기 클라이언트는 요청마다 풀에서 꺼내 쓰고 돌려준다(`in_use 0`).
 
 ## 헷갈렸던 점 / 함정
-- **저장된 키는 읽기 정책에도 `key: SEND` 가 있어야 돌아온다**. 쓰기만 SEND 로 하고 `get` 하면 `None` 이라 "안 저장됐다" 고 오해하기 쉽다(aql 로 확인).
+- **저장된 키는 읽기 정책에도 `key: SEND` 가 있어야 돌아온다**. 쓰기만 SEND 로 하고 `get` 하면 `None` 이라 "안 저장됐다" 고 오해하기 쉽다. 반대로 읽기에 SEND 를 주면 저장 안 된 키도 요청의 키를 그대로 돌려주므로 `get` 결과의 키는 저장 증거가 아니다 → `KeyExists()` 표현식이나 aql 로 본다.
 - 호출 정책에 `key: POLICY_KEY_DIGEST`(값 0) 를 줘도 config 의 SEND 를 못 되돌린다. 0 이 "미지정" 과 같은 값이기 때문. 상수 값이 0 인 기본값들(DIGEST, GEN_IGNORE, EXISTS_IGNORE, COMMIT ALL …) 은 모두 같은 성질이다.
 - 타임아웃 재현은 로컬에선 불안정하다(1ms 안에 끝나기도). 테스트는 날 때까지 반복한다.
 - 사용자 serializer 에서 bytes 를 돌려주면 오류 메시지가 재귀적으로 여러 번 찍힌다("During handling of the above exception…"). str 로.
-- `enable_metrics()` 는 기본 30초마다 `report_dir` 에 리포트 파일을 쓴다. 테스트는 interval 만 줄이고 바로 끈다.
+- `enable_metrics()` 는 켜는 순간 `report_dir`(기본 `.`) 에 `metrics-<시각>.log` 를 만들고 interval 마다 쓴다. 테스트는 `report_dir=tmp_path` 로 준다 (처음엔 cwd 에 로그가 쌓여 커밋될 뻔했다).
 
 ## 오해 → 실제 (테스트로 확인)
 - **오해**: 정책 dict 에 오타가 있으면 바로 오류가 난다.
@@ -28,7 +28,7 @@
 - **오해**: 사용자 serializer 는 bytes 를 돌려준다.
   **실제**: str 이어야 한다. bytes 는 `Unable to set as_bytes`. (`test_user_serializer_and_json`)
 - **오해**: config 에 `write.key = SEND` 를 두면 `get` 이 키를 돌려준다.
-  **실제**: 읽기 정책에도 SEND 가 있어야 한다. (`test_policy_layers_and_defaults`)
+  **실제**: 읽기 정책에도 SEND 가 있어야 하고, 그마저도 저장 여부와 무관하게 요청 키를 돌려준다. (`test_policy_layers_and_defaults`)
 
 ## 대응 테스트
 - [tests/test_12_client_policies_errors.py](../tests/test_12_client_policies_errors.py)
