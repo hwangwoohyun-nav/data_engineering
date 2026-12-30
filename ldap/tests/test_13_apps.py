@@ -1,4 +1,5 @@
 """notes/13-apps.md 의 증거: Grafana(ldap.toml: search → bind → 그룹→역할, sync) 와 PostgreSQL(pg_hba ldap: simple bind / search+bind) 의 LDAP 로그인 순서를 서버 로그로 추적."""
+import re
 import subprocess
 import time
 
@@ -105,7 +106,9 @@ def test_postgres_simple_bind_builds_dn_from_prefix_suffix(apps):
     rc, out = psql("alice", USER_PW, "simplebind")
     assert rc == 0 and out == "alice"  # 예측 5 맞음
     log = docker_logs("10s")
-    assert f'BIND dn="{user_dn("alice")}"' in log and 'filter="(uid=alice)"' not in log  # 검색 없이 DN 조립 → bind
+    line = [l for l in log.splitlines() if f'BIND dn="{user_dn("alice")}"' in l][-1]
+    conn_id = re.search(r"conn=\d+", line).group()
+    assert not [l for l in log.splitlines() if f"{conn_id} op=" in l and "SRCH" in l]  # 그 연결엔 검색이 없다: DN 조립 → bind (같은 시간대 다른 테스트의 검색과 섞이지 않게 conn 으로 본다)
     rc, out = psql("alice", "wrong", "simplebind")
     assert rc != 0 and 'LDAP authentication failed for user "alice"' in out  # 예측 틀림: 메서드 이름이 메시지에 드러난다
     rc, out = psql("bob", USER_PW, "simplebind")
