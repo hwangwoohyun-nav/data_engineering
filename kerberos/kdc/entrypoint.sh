@@ -13,18 +13,18 @@ if [ "$ROLE" = "replica" ]; then
   fi
   kpropd -S -d &
   until [ -f "$DB" ]; do sleep 1; done
-  exec krb5kdc -n
+  exec krb5kdc -n -r "$REALM"
 fi
 
 if [ ! -f "$DB" ]; then
   echo "== creating realm $REALM"
   kdb5_util create -s -r "$REALM" -P "$KRB_MASTER_PASSWORD"
-  kadmin.local -q "addprinc -pw $KRB_ADMIN_PASSWORD admin/admin"
-  kadmin.local -q "addprinc -pw $KRB_USER_PASSWORD alice"
-  kadmin.local -q "addprinc -pw $KRB_USER_PASSWORD bob"
-  kadmin.local -q "addprinc -randkey host/kdc"
-  kadmin.local -q "ktadd -k /etc/krb5.keytab host/kdc"
+  kadmin.local -r "$REALM" -q "addprinc -pw $KRB_ADMIN_PASSWORD admin/admin"
+  kadmin.local -r "$REALM" -q "addprinc -pw $KRB_USER_PASSWORD alice"
+  kadmin.local -r "$REALM" -q "addprinc -pw $KRB_USER_PASSWORD bob"
+  kadmin.local -r "$REALM" -q "addprinc -randkey host/$(hostname)"
+  kadmin.local -r "$REALM" -q "ktadd -k /etc/krb5.keytab host/$(hostname)"
 fi
 
-krb5kdc -n &
-exec kadmind -nofork
+krb5kdc -n -r "$REALM" &
+exec kadmind -nofork -r "$REALM"

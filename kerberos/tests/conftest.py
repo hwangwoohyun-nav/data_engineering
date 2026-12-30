@@ -25,6 +25,8 @@ KADMIN_PORT = int(os.environ.get("LEARN_KADMIN_PORT", "18749"))
 CONTAINER = os.environ.get("LEARN_KDC_CONTAINER", "learn-kdc")
 REALM = "LEARN.LOCAL"
 OTHER_REALM = "OTHER.LOCAL"
+OTHER_CONTAINER = "learn-kdc2"  # docker compose --profile other (08장)
+OTHER_PORT, OTHER_KADMIN_PORT = 18801, 18750
 ADMIN = f"admin/admin@{REALM}"
 ADMIN_PASSWORD = os.environ.get("LEARN_KRB_ADMIN_PASSWORD", "learn-admin-pw0")
 USER_PASSWORD = os.environ.get("LEARN_KRB_USER_PASSWORD", "learn-user-pw0")
@@ -279,3 +281,11 @@ def tgt(kdc, tmp_path_factory):
     os.environ["KRB5CCNAME"] = cc
     yield cc
     os.environ.pop("KRB5CCNAME", None) if old is None else os.environ.__setitem__("KRB5CCNAME", old)
+
+
+@pytest.fixture(scope="session")
+def kdc2(kdc):
+    """OTHER.LOCAL KDC (profile other). 없으면 그 장만 skip."""
+    if not (_tcp_open(HOST, OTHER_PORT) and _tcp_open(HOST, OTHER_KADMIN_PORT)):
+        pytest.skip(f"OTHER.LOCAL KDC 가 없다: docker compose --profile other up -d (127.0.0.1:{OTHER_PORT}/{OTHER_KADMIN_PORT})")
+    return {"container": OTHER_CONTAINER, "realm": OTHER_REALM}
