@@ -3,7 +3,7 @@
 한 줄 요약: **비밀번호를 네트워크에 보내지 않고 티켓으로 인증하는 프로토콜**. 클라이언트는 KDC 에서 TGT → 서비스 티켓을 받고 서비스는 자기 키(keytab) 로 티켓을 풀어 상대를 믿는다. Hadoop/HDFS/Spark/Kafka/PostgreSQL/Trino 같은 데이터 플랫폼의 "보안 모드" 가 전부 Kerberos(GSSAPI/SASL/SPNEGO) 위에 있고, 시계·DNS·keytab kvno·위임 같은 함정이 운영 사고의 단골이라 배운다.
 
 - 버전: KDC `MIT krb5 1.21`(debian trixie, `kdc/Dockerfile` → `learn-kdc:1.21`), 호스트 클라이언트 `libkrb5 1.19.2`(anaconda, CLI 와 python 바인딩이 이걸 쓴다), `python-gssapi 1.12.0`, `pykrb5 0.10.0`, `requests-gssapi 1.4.0`, `pyspnego 0.13.0` (`pyproject.toml`/uv.lock 으로 고정), Python 3.12
-- KDC: `docker compose up -d --build --wait` (realm `LEARN.LOCAL`, KDC `127.0.0.1:18800` udp/tcp, kadmin `18749`, kpasswd `18464`; 관리자 `admin/admin`, 사용자 `alice`/`bob`, 비밀번호는 `.env.example` 기본값). 08장 `--profile other`(`OTHER.LOCAL`, 18801/18750/18465), 09장 `--profile replica`(18802). 내리기: `docker compose --profile '*' down -v`
+- KDC: `docker compose up -d --build --wait` (realm `LEARN.LOCAL`, KDC `127.0.0.1:18800` udp/tcp, kadmin `18749`, kpasswd `18464`; 관리자 `admin/admin`, 사용자 `alice`/`bob`, 비밀번호는 `.env.example` 기본값). 08장 `--profile other`(`OTHER.LOCAL`, 18801/18750/18465), 09장 `--profile replica`(18802), 10장 `scripts/pg-keytab.sh` 뒤 `--profile pg`(PostgreSQL 19 `127.0.0.1:15490`). 내리기: `docker compose --profile '*' down -v`
 - 테스트: `uv sync && uv run pytest` (KDC 가 없으면 skip). 테스트는 `KRB5_CONFIG=config/krb5.conf` 로 호스트 `/etc/krb5.conf` 를 피하고, 캐시/keytab 은 tmp 에, 프린시펄은 `learn-*` 이름으로 만들고 지운다.
 - 공식 문서: https://web.mit.edu/kerberos/krb5-latest/doc/ , RFC 4120: https://www.rfc-editor.org/rfc/rfc4120 , python-gssapi: https://pythongssapi.github.io/python-gssapi/ , pykrb5: https://github.com/jborean93/pykrb5
 
@@ -23,7 +23,7 @@
 | 07 | [티켓 플래그와 위임](notes/07-ticket-flags-delegation.md) | forwardable/proxiable/renewable/initial/preauth/`ok_as_delegate`, `kinit -f`/`-F`, KDC 의 `DISALLOW_FORWARDABLE`, GSSAPI 위임(`delegate` flag → acceptor 의 delegated creds), S4U2Self(`acquire_cred_impersonate_name`)/S4U2Proxy 제약 위임(`+ok_to_auth_as_delegate`, `allowed_to_delegate_to`) | 서비스가 사용자 대신 다른 서비스에 붙으려면? | ✅ |
 | 08 | [교차 realm 신뢰](notes/08-cross-realm.md) | 두 번째 KDC(`OTHER.LOCAL`), `krbtgt/OTHER.LOCAL@LEARN.LOCAL` 공유 키, 단방향/양방향, `[capaths]`, 캐시에 쌓이는 교차 realm TGT, `transited`, `[domain_realm]` 로 서비스의 realm 찾기, 신뢰 없는 realm 오류 | 다른 realm 의 서비스에 붙을 때 KDC 두 개를 어떻게 거치나? | ✅ |
 | 09 | [KDC 운영과 복제](notes/09-kdc-operations.md) | `kdb5_util dump/load`, 마스터 키와 stash, `kprop`/`kpropd` 복제본과 `kdc` 목록 failover(primary 죽어도 TGT 발급), 로그 읽기, lockout 풀기, 만료된 프린시펄 정리, `kadmin` 원격 백업 | 주 KDC 가 죽으면 로그인이 되나? | ✅ |
-| 10 | [PostgreSQL GSSAPI 인증](notes/10-postgresql-gssapi.md) | `postgres/localhost` keytab, `pg_hba.conf` `gss`(`krb_realm`, `include_realm`, `map`/`pg_ident.conf`), psycopg `gssencmode`(GSS 암호화 전송), `pg_stat_gssapi`, 티켓 없을 때 오류, 위임(`gssdelegation`) | DB 비밀번호 없이 어떻게 접속되나? | ⬜ |
+| 10 | [PostgreSQL GSSAPI 인증](notes/10-postgresql-gssapi.md) | `postgres/localhost` keytab, `pg_hba.conf` `gss`(`krb_realm`, `include_realm`, `map`/`pg_ident.conf`), psycopg `gssencmode`(GSS 암호화 전송), `pg_stat_gssapi`, 티켓 없을 때 오류, 위임(`gssdelegation`) | DB 비밀번호 없이 어떻게 접속되나? | ✅ |
 | 11 | [Kafka SASL/GSSAPI](notes/11-kafka-sasl-gssapi.md) | 브로커 JAAS keytab(`kafka/localhost`), `SASL_PLAINTEXT`, kafka-python `sasl_mechanism=GSSAPI`, `sasl.kerberos.service.name`, 프린시펄 → 사용자 이름 규칙(`sasl.kerberos.principal.to.local.rules`), ACL 로 권한, 티켓 만료와 재로그인 | 브로커는 클라이언트가 누구인지 어떻게 아나? | ⬜ |
 | 12 | [Hadoop/HDFS Kerberos](notes/12-hadoop-hdfs.md) | `hadoop.security.authentication=kerberos`, NameNode/DataNode 프린시펄과 keytab(`_HOST`), SASL 데이터 전송 보호, `auth_to_local` 규칙, UGI(keytab 로그인), 위임 토큰, WebHDFS SPNEGO, 티켓 없을 때 오류 | DataNode 는 블록 요청이 누구 것인지 어떻게 믿나? | ⬜ |
 | 13 | [Spark 와 Kerberos](notes/13-spark-kerberos.md) | `spark-submit --principal/--keytab`, 드라이버의 UGI 로그인과 executor 로 가는 위임 토큰, 토큰 갱신, `spark.kerberos.*`, Kerberos HDFS 읽기/쓰기, 장기 스트리밍 잡의 keytab 재로그인 | executor 는 keytab 없이 어떻게 HDFS 를 읽나? | ⬜ |
@@ -43,3 +43,4 @@
 | 07 | [티켓 플래그와 위임](notes/07-ticket-flags-delegation.md) | [test_07_ticket_flags_delegation.py](tests/test_07_ticket_flags_delegation.py) |
 | 08 | [교차 realm 신뢰](notes/08-cross-realm.md) | [test_08_cross_realm.py](tests/test_08_cross_realm.py) |
 | 09 | [KDC 운영과 복제](notes/09-kdc-operations.md) | [test_09_kdc_operations.py](tests/test_09_kdc_operations.py) |
+| 10 | [PostgreSQL GSSAPI](notes/10-postgresql-gssapi.md) | [test_10_postgresql_gssapi.py](tests/test_10_postgresql_gssapi.py) |

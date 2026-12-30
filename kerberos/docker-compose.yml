@@ -83,6 +83,36 @@ services:
       - ./kdc/kadm5.acl:/etc/krb5kdc/kadm5.acl:ro
       - replica-data:/var/lib/krb5kdc
 
+  # 10장: GSSAPI 인증 PostgreSQL (profile pg). keytab 은 scripts/pg-keytab.sh 가 .kerberos/pg/ 에 만든다.
+  pg:
+    image: postgres:19.0
+    container_name: learn-kdc-pg
+    hostname: pg
+    profiles: [pg]
+    environment:
+      POSTGRES_PASSWORD: ${LEARN_PG_SUPER_PASSWORD:-learn-pg-pw0}
+    command: >
+      postgres -c hba_file=/etc/postgresql/pg_hba.conf -c ident_file=/etc/postgresql/pg_ident.conf
+               -c krb_server_keyfile=/krb/pg.keytab -c log_connections=all -c log_min_messages=info
+    ports:
+      - "127.0.0.1:15490:5432"
+    volumes:
+      - ./kdc/krb5.conf:/etc/krb5.conf:ro
+      - ./pg/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./pg/pg_ident.conf:/etc/postgresql/pg_ident.conf:ro
+      - ./pg/init.sql:/docker-entrypoint-initdb.d/10-learn.sql:ro
+      - ./.kerberos/pg:/krb:ro
+    tmpfs:
+      - /etc/krb5.conf.d   # kdc/krb5.conf 의 includedir 가 가리키는 디렉터리 (없으면 "Included profile directory could not be read")
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      kdc:
+        condition: service_healthy
+
 volumes:
   kdc-data:
   kdc2-data:
