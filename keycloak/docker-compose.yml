@@ -6,7 +6,7 @@
 #   postgres   postgres:19.0  Keycloak 메타데이터 DB  127.0.0.1:15480 (keycloak/LEARN_KC_DB_PASSWORD)
 #
 # 프로필(필요한 장에서만 띄운다, 없으면 그 장은 skip):
-#   --profile ldap      09장 OpenLDAP (127.0.0.1:13890)
+#   --profile ldap      09장 OpenLDAP (127.0.0.1:13990; ldap 주제의 learn-openldap:2.6.10 이미지 재사용 — 없으면 ../ldap 에서 `docker compose build ldap`)
 #   --profile cluster   14장 프로덕션 모드 2 노드(kc1/kc2) + nginx 리버스 프록시 (127.0.0.1:18195)
 #   --profile grafana   13장 Grafana OIDC 로그인 (127.0.0.1:13001)
 #   --profile kafka     13장 Kafka OAUTHBEARER 브로커 (127.0.0.1:19490)
@@ -58,3 +58,25 @@ services:
       timeout: 5s
       retries: 60
       start_period: 20s
+
+  openldap:
+    # ldap 주제가 빌드한 이미지 (Debian trixie slapd 2.6.10, 시드 dc=learn,dc=local: alice/bob/carol/dave(learn-user-pw0), 그룹 data-eng/analysts/admins).
+    # ldap 주제의 서버(:13890) 와 동시에 띄울 수 있게 포트를 다르게 둔다. Keycloak 은 ldap://openldap:389 로 본다.
+    image: learn-openldap:2.6.10
+    container_name: learn-keycloak-ldap
+    hostname: openldap
+    profiles: ["ldap"]
+    environment:
+      LDAP_ADMIN_PASSWORD: ${LEARN_KC_LDAP_PASSWORD:-learn-ldap-pw0}
+      LDAP_USER_PASSWORD: ${LEARN_KC_LDAP_USER_PASSWORD:-learn-user-pw0}
+      LDAP_SERVER_ID: "9"
+    ports:
+      - "127.0.0.1:13990:389"
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }   # docker 기본 nofile 이면 slapd 가 fd 테이블 초기화에서 멈춘다
+    logging: { driver: json-file, options: { max-size: "20m", max-file: "2" } }
+    healthcheck:
+      test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost", "-b", "", "-s", "base", "namingContexts"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

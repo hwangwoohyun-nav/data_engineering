@@ -4,7 +4,7 @@
 
 - 버전: 서버 `quay.io/keycloak/keycloak:26.8.4` (dev 모드 `start-dev` + PostgreSQL 19, `docker-compose.yml` 로 고정), 클라이언트 `python-keycloak 7.1.1`(Admin REST + OpenID) · `PyJWT 2.15.1`(토큰 검증) · `requests`(로그인 폼/엔드포인트 직접 호출) · `Authlib 1.10`/`FastAPI`(12장) · `ldap3`(09장) · `confluent-kafka`(13장), Python 3.12. `pyproject.toml`/uv.lock 으로 고정
 - 띄우기: `cp .env.example .env` 뒤 `docker compose up -d --wait` (HTTP `127.0.0.1:18190`, 관리 콘솔 `http://127.0.0.1:18190/admin/` admin/`LEARN_KC_ADMIN_PASSWORD`, 관리 포트 `:18199` /health·/metrics, PostgreSQL `:15480`). 내리기: `docker compose down -v`
-- 프로필(그 장에서만, 없으면 skip): `--profile ldap`(09장 OpenLDAP `:13890`), `--profile grafana`/`--profile kafka`(13장 Grafana `:13001`, Kafka OAUTHBEARER `:19490`), `--profile cluster`(14장 프로덕션 모드 2 노드 + nginx `:18195`)
+- 프로필(그 장에서만, 없으면 skip): `--profile ldap`(09장 OpenLDAP `:13990`, ldap 주제의 `learn-openldap:2.6.10` 이미지), `--profile grafana`/`--profile kafka`(13장 Grafana `:13001`, Kafka OAUTHBEARER `:19490`), `--profile cluster`(14장 프로덕션 모드 2 노드 + nginx `:18195`)
 - 테스트: `uv sync && uv run pytest` (서버가 없으면 skip). 모듈마다 realm `learn-NN-<uuid>` 를 만들고 끝나면 지운다. master realm 은 조회만 한다. 다른 서버는 `LEARN_KC_URL` (실제 운영 서버에 절대 돌리지 않는다)
 - 공식 문서: https://www.keycloak.org/documentation , 서버 관리: https://www.keycloak.org/docs/latest/server_admin/ , 설정 가이드: https://www.keycloak.org/guides#server , Admin REST API: https://www.keycloak.org/docs-api/latest/rest-api/ , python-keycloak: https://python-keycloak.readthedocs.io/
 
@@ -23,7 +23,7 @@
 | 06 | [역할과 권한 매핑](notes/06-roles.md) | realm/client/composite role, 그룹 role mapping, default roles, 토큰의 realm_access/resource_access, full scope off + scope mapping, 역할 속성, 역할 기반 가드(FastAPI dependency), impersonation, 역할 vs 그룹 vs 속성 선택 | composite role 을 지우면 하위 역할 매핑도 사라지나? | ✅ |
 | 07 | [인증 플로우와 MFA](notes/07-auth-flows-mfa.md) | browser flow 복제·실행 단계(REQUIRED/ALTERNATIVE/CONDITIONAL), TOTP(pyotp)·required action, Conditional OTP(역할별), recovery codes, step-up(acr/loa), passkeys 소개, brute force(일시/영구 lockout), 로그인 실패 이벤트 | ALTERNATIVE 단계 둘이면 둘 다 통과해야 하나? | ✅ |
 | 08 | [Identity brokering](notes/08-identity-brokering.md) | 두 realm(learn-idp 가 외부 OIDC IdP), first broker login flow(계정 생성/연결), IdP mapper(클레임→속성/역할), kc_idp_hint, federated identity 조회, 외부 토큰 저장·조회, SAML/소셜 설정 모델 | 브로커 로그인 사용자의 비밀번호는 어디 있나? | ✅ |
-| 09 | [User Federation: LDAP](notes/09-ldap-federation.md) | OpenLDAP docker, LDAP provider(edit mode READ_ONLY/WRITABLE/UNSYNCED), import 여부, 동기화(full/changed), 매퍼(attribute/group/role), LDAP 비밀번호 로그인, Keycloak 수정의 LDAP 반영, LDAP 다운 때 동작, 캐시 | import 를 끄면 사용자는 Keycloak DB 에 없나? | ⬜ |
+| 09 | [User Federation: LDAP](notes/09-ldap-federation.md) | OpenLDAP docker, LDAP provider(edit mode READ_ONLY/WRITABLE/UNSYNCED), import 여부, 동기화(full/changed), 매퍼(attribute/group/role), LDAP 비밀번호 로그인, Keycloak 수정의 LDAP 반영, LDAP 다운 때 동작, 캐시 | import 를 끄면 사용자는 Keycloak DB 에 없나? | ✅ |
 | 10 | [Authorization Services](notes/10-authorization-services.md) | resource server, resource/scope/policy(role/user/group/time/aggregate/client)/permission, decision strategy, RPT(uma-ticket grant), response_mode decision/permissions, 권한 평가 API, UMA permission ticket, PEP 패턴 | 역할 정책 하나로 리소스별 권한을 어떻게 나누나? | ⬜ |
 | 11 | [Admin REST API, 이벤트, 관리 권한](notes/11-admin-api-events.md) | python-keycloak/kcadm/raw REST, 로그인·관리자 이벤트(저장/만료/리스너), realm partial export/import, 관리자 세분화 권한(admin-permissions v2), realm-management 역할(manage-users 등), service account 로 Admin API, SCIM API 소개 | manage-users 역할만 있으면 비밀번호도 바꿀 수 있나? | ⬜ |
 | 12 | [애플리케이션 연계: FastAPI](notes/12-fastapi-app.md) | Authlib 로 code flow(RP), 세션 쿠키 vs bearer, 리소스 서버 검증(JWKS 캐시·kid 로테이션·aud/azp), 역할 가드, back-channel logout 수신, 토큰 갱신, 서비스 간 호출(client credentials), API gateway 패턴 | 리소스 서버는 매 요청마다 Keycloak 에 물어봐야 하나? | ⬜ |
@@ -44,3 +44,4 @@
 | 06 | [역할과 권한 매핑](notes/06-roles.md) | [test_06_roles.py](tests/test_06_roles.py) |
 | 07 | [인증 플로우와 MFA](notes/07-auth-flows-mfa.md) | [test_07_auth_flows_mfa.py](tests/test_07_auth_flows_mfa.py) |
 | 08 | [Identity brokering](notes/08-identity-brokering.md) | [test_08_identity_brokering.py](tests/test_08_identity_brokering.py) |
+| 09 | [User Federation: LDAP](notes/09-ldap-federation.md) | [test_09_ldap_federation.py](tests/test_09_ldap_federation.py) |
