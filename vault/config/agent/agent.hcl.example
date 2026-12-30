@@ -1,0 +1,34 @@
+# 12장 Vault Agent 설정 예시. 테스트(tests/test_12_agent_proxy.py) 는 같은 내용을 tmp 에 생성해서 쓴다.
+# 실행: VAULT 바이너리로 `vault agent -config=agent.hcl`
+pid_file = "./agent.pid"
+vault { address = "http://127.0.0.1:18200" }
+
+auto_auth {
+  method "approle" {
+    mount_path = "auth/approle"
+    config = {
+      role_id_file_path   = "./role_id"
+      secret_id_file_path = "./secret_id"                              # response-wrapped secret_id 를 넣어 둔다
+      remove_secret_id_file_after_reading = true                       # 기본값. 읽은 뒤 파일 삭제
+      secret_id_response_wrapping_path    = "auth/approle/role/agent/secret-id"   # wrapping 토큰 creation_path 검증 (중간자 방지)
+    }
+  }
+  sink "file" { config = { path = "./token" } }                        # 앱은 이 파일만 읽는다
+}
+
+template_config { static_secret_render_interval = "5m" }               # KV 같은 static secret 재조회 주기 (기본 5m)
+template {
+  source      = "./app.ctmpl"                                          # {{ with secret "kv/data/app" }}PASS={{ .Data.data.password }}{{ end }}
+  destination = "./app.env"
+  perms       = "0600"
+  command     = "systemctl reload app"                                 # 렌더될 때마다 실행
+}
+
+# 비밀을 디스크에 두지 않고 자식 프로세스의 환경 변수로만 주입
+# env_template "APP_TOKEN" { contents = "{{ with secret \"kv/data/app\" }}{{ .Data.data.token }}{{ end }}" }
+# exec { command = ["./app"]  restart_on_secret_changes = "always"  restart_stop_signal = "SIGTERM" }
+
+# API proxy + lease 캐시 (Agent 의 api_proxy 는 deprecated → `vault proxy` 로 같은 블록 사용)
+# listener "tcp" { address = "127.0.0.1:8100"  tls_disable = true }
+# api_proxy { use_auto_auth_token = true }
+# cache {}
