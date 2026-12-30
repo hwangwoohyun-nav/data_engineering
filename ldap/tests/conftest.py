@@ -90,8 +90,9 @@ def attrs(entry_or_conn, index=0):
 
 def search(conn, base, flt="(objectClass=*)", scope=SUBTREE, attributes=("*",), **kw):
     """검색해서 [(dn, {attr: [values]}), ...] 로 돌려준다. 실패하면 AssertionError."""
-    ok = conn.search(base, flt, search_scope=scope, attributes=list(attributes), **kw)
-    if not ok and conn.result["description"] != "sizeLimitExceeded":
+    # ldap3 의 search() 반환값은 "엔트리가 하나라도 왔는가" 다 (0건이면 success 여도 False, sizeLimitExceeded 여도 True). 결과 코드로 판단한다
+    conn.search(base, flt, search_scope=scope, attributes=list(attributes), **kw)
+    if conn.result["description"] not in ("success", "sizeLimitExceeded"):
         raise AssertionError(f"search 실패 {base} {flt}: {conn.result}")
     return [(e.entry_dn, attrs(e)) for e in conn.entries]
 

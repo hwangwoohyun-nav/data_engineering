@@ -12,6 +12,7 @@ services:
       LDAP_ADMIN_PASSWORD: ${LEARN_LDAP_ADMIN_PASSWORD:-learn-ldap-pw0}
       LDAP_USER_PASSWORD: ${LEARN_LDAP_USER_PASSWORD:-learn-user-pw0}
       LDAP_SERVER_ID: "1"
+      LDAP_DEBUG: "stats,filter"   # stats 는 연산 로그, filter 는 "(mail) not indexed" 같은 인덱스 진단 (-d 는 stderr, olcLogLevel 은 syslog)
     ports:
       - "127.0.0.1:13890:389"
       - "127.0.0.1:13896:636"
