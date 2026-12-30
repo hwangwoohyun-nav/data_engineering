@@ -30,12 +30,15 @@ def mgr(reg):
     with pg_admin() as a:
         a.execute(f"create role {name} with login createrole password '{MGR_PW}'")      # DDL 은 바인딩 불가
         a.execute(f"grant select on all tables in schema public to {name} with grant option")
-    yield name
-    with pg_admin() as a:
-        # 남은 동적 역할(v-…) 도 같이 치운다
-        for (r,) in a.execute("select rolname from pg_roles where rolname like 'v-%%' or rolname like 'learn_%%'").fetchall():
-            a.execute(f'drop owned by "{r}"'), a.execute(f'drop role if exists "{r}"')
-        a.execute(f"drop role if exists {name}")
+
+    def cleanup():
+        with pg_admin() as a:
+            # 남은 동적 역할(v-…) 도 같이 치운다. reg 에 먼저 등록했으므로 마운트 해제(lease 폐기) 뒤에 돈다
+            for (r,) in a.execute("select rolname from pg_roles where rolname like 'v-%%' or rolname like 'learn_%%'").fetchall():
+                a.execute(f'revoke all privileges on all tables in schema public from "{r}" cascade')   # 관리자 역할이 재부여한 권한까지
+                a.execute(f'drop owned by "{r}"'), a.execute(f'drop role if exists "{r}"')
+    reg.add(cleanup)
+    return name
 
 
 @pytest.fixture(scope="module")
