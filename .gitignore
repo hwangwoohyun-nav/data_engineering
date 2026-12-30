@@ -73,3 +73,6 @@ dagster/instance/storage/
 
 # Kerberos 주제: 로컬 산출물(자격 증명 캐시, keytab, 덤프)
 kerberos/.kerberos/
+
+# 프로세스 크래시 코어 덤프 (예: mysql/core.1818713)
+core.[0-9]*
