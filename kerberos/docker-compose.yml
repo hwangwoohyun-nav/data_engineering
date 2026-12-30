@@ -167,6 +167,78 @@ services:
       kdc:
         condition: service_healthy
 
+  # 12장: Kerberos HDFS (profile hdfs). NameNode + DataNode 를 한 컨테이너에서 띄운다 (DataNode 가 localhost 로 광고해 호스트/컨테이너 양쪽에서 같은 주소로 닿는다).
+  # 준비: scripts/hdfs-keytab.sh (keytab + 자체 서명 keystore). 비특권 포트의 DataNode 는 SASL(dfs.data.transfer.protection) + HTTPS_ONLY 가 필수다.
+  hdfs:
+    image: apache/hadoop:3.5.0
+    container_name: learn-kdc-hdfs
+    hostname: hdfs
+    profiles: [hdfs]
+    command: ["bash", "-c", "hdfs datanode & exec hdfs namenode"]
+    environment:
+      ENSURE_NAMENODE_DIR: /data/name/current
+      CORE-SITE.XML_fs.defaultFS: hdfs://localhost:8020
+      CORE-SITE.XML_hadoop.security.authentication: kerberos
+      CORE-SITE.XML_hadoop.security.authorization: "true"
+      # 프린시펄 → 사용자 이름. nn/dn/admin 은 슈퍼유저 hdfs 로, bob 은 robert 로, 나머지는 DEFAULT(기본 realm 의 첫 컴포넌트)
+      CORE-SITE.XML_hadoop.security.auth_to_local: RULE:[2:$$1@$$0]([nd]n@LEARN.LOCAL)s/.*/hdfs/ RULE:[2:$$1@$$0](admin@LEARN.LOCAL)s/.*/hdfs/ RULE:[1:$$1@$$0](bob@LEARN.LOCAL)s/.*/robert/ DEFAULT
+      CORE-SITE.XML_hadoop.http.authentication.type: kerberos
+      CORE-SITE.XML_hadoop.http.authentication.kerberos.principal: "*"
+      CORE-SITE.XML_hadoop.http.authentication.kerberos.keytab: /krb/hdfs.keytab
+      CORE-SITE.XML_hadoop.http.authentication.simple.anonymous.allowed: "false"
+      CORE-SITE.XML_hadoop.http.filter.initializers: org.apache.hadoop.security.AuthenticationFilterInitializer
+      HDFS-SITE.XML_dfs.namenode.rpc-address: localhost:8020
+      HDFS-SITE.XML_dfs.namenode.rpc-bind-host: 0.0.0.0
+      HDFS-SITE.XML_dfs.namenode.https-address: 0.0.0.0:9871
+      HDFS-SITE.XML_dfs.http.policy: HTTPS_ONLY
+      HDFS-SITE.XML_dfs.namenode.name.dir: /data/name
+      HDFS-SITE.XML_dfs.datanode.data.dir: /data/dn
+      HDFS-SITE.XML_dfs.replication: 1
+      HDFS-SITE.XML_dfs.namenode.safemode.extension: 0
+      HDFS-SITE.XML_dfs.namenode.kerberos.principal: nn/hdfs@LEARN.LOCAL
+      HDFS-SITE.XML_dfs.namenode.keytab.file: /krb/hdfs.keytab
+      HDFS-SITE.XML_dfs.datanode.kerberos.principal: dn/hdfs@LEARN.LOCAL
+      HDFS-SITE.XML_dfs.datanode.keytab.file: /krb/hdfs.keytab
+      HDFS-SITE.XML_dfs.web.authentication.kerberos.principal: "*"
+      HDFS-SITE.XML_dfs.web.authentication.kerberos.keytab: /krb/hdfs.keytab
+      HDFS-SITE.XML_dfs.block.access.token.enable: "true"
+      HDFS-SITE.XML_dfs.data.transfer.protection: privacy
+      HDFS-SITE.XML_dfs.datanode.address: 0.0.0.0:9866
+      HDFS-SITE.XML_dfs.datanode.https.address: 0.0.0.0:9865
+      HDFS-SITE.XML_dfs.datanode.ipc.address: 0.0.0.0:9867
+      HDFS-SITE.XML_dfs.datanode.hostname: localhost
+      HDFS-SITE.XML_dfs.namenode.datanode.registration.ip-hostname-check: "false"
+      # 위임 토큰 수명을 짧게 (갱신 30초 / 최대 2분) 해서 만료를 관찰한다
+      HDFS-SITE.XML_dfs.namenode.delegation.token.renew-interval: 30000
+      HDFS-SITE.XML_dfs.namenode.delegation.token.max-lifetime: 120000
+      SSL-SERVER.XML_ssl.server.keystore.location: /krb/keystore.jks
+      SSL-SERVER.XML_ssl.server.keystore.password: ${LEARN_HDFS_SSL_PASSWORD:-learn-ssl-pw0}
+      SSL-SERVER.XML_ssl.server.keystore.keypassword: ${LEARN_HDFS_SSL_PASSWORD:-learn-ssl-pw0}
+      SSL-SERVER.XML_ssl.server.truststore.location: /krb/keystore.jks
+      SSL-SERVER.XML_ssl.server.truststore.password: ${LEARN_HDFS_SSL_PASSWORD:-learn-ssl-pw0}
+      SSL-CLIENT.XML_ssl.client.truststore.location: /krb/keystore.jks
+      SSL-CLIENT.XML_ssl.client.truststore.password: ${LEARN_HDFS_SSL_PASSWORD:-learn-ssl-pw0}
+    ports:
+      - "127.0.0.1:19820:8020"   # NameNode RPC
+      - "127.0.0.1:19871:9871"   # NameNode HTTPS / WebHDFS
+      - "127.0.0.1:9865:9865"    # DataNode HTTPS (WebHDFS 리다이렉트는 localhost:9865 로 온다)
+      - "127.0.0.1:9866:9866"    # DataNode 데이터 전송 (13장 호스트 Spark)
+    volumes:
+      - ./kdc/krb5.conf:/etc/krb5.conf:ro
+      - ./.kerberos/hdfs:/krb:ro
+      - ./.kerberos/hdfs/data:/data
+    tmpfs:
+      - /etc/krb5.conf.d
+    healthcheck:
+      # HTTP 도 SPNEGO 라 keytab 으로 kinit 한 뒤 curl --negotiate 로 JMX 를 본다 (DataNode 가 등록되면 healthy)
+      test: ["CMD-SHELL", "kinit -kt /krb/hdfs.keytab -c /tmp/hc nn/hdfs && KRB5CCNAME=/tmp/hc curl -sk --negotiate -u : 'https://localhost:9871/jmx?qry=Hadoop:service=NameNode,name=NameNodeInfo' | grep -q 'localhost:9866'"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      kdc:
+        condition: service_healthy
+
 volumes:
   kdc-data:
   kdc2-data:

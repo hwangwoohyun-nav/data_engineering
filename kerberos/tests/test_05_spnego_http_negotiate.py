@@ -26,12 +26,13 @@ KRB5 = MechType.kerberos
 KRB5_OID = "1.2.840.113554.1.2.2"
 NTLM_OID = "1.3.6.1.4.1.311.2.2.10"
 ACCEPT_COMPLETED, ACCEPT_INCOMPLETE, REJECT, REQUEST_MIC = 0, 1, 2, 3  # RFC 4178 negState
-HOSTBASED = Name("HTTP@localhost", NameType.hostbased_service)
+HOSTBASED = Name("HTTP@localhost4", NameType.hostbased_service)
 
 
 @pytest.fixture(scope="module")
 def http_svc(principal):
-    return principal("HTTP/localhost", randkey=True, exact=True)
+    # HTTP/localhost 는 12장 HDFS(WebHDFS) 가 keytab 으로 쓰므로, /etc/hosts 의 다른 loopback 이름(localhost4) 을 이 장의 서비스 호스트로 쓴다
+    return principal("HTTP/localhost4", randkey=True, exact=True)
 
 
 @pytest.fixture(scope="module")
@@ -84,16 +85,16 @@ def server(keytab, tgt):
 
     srv = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    state["url"] = f"http://localhost:{srv.server_address[1]}"
+    state["url"] = f"http://localhost4:{srv.server_address[1]}"
     state["ip_url"] = f"http://127.0.0.1:{srv.server_address[1]}"
     yield state
     srv.shutdown()
 
 
 def test_spnego_token_anatomy_with_pyspnego(http_svc, keytab, tgt):
-    # pyspnego 는 자체 SPNEGO 구현(negotiate) 안에서 gssapi 로 Kerberos 토큰을 만든다. hostname+service → SPN HTTP/localhost
-    c = spnego.client(hostname="localhost", service="HTTP", protocol="negotiate")
-    assert c.spn == "HTTP/localhost" and c.negotiated_protocol is None
+    # pyspnego 는 자체 SPNEGO 구현(negotiate) 안에서 gssapi 로 Kerberos 토큰을 만든다. hostname+service → SPN HTTP/localhost4
+    c = spnego.client(hostname="localhost4", service="HTTP", protocol="negotiate")
+    assert c.spn == "HTTP/localhost4" and c.negotiated_protocol is None
     t1 = c.step()
     # negTokenInit: GSS 프레이밍 0x60 <len> OID 1.3.6.1.5.5.2(SPNEGO) 뒤에 mechTypes 목록 + 첫 mech 의 토큰(Kerberos AP-REQ) 을 미리 싣는다(optimistic)
     assert t1[:2] == b"\x60\x82" and t1[4:12] == bytes.fromhex("06062b0601050502")
@@ -103,7 +104,7 @@ def test_spnego_token_anatomy_with_pyspnego(http_svc, keytab, tgt):
     # 서버도 pyspnego 로 (KRB5_KTNAME 으로 keytab 지정)
     os.environ["KRB5_KTNAME"] = keytab
     try:
-        s = spnego.server(hostname="localhost", service="HTTP", protocol="negotiate")
+        s = spnego.server(hostname="localhost4", service="HTTP", protocol="negotiate")
         t2 = s.step(t1)
     finally:
         del os.environ["KRB5_KTNAME"]
@@ -116,7 +117,7 @@ def test_spnego_token_anatomy_with_pyspnego(http_svc, keytab, tgt):
     assert c.session_key == s.session_key and len(c.session_key) == 32
     assert s.unwrap(c.wrap(b"hello").data).data == b"hello"
     # protocol="kerberos" 면 SPNEGO 포장 없이 krb5 토큰이 바로 나온다
-    k = spnego.client(hostname="localhost", service="HTTP", protocol="kerberos")
+    k = spnego.client(hostname="localhost4", service="HTTP", protocol="kerberos")
     assert bytes.fromhex("06092a864886f712010202") in k.step()[:20]
 
 
@@ -205,7 +206,7 @@ def test_mutual_authentication_modes(server, tgt):
     auth = HTTPSPNEGOAuth(mutual_authentication=REQUIRED)
     assert requests.get(server["url"] + "/badmutual", auth=auth).status_code == 200
     with pytest.raises(GSSError, match="Invalid token was supplied"):
-        auth.context["localhost"].complete
+        auth.context["localhost4"].complete
     r = requests.get(server["url"] + "/", auth=HTTPSPNEGOAuth(mutual_authentication=REQUIRED))
     assert r.status_code == 200 and r.json()["user"] == f"alice@{REALM}"
     assert requests.get(server["url"] + "/", auth=HTTPSPNEGOAuth(mutual_authentication=DISABLED)).status_code == 200
@@ -221,10 +222,10 @@ def test_opportunistic_and_target_name(server, tgt, caplog):
         r = requests.get(server["ip_url"] + "/", auth=HTTPSPNEGOAuth())
     assert r.status_code == 401 and f"Server HTTP/127.0.0.1@{REALM} not found in Kerberos database" in caplog.text
     # target_name 으로 SPN 을 고정하면 된다 (리버스 프록시/로드밸런서 뒤의 실제 이름)
-    r = requests.get(server["ip_url"] + "/", auth=HTTPSPNEGOAuth(target_name="HTTP@localhost"))
+    r = requests.get(server["ip_url"] + "/", auth=HTTPSPNEGOAuth(target_name="HTTP@localhost4"))
     assert r.status_code == 200
     # hostbased 이름은 realm 을 [domain_realm] 으로 찾는다
-    assert str(Name("HTTP@localhost", NameType.hostbased_service).canonicalize(KRB5)) == f"HTTP/localhost@{REALM}"
+    assert str(Name("HTTP@localhost4", NameType.hostbased_service).canonicalize(KRB5)) == f"HTTP/localhost4@{REALM}"
     # creds= 로 다른 사용자의 자격 증명을 명시할 수 있다 (비밀번호로 직접 획득한 bob). 기본 획득은 krb5 mech 만 들어 있으므로 SPNEGO 도 넣어 획득한다
     bob_name = Name(f"bob@{REALM}", NameType.kerberos_principal)
     assert [str(m) for m in Credentials(base=raw.acquire_cred_with_password(bob_name, b"learn-user-pw0", usage="initiate").creds).mechs] == [str(KRB5)]
